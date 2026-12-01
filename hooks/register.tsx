@@ -239,16 +239,28 @@ async function drain($: EngineInterface): Promise<void> {
 
 // Removes the pictures written more than `days` days ago from the fallback folder (XDG_CACHE_HOME or ~/.cache).
 // Claude Code never cleans that folder, so pictures from sessions without a scratchpad would stay there.
-// The files are picked here by modification time, and only the deletion is left to bin/prune.mjs, since $.fs has no way to remove a file.
-// When nothing is old enough, no node process is started.
+// The files are picked here by modification time and removed with $.fs.remove, which Claude Code 2.1.333 added.
+// Older versions have no $.fs.remove: the call throws a TypeError there (the module still loads, as checked on 2.1.332),
+// so when a removal fails, the files not yet removed are left to bin/prune.mjs, as before 2.1.333.
+// When nothing is old enough, nothing is removed and no node process is started.
 async function pruneFallback($: EngineInterface, dir: string, days: number): Promise<void> {
   try {
     const cutoff = (await $.clock.now()) - days * 24 * 60 * 60 * 1000
     const names = (await $.fs.list(dir))
       .filter(entry => entry.kind === 'file' && /\.(png|json)$/.test(entry.name) && entry.mtimeMs < cutoff)
       .map(entry => entry.name)
-    if (names.length === 0) return
-    await $.process.run([config.node, `${$.plugin.root}/bin/prune.mjs`], { stdin: JSON.stringify({ dir, names }), timeoutMs: 30_000 })
+    let removed = 0
+    try {
+      for (const name of names) {
+        await $.fs.remove(joinPath(dir, name))
+        removed++
+      }
+    } catch {
+      // Falls through to bin/prune.mjs with the files left
+    }
+    const left = names.slice(removed)
+    if (left.length === 0) return
+    await $.process.run([config.node, `${$.plugin.root}/bin/prune.mjs`], { stdin: JSON.stringify({ dir, names: left }), timeoutMs: 30_000 })
   } catch {
     // A missing folder, or a node that can't start, is ignored: it doesn't affect drawing
   }

@@ -238,7 +238,8 @@ Mermaid Tint は、データを集めず、マシンの外に何も送りませ�
     beautiful-mermaid で図を組み立て、画像のときは [resvg](https://github.com/RazrFalcon/resvg) で PNG にします。
   - `node bin/terminal.mjs`：Ghostty・cmux・kitty で画像を描くときに、セッションの開始時に1回実行します。
     macOS で Ghostty のテーマがダークモードに従うときは、`defaults read -g AppleInterfaceStyle` を実行します。
-  - `node bin/prune.mjs`：キャッシュのフォルダーに古い図があるときだけ、セッションの開始時に1回実行します。
+  - `node bin/prune.mjs`：キャッシュのフォルダーに古い図があり、Claude Code が 2.1.333 より前のときだけ、セッションの開始時に1回実行します。
+    2.1.333 以降は、プロセスを起動せずに `$.fs.remove` で消します。
     渡されたフォルダーの中の、名前に区切り文字を含まない `.png`・`.json` だけを消します。
   - どれも Claude Code の `$.process.run` で、シェルを通さず引数の配列で、`node_path` の `node` を起動します。
     ターミナルの確認は 10 秒、描画は 60 秒で止めます。

@@ -296,13 +296,41 @@ function fallbackFolder(on: On) {
   return runs
 }
 
+// Claude Code 2.1.333 and later: the files are removed with $.fs.remove, and no node process is started
 test('pictures in the usual cache folder older than 30 days are removed at session start', { options: { mode: 'off' } }, async ($, on) => {
+  engine(on)
+  const runs = fallbackFolder(on)
+  const removed: string[] = []
+  on('fs.remove', ($, e) => {
+    // On Windows the engine passes the path with the drive (C:/.cache/...), so keep only the part from .cache
+    removed.push(e.path.replaceAll('\\', '/').replace(/^.*?(?=\/\.cache\/)/, ''))
+    return { value: undefined }
+  })
+  await $.session.start(SESSION)
+  expect(removed).toEqual(['/.cache/mermaid-tint/v2/old.png', '/.cache/mermaid-tint/v2/old.json'])
+  expect(runs.length).toBe(0)
+})
+
+// Before 2.1.333 there is no $.fs.remove (here, no hook answers it), so the files are left to bin/prune.mjs
+test('without $.fs.remove the old pictures are left to bin/prune.mjs', { options: { mode: 'off' } }, async ($, on) => {
   engine(on)
   const runs = fallbackFolder(on)
   await $.session.start(SESSION)
   expect(runs.length).toBe(1)
   expect(runs[0]?.argv.at(-1)?.endsWith('/bin/prune.mjs')).toBe(true)
   expect(runs[0]?.stdin).toEqual({ dir: '/.cache/mermaid-tint/v2', names: ['old.png', 'old.json'] })
+})
+
+// When a removal fails partway, only the files not yet removed go to bin/prune.mjs
+test('after a failed removal the files left go to bin/prune.mjs', { options: { mode: 'off' } }, async ($, on) => {
+  engine(on)
+  const runs = fallbackFolder(on)
+  on('fs.remove', ($, e) => {
+    if (e.path.endsWith('old.json')) throw new Error('EBUSY')
+    return { value: undefined }
+  })
+  await $.session.start(SESSION)
+  expect(runs[0]?.stdin).toEqual({ dir: '/.cache/mermaid-tint/v2', names: ['old.json'] })
 })
 
 // On Windows without HOME, the fallback folder is under USERPROFILE (it used to be /.cache at the root of the drive)

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.1
+
+- Removes old pictures from the cache folder with `$.fs.remove`, which Claude Code 2.1.333 added, so no `node` process is started for it. Older versions of Claude Code, which have no `$.fs.remove`, still leave the removal to `bin/prune.mjs`, and so does a removal that fails partway, for the files left. The mod still loads on 2.1.331 and 2.1.332 (checked on 2.1.332).
+
 ## 0.9.0
 
 - Sizes boxes to their labels as drawn. beautiful-mermaid estimates text widths for Inter, which in other fonts was off by up to a third: Latin text in BIZ UDPGothic overran its estimate, and Japanese fell short of it, leaving wide margins. The diagram is now laid out twice: the first layout collects the labels, which are all measured in one picture in the fonts the diagram is drawn with, and the second lays the boxes out with those widths. Measuring adds about 0.1 s to a diagram the first time it is drawn. Pictures drawn before are drawn again.
