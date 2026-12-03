@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.1
+
+- Draws a `gitGraph` cherry-pick's dashed line as a curve straight from the commit it copies. It ran along that commit's lane before, where the lane's solid line hid it, so it seemed to start where it turned. Box drawing is unchanged.
+- Updates the bundled beautiful-mermaid to commit `e020d07` of the fork. Pictures drawn before are drawn again.
+
 ## 0.11.0
 
 - Draws `gitGraph`, as pictures and in box drawing. `commit` (`id`, `type` and `tag`), `branch` (with `order`), `checkout` and `switch`, `merge` and `cherry-pick` are read, in the `LR`, `TB` and `BT` directions. Only commits given an `id` are labeled, as Mermaid's made-up ids change with every drawing. The options in a frontmatter block and the theme variables are not read, and a chart that starts with a frontmatter block stays code. Commands Mermaid rejects, such as a merge of a branch with no commits, leave the chart as code too.

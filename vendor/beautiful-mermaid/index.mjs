@@ -11553,11 +11553,22 @@ function layoutGitGraph(graph, _options = {}) {
     if (second) {
       const op = placeOf.get(second);
       const ol = laneAt(laneOf.get(second.branch));
-      edges.push({
-        branchIndex: laneOf.get(second.branch),
-        d: roundedPath([at(op, ol), at(cp, ol), at(cp, cl)], GIT.turnRadius),
-        isCherryPick: commit.kind === "CHERRY_PICK"
-      });
+      if (commit.kind === "CHERRY_PICK") {
+        const mid = (ol + cl) / 2;
+        const [a, c1, c2, b] = [at(op, ol), at(op, mid), at(cp, mid), at(cp, cl)];
+        const f = (n) => String(Math.round(n * 10) / 10);
+        edges.push({
+          branchIndex: laneOf.get(second.branch),
+          d: `M${f(a.x)},${f(a.y)} C${f(c1.x)},${f(c1.y)} ${f(c2.x)},${f(c2.y)} ${f(b.x)},${f(b.y)}`,
+          isCherryPick: true
+        });
+      } else {
+        edges.push({
+          branchIndex: laneOf.get(second.branch),
+          d: roundedPath([at(op, ol), at(cp, ol), at(cp, cl)], GIT.turnRadius),
+          isCherryPick: false
+        });
+      }
     }
   }
   const branches = graph.branches.map((branch, index) => {
