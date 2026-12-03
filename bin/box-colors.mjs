@@ -1,7 +1,8 @@
 // Gives each box of a diagram its own outline color, and a fill of that color mixed lightly into the background.
 // Boxes are flowchart and state diagram nodes, sequence diagram participants, class diagram classes and ER diagram entities.
 // A timeline's period and its events share one color, and so do a mindmap's nodes on one branch from the root
-// and a gantt chart's plain bars in one section (active, done and critical bars keep their own colors).
+// and a gantt chart's plain bars in one section (active, done and critical bars keep their own colors),
+// and a git graph's lines, name box and commits on one branch.
 // The idea comes from NahumLitvin/prismantis, which colors each box of its text diagrams.
 //
 // beautiful-mermaid's SVG writes each box as a group such as <g class="node" data-id="…">,
@@ -12,9 +13,12 @@
 
 // The classes of the groups that get colors (node: flowchart and state diagram, actor: sequence diagram, class-node: class diagram, entity: ER diagram,
 // timeline-period: a timeline's period with its events, mindmap-node: a mindmap node, whose data-id names its branch,
-// gantt-task: a gantt chart's task, whose data-id names its section).
-// The timeline, mindmap and gantt groups come from the bundled fork of beautiful-mermaid (vendor/beautiful-mermaid)
-const BOX_CLASSES = new Set(['node', 'actor', 'class-node', 'entity', 'timeline-period', 'mindmap-node', 'gantt-task'])
+// gantt-task: a gantt chart's task, whose data-id names its section,
+// git-branch-lines and git-branch: a git graph branch's lines, and its name box and commits, sharing one data-id).
+// The timeline, mindmap, gantt and git graph groups come from the bundled fork of beautiful-mermaid (vendor/beautiful-mermaid)
+const BOX_CLASSES = new Set([
+  'node', 'actor', 'class-node', 'entity', 'timeline-period', 'mindmap-node', 'gantt-task', 'git-branch-lines', 'git-branch',
+])
 
 // Where in the palette each class starts. The accent is often the palette's first color (blue in nord-light):
 // a mindmap's root is filled with it, and a gantt chart's active bars are tinted with it, so mindmap branches and

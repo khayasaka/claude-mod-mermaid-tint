@@ -93,6 +93,29 @@ test("a gantt chart's plain bars take one color per section, from the palette's 
   assert.equal(stroke('b2'), undefined)
 })
 
+test("a git graph's branches each get a color shared by their lines and commits", () => {
+  const source = [
+    'gitGraph',
+    '  commit id: "a"',
+    '  branch develop',
+    '  commit id: "b"',
+    '  checkout main',
+    '  merge develop id: "m"',
+  ].join('\n')
+  const svg = colorBoxes(renderMermaidSVG(source, {}), { theme: 'nord-light', light: true })
+  const strokes = cls =>
+    [...svg.matchAll(new RegExp(`<g class="${cls}" data-id="([^"]*)">([\\s\\S]*?)</g>`, 'g'))].map(([, id, body]) => [
+      id,
+      /stroke="(#[^"]*)"/.exec(body)?.[1],
+    ])
+  const lines = new Map(strokes('git-branch-lines'))
+  const marks = new Map(strokes('git-branch'))
+  assert.equal(marks.size, 2)
+  for (const [id, color] of marks) assert.equal(lines.get(id), color, id)
+  assert.equal(marks.get('branch-0'), PALETTES['nord-light'][0])
+  assert.equal(marks.get('branch-1'), PALETTES['nord-light'][1])
+})
+
 test('the auto theme picks colors by the background, a dark one mixing in more of the color', () => {
   const source = renderMermaidSVG('graph TD\n  A --> B', {})
   const [light] = boxes(colorBoxes(source, { theme: 'auto', light: true }))

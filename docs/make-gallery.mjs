@@ -1,7 +1,7 @@
-// Draws docs/kinds.png, the gallery of diagram kinds in the README: ten
+// Draws docs/kinds.png, the gallery of diagram kinds in the README: eleven
 // diagrams about an online shop, each drawn by renderPicture in the
 // github-light theme and set on a card of its own, three to a row, and the
-// gantt chart on a wide card of its own below them.
+// gantt chart and the git graph on wide cards of their own below them.
 //
 // Run with `node docs/make-gallery.mjs` after a change that draws diagrams
 // differently (one that raises LOCAL_REVISION), on a machine with Segoe UI.
@@ -97,6 +97,22 @@ const DIAGRAMS = [
     Load testing :crit, load, after pay, 5d
     Go live      :milestone, after load, 0d
     Marketing    :after load, 14d`, { wide: true }],
+  // A git graph runs along its commits, so it takes a wide card too
+  ['gitGraph', `gitGraph
+  commit id: "init"
+  branch feature/cart
+  commit id: "cart model"
+  commit id: "cart page"
+  checkout main
+  commit id: "fix prices"
+  branch feature/checkout
+  commit id: "payment"
+  checkout main
+  merge feature/cart id: "merge cart"
+  checkout feature/checkout
+  commit id: "receipts" type: HIGHLIGHT
+  checkout main
+  merge feature/checkout id: "release" tag: "v1.0"`, { wide: true }],
 ]
 
 const THEME = 'github-light'

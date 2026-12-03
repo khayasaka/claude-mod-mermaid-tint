@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.0
+
+- Draws `gitGraph`, as pictures and in box drawing. `commit` (`id`, `type` and `tag`), `branch` (with `order`), `checkout` and `switch`, `merge` and `cherry-pick` are read, in the `LR`, `TB` and `BT` directions. Only commits given an `id` are labeled, as Mermaid's made-up ids change with every drawing. The options in a frontmatter block and the theme variables are not read, and a chart that starts with a frontmatter block stays code. Commands Mermaid rejects, such as a merge of a branch with no commits, leave the chart as code too.
+- In pictures, merges have a ring inside, `REVERSE` commits are crossed out, `HIGHLIGHT` ones are squares, and cherry-picks have a dashed outline with a dashed line to the commit they copy; with `box_colors` on, each branch's lines and commits share a color. In box drawing, commits run one to a row, the newest on top, as `git log --graph` shows them, with each branch's name on its newest commit.
+- Tells Claude that `gitGraph` is drawn, where `teach_claude` is on. Pictures drawn before are drawn again, so a `gitGraph` block cached as code is drawn.
+- Updates the bundled beautiful-mermaid to commit `36ef2d9` of the fork, which adds the git graphs.
+
 ## 0.10.1
 
 - Draws a `gantt` chart's vertical markers (tasks tagged `vert`) as a line across the rows with the name above the chart, and as a dotted column in box drawing. A marker takes no row but stays in the order of tasks, as in Mermaid, so a task after it with no start starts where it ends; such a chart was left as code before.

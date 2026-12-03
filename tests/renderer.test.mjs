@@ -184,9 +184,10 @@ const NEW_KINDS = {
   // A child named "mindmap" once read as the header again and failed the whole diagram
   mindmap: 'mindmap\n  root((mermaid-tint))\n    描ける図\n      pie\n      mindmap\n    罫線\n      全角対応',
   gantt: 'gantt\n  title リリース計画\n  section 設計\n    要件の整理 :done, req, 2026-12-01, 3d\n    画面 :active, after req, 4d\n  section リリース\n    判定 :milestone, 2026-12-10, 0d',
+  gitGraph: 'gitGraph\n  commit id: "初版"\n  branch 機能\n  commit id: "画面"\n  checkout main\n  merge 機能 id: "取り込み" tag: "v1"',
 }
 
-test('pie, timeline, mindmap and gantt are drawn both as pictures and as box drawing', () => {
+test('pie, timeline, mindmap, gantt and gitGraph are drawn both as pictures and as box drawing', () => {
   const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mermaid-tint-'))
   const request = { ...JETBRAINS, outDir, theme: 'auto', overrides: {}, terminal: {}, prefersDark: true, font: 'auto' }
   for (const [key, source] of Object.entries(NEW_KINDS)) {
@@ -214,6 +215,9 @@ test("box drawing of the new kinds keeps two-cell letters in their columns, and 
   const border = row => cellWidth(row.slice(0, row.indexOf('│')))
   assert.equal(rows.length, 3, gantt.join('\n'))
   assert.deepEqual(rows.map(border), rows.map(() => border(rows[0])), gantt.join('\n'))
+  // A git graph draws one commit per row, the newest on top, with branch names in two-cell letters
+  const git = renderText({ key: 'gg', source: NEW_KINDS.gitGraph, kind: 'text', maxColumns: 80 }).text.split('\n')
+  assert.deepEqual(git.map(line => line.trimEnd()), ['◎─╮  取り込み (main) [v1]', '│ ●  画面 (機能)', '●─╯  初版'], git.join('\n'))
 })
 
 test('a quadrant chart is left as code in pictures and in box drawing alike', () => {

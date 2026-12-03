@@ -849,12 +849,12 @@ function parseHex(hex) {
 var ESC = "\x1B[";
 var RESET = `${ESC}0m`;
 function truecolorFg(hex) {
-  const { r: r7, g, b } = parseHex(hex);
-  return `${ESC}38;2;${r7};${g};${b}m`;
+  const { r: r8, g, b } = parseHex(hex);
+  return `${ESC}38;2;${r8};${g};${b}m`;
 }
-function rgbTo256(r7, g, b) {
-  const avg = (r7 + g + b) / 3;
-  const maxDiff = Math.max(Math.abs(r7 - avg), Math.abs(g - avg), Math.abs(b - avg));
+function rgbTo256(r8, g, b) {
+  const avg = (r8 + g + b) / 3;
+  const maxDiff = Math.max(Math.abs(r8 - avg), Math.abs(g - avg), Math.abs(b - avg));
   if (maxDiff < 10) {
     const gray = Math.round(avg / 255 * 23);
     return 232 + Math.min(23, Math.max(0, gray));
@@ -864,27 +864,27 @@ function rgbTo256(r7, g, b) {
     if (v < 115) return 1;
     return Math.min(5, Math.floor((v - 35) / 40));
   };
-  const ri = toIndex(r7);
+  const ri = toIndex(r8);
   const gi = toIndex(g);
   const bi = toIndex(b);
   return 16 + 36 * ri + 6 * gi + bi;
 }
 function ansi256Fg(hex) {
-  const { r: r7, g, b } = parseHex(hex);
-  const index = rgbTo256(r7, g, b);
+  const { r: r8, g, b } = parseHex(hex);
+  const index = rgbTo256(r8, g, b);
   return `${ESC}38;5;${index}m`;
 }
 function ansi16Fg(hex) {
-  const { r: r7, g, b } = parseHex(hex);
-  const luma = 0.299 * r7 + 0.587 * g + 0.114 * b;
+  const { r: r8, g, b } = parseHex(hex);
+  const luma = 0.299 * r8 + 0.587 * g + 0.114 * b;
   const bright = luma > 100 ? 0 : 60;
   let code;
-  if (r7 > 180 && g < 100 && b < 100) code = 31;
-  else if (g > 180 && r7 < 100 && b < 100) code = 32;
-  else if (r7 > 150 && g > 150 && b < 100) code = 33;
-  else if (b > 180 && r7 < 100 && g < 100) code = 34;
-  else if (r7 > 150 && b > 150 && g < 100) code = 35;
-  else if (g > 150 && b > 150 && r7 < 100) code = 36;
+  if (r8 > 180 && g < 100 && b < 100) code = 31;
+  else if (g > 180 && r8 < 100 && b < 100) code = 32;
+  else if (r8 > 150 && g > 150 && b < 100) code = 33;
+  else if (b > 180 && r8 < 100 && g < 100) code = 34;
+  else if (r8 > 150 && b > 150 && g < 100) code = 35;
+  else if (g > 150 && b > 150 && r8 < 100) code = 36;
   else if (luma > 200) code = 37;
   else if (luma < 50) code = 30;
   else code = 37;
@@ -3981,12 +3981,12 @@ function renderSequenceAscii(text, config, colorMode, theme) {
     const isSelf = fi === ti;
     const isDashed = msg.lineStyle === "dashed";
     const isFilled = msg.arrowHead === "filled";
-    const lineChar = isDashed ? useAscii ? "." : "\u254C" : H;
+    const lineChar2 = isDashed ? useAscii ? "." : "\u254C" : H;
     if (isSelf) {
       const y0 = msgArrowY[m];
       const loopW = Math.max(4, 4);
       setC(fromX, y0, JL, "junction");
-      for (let x = fromX + 1; x < fromX + loopW; x++) setC(x, y0, lineChar, "line");
+      for (let x = fromX + 1; x < fromX + loopW; x++) setC(x, y0, lineChar2, "line");
       setC(fromX + loopW, y0, useAscii ? "+" : "\u2510", "corner");
       setC(fromX + loopW, y0 + 1, V, "line");
       const labelX = fromX + loopW + 2;
@@ -3995,7 +3995,7 @@ function renderSequenceAscii(text, config, colorMode, theme) {
       }
       const arrowChar = isFilled ? useAscii ? "<" : "\u25C0" : useAscii ? "<" : "\u25C1";
       setC(fromX, y0 + 2, arrowChar, "arrow");
-      for (let x = fromX + 1; x < fromX + loopW; x++) setC(x, y0 + 2, lineChar, "line");
+      for (let x = fromX + 1; x < fromX + loopW; x++) setC(x, y0 + 2, lineChar2, "line");
       setC(fromX + loopW, y0 + 2, useAscii ? "+" : "\u2518", "corner");
     } else {
       const labelY = msgLabelY[m];
@@ -4013,11 +4013,11 @@ function renderSequenceAscii(text, config, colorMode, theme) {
         }
       }
       if (leftToRight) {
-        for (let x = fromX + 1; x < toX; x++) setC(x, arrowY, lineChar, "line");
+        for (let x = fromX + 1; x < toX; x++) setC(x, arrowY, lineChar2, "line");
         const ah = isFilled ? useAscii ? ">" : "\u25B6" : useAscii ? ">" : "\u25B7";
         setC(toX, arrowY, ah, "arrow");
       } else {
-        for (let x = toX + 1; x < fromX; x++) setC(x, arrowY, lineChar, "line");
+        for (let x = toX + 1; x < fromX; x++) setC(x, arrowY, lineChar2, "line");
         const ah = isFilled ? useAscii ? "<" : "\u25C0" : useAscii ? "<" : "\u25C1";
         setC(toX, arrowY, ah, "arrow");
       }
@@ -5237,34 +5237,34 @@ function hslToHex(h, s, l) {
   const c = (1 - Math.abs(2 * li - 1)) * si;
   const x = c * (1 - Math.abs(h / 60 % 2 - 1));
   const m = li - c / 2;
-  let r7, g, b;
+  let r8, g, b;
   if (h < 60) {
-    r7 = c;
+    r8 = c;
     g = x;
     b = 0;
   } else if (h < 120) {
-    r7 = x;
+    r8 = x;
     g = c;
     b = 0;
   } else if (h < 180) {
-    r7 = 0;
+    r8 = 0;
     g = c;
     b = x;
   } else if (h < 240) {
-    r7 = 0;
+    r8 = 0;
     g = x;
     b = c;
   } else if (h < 300) {
-    r7 = x;
+    r8 = x;
     g = 0;
     b = c;
   } else {
-    r7 = c;
+    r8 = c;
     g = 0;
     b = x;
   }
   const toHex = (v) => Math.round((v + m) * 255).toString(16).padStart(2, "0");
-  return `#${toHex(r7)}${toHex(g)}${toHex(b)}`;
+  return `#${toHex(r8)}${toHex(g)}${toHex(b)}`;
 }
 function isValidHex(color) {
   return /^#[0-9a-fA-F]{6}$/.test(color);
@@ -5502,8 +5502,8 @@ function renderHorizontal(chart, ch, colorMode, theme) {
     const legendRow = hasTitle ? 1 : 0;
     drawLegend(canvas, roles, hexColors, chart, legendRow, totalW, ch, seriesColors);
   }
-  for (let r7 = plotTop; r7 < plotTop + plotH; r7++) {
-    set(canvas, roles, r7, plotLeft - 1, ch.vLine, "border");
+  for (let r8 = plotTop; r8 < plotTop + plotH; r8++) {
+    set(canvas, roles, r8, plotLeft - 1, ch.vLine, "border");
   }
   set(canvas, roles, xAxisRow, plotLeft - 1, ch.origin, "border");
   for (let i = 0; i < dataCount; i++) {
@@ -5529,9 +5529,9 @@ function renderHorizontal(chart, ch, colorMode, theme) {
   for (const tick of valueTicks) {
     const cx = valueToCol(tick);
     if (cx < plotLeft || cx >= plotLeft + plotW) continue;
-    for (let r7 = plotTop; r7 < plotTop + plotH; r7++) {
-      if (get(canvas, r7, cx) === " ") {
-        set(canvas, roles, r7, cx, ch.grid, "line");
+    for (let r8 = plotTop; r8 < plotTop + plotH; r8++) {
+      if (get(canvas, r8, cx) === " ") {
+        set(canvas, roles, r8, cx, ch.grid, "line");
       }
     }
   }
@@ -5554,9 +5554,9 @@ function renderHorizontal(chart, ch, colorMode, theme) {
         const valCol = valueToCol(entry.data[i]);
         const fromCol = Math.min(baseCol, valCol);
         const toCol = Math.max(baseCol, valCol);
-        for (let r7 = by; r7 < by + singleBarH; r7++) {
+        for (let r8 = by; r8 < by + singleBarH; r8++) {
           for (let c = fromCol; c <= toCol; c++) {
-            set(canvas, roles, r7, c, ch.bar, "arrow", hexColors, hexColor);
+            set(canvas, roles, r8, c, ch.bar, "arrow", hexColors, hexColor);
           }
         }
       }
@@ -5654,15 +5654,15 @@ function drawHorizontalStaircaseLine(canvas, roles, data, bandMid, valueToCol, p
     const p1 = points[i];
     const p2 = points[i + 1];
     if (p1.col === p2.col) {
-      for (let r7 = p1.row; r7 <= p2.row; r7++) {
-        drawAt(r7, p1.col, ch.vLine);
+      for (let r8 = p1.row; r8 <= p2.row; r8++) {
+        drawAt(r8, p1.col, ch.vLine);
       }
       continue;
     }
     const midRow = Math.round((p1.row + p2.row) / 2);
     const goingRight = p2.col > p1.col;
-    for (let r7 = p1.row; r7 < midRow; r7++) {
-      drawAt(r7, p1.col, ch.vLine);
+    for (let r8 = p1.row; r8 < midRow; r8++) {
+      drawAt(r8, p1.col, ch.vLine);
     }
     if (goingRight) {
       drawAt(midRow, p1.col, ch.cornerBL);
@@ -5679,8 +5679,8 @@ function drawHorizontalStaircaseLine(canvas, roles, data, bandMid, valueToCol, p
     } else {
       drawAt(midRow, p2.col, ch.cornerTL);
     }
-    for (let r7 = midRow + 1; r7 <= p2.row; r7++) {
-      drawAt(r7, p2.col, ch.vLine);
+    for (let r8 = midRow + 1; r8 <= p2.row; r8++) {
+      drawAt(r8, p2.col, ch.vLine);
     }
   }
 }
@@ -5993,7 +5993,7 @@ function renderTimelineAscii(text, config, colorMode = "none", theme = { fg: "",
       return period.events.map((event, i) => (i === 0 ? lead : indent) + event);
     })
   }));
-  const contentW = Math.max(1, ...boxes.flatMap((b) => b.periods.flat().map((r7) => r7.length)));
+  const contentW = Math.max(1, ...boxes.flatMap((b) => b.periods.flat().map((r8) => r8.length)));
   const accent = theme.accent ?? CHART_ACCENT_FALLBACK;
   const bg = theme.bg;
   const colored = (s, i) => {
@@ -6985,7 +6985,7 @@ function renderGanttAscii(text, config, colorMode = "none", theme = { fg: "", bo
   const { from, to } = chartSpan(diagram);
   const col = (t) => Math.round((t - from) / (to - from) * AXIS_WIDTH);
   const indent = diagram.sections.some((section) => section.name) ? "  " : "";
-  const nameW = Math.max(
+  const nameW2 = Math.max(
     0,
     ...diagram.sections.map((section) => section.name.length),
     ...diagram.sections.flatMap((section) => section.tasks.map((task) => indent.length + task.name.length))
@@ -7006,7 +7006,7 @@ function renderGanttAscii(text, config, colorMode = "none", theme = { fg: "", bo
       if (names.length > 0 && names.length + 1 > at) continue;
       names = names.padEnd(at) + name;
     }
-    out.push(`${" ".repeat(nameW)}  ${names}`);
+    out.push(`${" ".repeat(nameW2)}  ${names}`);
   }
   const blank = Array.from({ length: AXIS_WIDTH }, () => " ");
   for (const { at } of markerCols) blank[at] = useAscii ? ":" : "\u2506";
@@ -7014,20 +7014,20 @@ function renderGanttAscii(text, config, colorMode = "none", theme = { fg: "", bo
     if (section.name) out.push(section.name);
     for (const task of section.tasks) {
       let start;
-      let mark;
+      let mark2;
       if (task.tags.includes("milestone")) {
         start = Math.min(AXIS_WIDTH - 1, col((task.start + task.renderEnd) / 2));
-        mark = milestone;
+        mark2 = milestone;
       } else {
         start = Math.min(AXIS_WIDTH - 1, col(task.start));
         const end = Math.max(start + 1, col(task.renderEnd));
-        mark = barChar(task, useAscii).repeat(end - start);
+        mark2 = barChar(task, useAscii).repeat(end - start);
       }
       const tags = task.tags.filter((tag) => tag !== "milestone");
       const tail = tags.length > 0 ? ` ${tags.join(" ")}` : "";
       const before = blank.slice(0, start).join("");
-      const after = blank.slice(start + mark.length + tail.length).join("");
-      out.push(`${(indent + task.name).padEnd(nameW)} ${V}${before}${colored(mark, task)}${tail}${after}`.trimEnd());
+      const after = blank.slice(start + mark2.length + tail.length).join("");
+      out.push(`${(indent + task.name).padEnd(nameW2)} ${V}${before}${colored(mark2, task)}${tail}${after}`.trimEnd());
     }
   }
   const sample = formatAxis(from, diagram.axisFormat);
@@ -7040,8 +7040,321 @@ function renderGanttAscii(text, config, colorMode = "none", theme = { fg: "", bo
     if (labels.length > 0 && labels.length + 1 > at) continue;
     labels = labels.padEnd(at) + label;
   }
-  out.push(`${" ".repeat(nameW)} ${corner}${axis.join("")}`);
-  out.push(`${" ".repeat(nameW)}  ${labels}`.trimEnd());
+  out.push(`${" ".repeat(nameW2)} ${corner}${axis.join("")}`);
+  out.push(`${" ".repeat(nameW2)}  ${labels}`.trimEnd());
+  return out.join("\n");
+}
+
+// src/gitgraph/parser.ts
+var MAIN = "main";
+var COMMIT_TYPES = /* @__PURE__ */ new Set(["NORMAL", "REVERSE", "HIGHLIGHT"]);
+function readAttributes(text, allowed, line) {
+  const attributes = /* @__PURE__ */ new Map();
+  const pattern = /([A-Za-z]+)\s*:\s*(?:"([^"]*)"|(\S+))\s*/y;
+  let rest = text.trim();
+  while (rest.length > 0) {
+    pattern.lastIndex = 0;
+    const match = pattern.exec(rest);
+    if (!match || !allowed.includes(match[1])) throw new Error(`Git graph: cannot read "${line}"`);
+    const values = attributes.get(match[1]) ?? [];
+    values.push(match[2] ?? match[3]);
+    attributes.set(match[1], values);
+    rest = rest.slice(pattern.lastIndex);
+  }
+  return attributes;
+}
+function readName(text, line) {
+  const match = /^(?:"([^"]+)"|([^\s"]+))(.*)$/.exec(text.trim());
+  if (!match) throw new Error(`Git graph: cannot read "${line}"`);
+  return { name: match[1] ?? match[2], rest: match[3] };
+}
+function readType(values, line) {
+  const value = values?.[values.length - 1];
+  if (value === void 0) return void 0;
+  if (!COMMIT_TYPES.has(value)) throw new Error(`Git graph: unknown commit type in "${line}"`);
+  return value;
+}
+function parseGitGraph(lines) {
+  let direction = "LR";
+  const commits = /* @__PURE__ */ new Map();
+  const ordered = [];
+  const heads = /* @__PURE__ */ new Map([[MAIN, void 0]]);
+  const branches = [{ name: MAIN, from: void 0, order: 0 }];
+  let current = MAIN;
+  let head;
+  let inAccDescr = false;
+  const add = (commit, extraParent) => {
+    const full = {
+      ...commit,
+      seq: ordered.length,
+      branch: current,
+      parents: head ? [head.id, ...extraParent ? [extraParent] : []] : []
+    };
+    commits.set(full.id, full);
+    ordered.push(full);
+    heads.set(current, full.id);
+    head = full;
+  };
+  const madeUpId = () => {
+    let id = `${ordered.length}`;
+    while (commits.has(id)) id = `${id}'`;
+    return id;
+  };
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (line.length === 0 || line.startsWith("%%")) continue;
+    if (inAccDescr) {
+      if (line.includes("}")) inAccDescr = false;
+      continue;
+    }
+    if (/^accDescr\s*\{/.test(line)) {
+      inAccDescr = !line.includes("}");
+      continue;
+    }
+    if (/^(?:accTitle|accDescr)\s*:/.test(line)) continue;
+    const header = /^gitGraph\s*(?:(LR|TB|BT)\s*)?:?$/i.exec(line);
+    if (header) {
+      if (header[1]) direction = header[1].toUpperCase();
+      continue;
+    }
+    const command = /^(commit|branch|checkout|switch|merge|cherry-pick)(?:\s+(.*))?$/.exec(line);
+    if (!command) throw new Error(`Git graph: cannot read "${line}"`);
+    const args = command[2] ?? "";
+    switch (command[1]) {
+      case "commit": {
+        const attributes = readAttributes(args, ["id", "type", "tag", "msg"], line);
+        const id = attributes.get("id")?.at(-1);
+        add({
+          id: id ?? madeUpId(),
+          hasLabel: id !== void 0,
+          kind: "COMMIT",
+          type: readType(attributes.get("type"), line) ?? "NORMAL",
+          tags: attributes.get("tag") ?? []
+        });
+        break;
+      }
+      case "branch": {
+        const { name, rest } = readName(args, line);
+        const attributes = readAttributes(rest, ["order"], line);
+        if (heads.has(name)) throw new Error(`Git graph: the branch "${name}" already exists`);
+        const order = attributes.get("order")?.at(-1);
+        if (order !== void 0 && !/^\d+$/.test(order)) throw new Error(`Git graph: cannot read the order in "${line}"`);
+        heads.set(name, head?.id);
+        branches.push({ name, from: head?.id, order: order === void 0 ? void 0 : Number(order) });
+        current = name;
+        break;
+      }
+      case "checkout":
+      case "switch": {
+        const { name, rest } = readName(args, line);
+        if (rest.trim()) throw new Error(`Git graph: cannot read "${line}"`);
+        if (!heads.has(name)) throw new Error(`Git graph: no branch "${name}" to check out`);
+        current = name;
+        const id = heads.get(name);
+        head = id === void 0 ? void 0 : commits.get(id);
+        break;
+      }
+      case "merge": {
+        const { name, rest } = readName(args, line);
+        const attributes = readAttributes(rest, ["id", "type", "tag"], line);
+        const otherId = heads.get(name);
+        const other = otherId === void 0 ? void 0 : commits.get(otherId);
+        if (head && other && head.branch === name) throw new Error(`Git graph: cannot merge "${name}" into itself`);
+        if (current === name) throw new Error(`Git graph: cannot merge "${name}" into itself`);
+        if (!head) throw new Error(`Git graph: the branch "${current}" has no commits to merge into`);
+        if (!heads.has(name)) throw new Error(`Git graph: no branch "${name}" to merge`);
+        if (!other) throw new Error(`Git graph: the branch "${name}" has no commits to merge`);
+        if (other === head) throw new Error(`Git graph: "${name}" and "${current}" have the same head`);
+        const id = attributes.get("id")?.at(-1);
+        if (id !== void 0 && commits.has(id)) throw new Error(`Git graph: a commit "${id}" already exists`);
+        add(
+          {
+            id: id ?? madeUpId(),
+            hasLabel: id !== void 0,
+            kind: "MERGE",
+            type: readType(attributes.get("type"), line) ?? "MERGE",
+            tags: attributes.get("tag") ?? []
+          },
+          other.id
+        );
+        break;
+      }
+      case "cherry-pick": {
+        const attributes = readAttributes(args, ["id", "parent", "tag"], line);
+        const sourceId = attributes.get("id")?.at(-1);
+        const source = sourceId === void 0 ? void 0 : commits.get(sourceId);
+        if (!source) throw new Error(`Git graph: no commit "${sourceId ?? ""}" to cherry-pick`);
+        const parent = attributes.get("parent")?.at(-1);
+        if (parent !== void 0 && !source.parents.includes(parent)) {
+          throw new Error(`Git graph: "${parent}" is not a parent of "${source.id}"`);
+        }
+        if (source.kind === "MERGE" && parent === void 0) {
+          throw new Error(`Git graph: cherry-picking the merge "${source.id}" needs a parent`);
+        }
+        if (source.branch === current) throw new Error(`Git graph: "${source.id}" is already on "${current}"`);
+        if (!head) throw new Error(`Git graph: the branch "${current}" has no commits to cherry-pick onto`);
+        add(
+          {
+            id: madeUpId(),
+            hasLabel: false,
+            kind: "CHERRY_PICK",
+            type: "CHERRY_PICK",
+            // Tagged with where it came from unless tags are written, as in Mermaid
+            tags: attributes.get("tag")?.filter(Boolean) ?? [`cherry-pick:${source.id}${source.kind === "MERGE" ? `|parent:${parent}` : ""}`]
+          },
+          source.id
+        );
+        break;
+      }
+    }
+  }
+  const key = (branch, i) => branch.order ?? i / branches.length;
+  const sorted = branches.map((branch, i) => ({ branch, key: key(branch, i) })).sort((a, b) => a.key - b.key).map(({ branch: { name, from } }) => ({ name, from }));
+  return { direction, branches: sorted, commits: ordered };
+}
+
+// src/ascii/gitgraph.ts
+var UP = 1;
+var DOWN = 2;
+var LEFT = 4;
+var RIGHT = 8;
+function markChar(type, useAscii) {
+  switch (type) {
+    case "MERGE":
+      return useAscii ? "@" : "\u25CE";
+    case "REVERSE":
+      return useAscii ? "x" : "\u2297";
+    case "HIGHLIGHT":
+      return useAscii ? "#" : "\u25A0";
+    case "CHERRY_PICK":
+      return useAscii ? "o" : "\u25CB";
+    default:
+      return useAscii ? "*" : "\u25CF";
+  }
+}
+function lineChar(cell, useAscii) {
+  const { dirs, solid } = cell;
+  const vertical = (dirs & (UP | DOWN)) !== 0;
+  const horizontal = (dirs & (LEFT | RIGHT)) !== 0;
+  if (useAscii) {
+    if (vertical && horizontal) return "+";
+    if (vertical) return solid ? "|" : ":";
+    if (horizontal) return solid ? "-" : ".";
+    return " ";
+  }
+  switch (dirs) {
+    case 0:
+      return " ";
+    case UP:
+    case DOWN:
+    case UP | DOWN:
+      return solid ? "\u2502" : "\u2506";
+    case LEFT:
+    case RIGHT:
+    case LEFT | RIGHT:
+      return solid ? "\u2500" : "\u2504";
+    case DOWN | RIGHT:
+      return "\u256D";
+    case DOWN | LEFT:
+      return "\u256E";
+    case UP | RIGHT:
+      return "\u2570";
+    case UP | LEFT:
+      return "\u256F";
+    case UP | DOWN | RIGHT:
+      return "\u251C";
+    case UP | DOWN | LEFT:
+      return "\u2524";
+    case DOWN | LEFT | RIGHT:
+      return "\u252C";
+    case UP | LEFT | RIGHT:
+      return "\u2534";
+    default:
+      return "\u253C";
+  }
+}
+function renderGitGraphAscii(text, config, colorMode = "none", theme = { fg: "", border: "", line: "", arrow: "" }) {
+  const lines = text.split("\n");
+  const graph = parseGitGraph(lines);
+  const { useAscii } = config;
+  const { commits } = graph;
+  if (commits.length === 0) return "";
+  const byId = /* @__PURE__ */ new Map();
+  for (const commit of commits) byId.set(commit.id, commit);
+  const withCommits = new Set(commits.map((commit) => commit.branch));
+  const laneOf = new Map(
+    graph.branches.filter((branch) => withCommits.has(branch.name)).map((branch, i) => [branch.name, i])
+  );
+  const laneCount = laneOf.size;
+  const width = laneCount * 2 - 1;
+  const rowOf = (commit) => commits.length - 1 - commit.seq;
+  const colOf = (branch) => laneOf.get(branch) * 2;
+  const grid = commits.map(() => Array.from({ length: width }, () => ({ dirs: 0, solid: false })));
+  const touch = (row, col, dirs, solid) => {
+    const cell = grid[row][col];
+    cell.dirs |= dirs;
+    cell.solid ||= solid;
+  };
+  const vertical = (col, top, bottom, solid) => {
+    if (top === bottom) return;
+    touch(top, col, DOWN, solid);
+    for (let row = top + 1; row < bottom; row++) touch(row, col, UP | DOWN, solid);
+    touch(bottom, col, UP, solid);
+  };
+  const horizontal = (row, from, to, solid) => {
+    if (from === to) return;
+    const [left, right] = from < to ? [from, to] : [to, from];
+    touch(row, left, RIGHT, solid);
+    for (let col = left + 1; col < right; col++) touch(row, col, LEFT | RIGHT, solid);
+    touch(row, right, LEFT, solid);
+  };
+  for (const branch of laneOf.keys()) {
+    const own = commits.filter((commit) => commit.branch === branch);
+    const first = own[0];
+    const last = own[own.length - 1];
+    const col = colOf(branch);
+    const parent = first.parents[0] === void 0 ? void 0 : byId.get(first.parents[0]);
+    if (parent && parent.branch !== branch) {
+      vertical(col, rowOf(last), rowOf(parent), true);
+      horizontal(rowOf(parent), colOf(parent.branch), col, true);
+    } else {
+      vertical(col, rowOf(last), rowOf(first), true);
+    }
+  }
+  for (const commit of commits) {
+    const second = commit.parents[1] === void 0 ? void 0 : byId.get(commit.parents[1]);
+    if (!second) continue;
+    const solid = commit.kind !== "CHERRY_PICK";
+    const col = colOf(second.branch);
+    vertical(col, rowOf(commit), rowOf(second), solid);
+    horizontal(rowOf(commit), col, colOf(commit.branch), solid);
+  }
+  for (const commit of commits) grid[rowOf(commit)][colOf(commit.branch)].mark = markChar(commit.type, useAscii);
+  const heads = /* @__PURE__ */ new Map();
+  for (const branch of graph.branches) {
+    const own = commits.filter((commit) => commit.branch === branch.name);
+    const at = own.length > 0 ? own[own.length - 1].id : branch.from;
+    if (at === void 0) continue;
+    heads.set(at, [...heads.get(at) ?? [], branch.name]);
+  }
+  const lastWithId = /* @__PURE__ */ new Map();
+  for (const commit of commits) lastWithId.set(commit.id, commit);
+  const accent = theme.accent ?? CHART_ACCENT_FALLBACK;
+  const out = [];
+  for (const commit of [...commits].reverse()) {
+    const row = grid[rowOf(commit)];
+    const art = row.map((cell) => {
+      if (cell.mark === void 0) return lineChar(cell, useAscii);
+      return colorMode === "none" ? cell.mark : colorizeText(cell.mark, accent, colorMode);
+    }).join("");
+    const names = lastWithId.get(commit.id) === commit ? heads.get(commit.id) ?? [] : [];
+    const text2 = [
+      ...commit.hasLabel ? [commit.id] : [],
+      ...names.length > 0 ? [`(${names.join(", ")})`] : [],
+      ...commit.tags.map((tag) => `[${tag}]`)
+    ].join(" ");
+    out.push(`${art}  ${text2}`.trimEnd());
+  }
   return out.join("\n");
 }
 
@@ -7057,6 +7370,7 @@ function detectDiagramType(text) {
   if (/^mindmap(?:\s|$)/i.test(firstLine)) return "mindmap";
   if (/^quadrantChart(?:\s|$)/i.test(firstLine)) return "quadrant";
   if (/^gantt(?:\s|$)/i.test(firstLine)) return "gantt";
+  if (/^gitgraph(?:[\s:]|$)/.test(firstLine)) return "gitgraph";
   return "flowchart";
 }
 function renderMermaidASCII(text, options = {}) {
@@ -7090,6 +7404,8 @@ function renderMermaidASCII(text, options = {}) {
       return renderQuadrantAscii(text, config, colorMode, theme);
     case "gantt":
       return renderGanttAscii(text, config, colorMode, theme);
+    case "gitgraph":
+      return renderGitGraphAscii(text, config, colorMode, theme);
     case "flowchart":
     default: {
       const parsed = parseMermaid(text);
@@ -8326,14 +8642,14 @@ function renderRoundedRect(x, y, w, h, fill, stroke, sw) {
   return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ry="6" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />`;
 }
 function renderStadium(x, y, w, h, fill, stroke, sw) {
-  const r7 = h / 2;
-  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r7}" ry="${r7}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />`;
+  const r8 = h / 2;
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r8}" ry="${r8}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />`;
 }
 function renderCircle(x, y, w, h, fill, stroke, sw) {
   const cx = x + w / 2;
   const cy = y + h / 2;
-  const r7 = Math.min(w, h) / 2;
-  return `<circle cx="${cx}" cy="${cy}" r="${r7}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />`;
+  const r8 = Math.min(w, h) / 2;
+  return `<circle cx="${cx}" cy="${cy}" r="${r8}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />`;
 }
 function renderDiamond(x, y, w, h, fill, stroke, sw) {
   const cx = x + w / 2;
@@ -8445,8 +8761,8 @@ function renderTrapezoidAlt(x, y, w, h, fill, stroke, sw) {
 function renderStateStart(x, y, w, h) {
   const cx = x + w / 2;
   const cy = y + h / 2;
-  const r7 = Math.min(w, h) / 2 - 2;
-  return `<circle cx="${cx}" cy="${cy}" r="${r7}" fill="var(--_text)" stroke="none" />`;
+  const r8 = Math.min(w, h) / 2 - 2;
+  return `<circle cx="${cx}" cy="${cy}" r="${r8}" fill="var(--_text)" stroke="none" />`;
 }
 function renderStateEnd(x, y, w, h) {
   const cx = x + w / 2;
@@ -8512,8 +8828,8 @@ function layoutSequenceDiagram(diagram, _options = {}) {
     return { width: 0, height: 0, actors: [], lifelines: [], messages: [], activations: [], blocks: [], notes: [] };
   }
   const actorWidths = diagram.actors.map((a) => {
-    const textW2 = estimateTextWidth(a.label, FONT_SIZES.nodeLabel, FONT_WEIGHTS.nodeLabel);
-    return Math.max(textW2 + SEQ.actorPadX * 2, 80);
+    const textW3 = estimateTextWidth(a.label, FONT_SIZES.nodeLabel, FONT_WEIGHTS.nodeLabel);
+    return Math.max(textW3 + SEQ.actorPadX * 2, 80);
   });
   const actorCenterX = [];
   let currentX = SEQ.padding + actorWidths[0] / 2;
@@ -10015,8 +10331,8 @@ function buildLegendItems(chart, centerX, y, colorMap) {
     else lineIdx++;
   }
   const itemWidths = items.map((item) => {
-    const textW2 = estimateTextWidth(item.label, XY.legendFontSize, XY.legendFontWeight);
-    return XY.legendSwatchW + XY.legendGap + textW2;
+    const textW3 = estimateTextWidth(item.label, XY.legendFontSize, XY.legendFontWeight);
+    return XY.legendSwatchW + XY.legendGap + textW3;
   });
   const totalWidth = itemWidths.reduce((a, b) => a + b, 0) + (items.length - 1) * XY.legendItemGap;
   let x = centerX - totalWidth / 2;
@@ -10382,8 +10698,8 @@ function multiTooltipAbove(cx, topY, label, entries) {
   return svg;
 }
 function tooltipAbove(cx, topY, text) {
-  const textW2 = estimateTextWidth(text, TIP.fontSize, TIP.fontWeight);
-  const bgW = textW2 + TIP.padX * 2;
+  const textW3 = estimateTextWidth(text, TIP.fontSize, TIP.fontWeight);
+  const bgW = textW3 + TIP.padX * 2;
   const bgH = TIP.height;
   const tipY = Math.max(TIP.minY, topY - TIP.offsetY - bgH - TIP.pointerSize);
   const bgX = cx - bgW / 2;
@@ -11118,6 +11434,245 @@ function renderQuadrantSvg(positioned, colors, font = "Inter", transparent = fal
   return parts.join("\n");
 }
 
+// src/gitgraph/layout.ts
+var GIT = {
+  padding: 24,
+  /** Radius of a commit's mark. */
+  commitRadius: 9,
+  /** Least distance between two commits along the main axis. */
+  commitGap: 44,
+  /** Gap kept between the texts (label and tags) of neighboring commits in LR. */
+  textGap: 12,
+  /** Distance between lanes in LR; in TB and BT it also takes the widest text. */
+  laneGap: 64,
+  /** Radius of a line's turns. */
+  turnRadius: 10,
+  /** The branch name boxes. */
+  labelPadX: 10,
+  labelHeight: 22,
+  /** Gap between a branch's name box and its first position. */
+  labelGap: 18,
+  /** Tag boxes. */
+  tagHeight: 16,
+  tagPadX: 6,
+  tagGap: 3,
+  /** Distance from a commit's center to its label. */
+  labelOffset: 20
+};
+var textW2 = (text) => estimateTextWidth(text, FONT_SIZES.edgeLabel, FONT_WEIGHTS.edgeLabel);
+var nameW = (text) => estimateTextWidth(text, FONT_SIZES.groupHeader, FONT_WEIGHTS.groupHeader);
+var tagW = (text) => textW2(text) + GIT.tagPadX * 2;
+function roundedPath(points, r8) {
+  const f = (n) => String(Math.round(n * 10) / 10);
+  const [first, ...rest] = points;
+  if (!first) return "";
+  let d = `M${f(first.x)},${f(first.y)}`;
+  for (let i = 0; i < rest.length; i++) {
+    const at = rest[i];
+    const next = rest[i + 1];
+    const prev = points[i];
+    if (!next) {
+      d += ` L${f(at.x)},${f(at.y)}`;
+      break;
+    }
+    const inLen = Math.hypot(at.x - prev.x, at.y - prev.y);
+    const outLen = Math.hypot(next.x - at.x, next.y - at.y);
+    const t = Math.min(r8, inLen / 2, outLen / 2);
+    if (t === 0) continue;
+    const before = { x: at.x - (at.x - prev.x) / inLen * t, y: at.y - (at.y - prev.y) / inLen * t };
+    const after = { x: at.x + (next.x - at.x) / outLen * t, y: at.y + (next.y - at.y) / outLen * t };
+    d += ` L${f(before.x)},${f(before.y)} Q${f(at.x)},${f(at.y)} ${f(after.x)},${f(after.y)}`;
+  }
+  return d;
+}
+function layoutGitGraph(graph, _options = {}) {
+  const { direction, commits } = graph;
+  const isLR = direction === "LR";
+  const laneOf = new Map(graph.branches.map((branch, i) => [branch.name, i]));
+  const byId = /* @__PURE__ */ new Map();
+  for (const commit of commits) byId.set(commit.id, commit);
+  const placeOf = /* @__PURE__ */ new Map();
+  const label = (commit) => commit.hasLabel ? commit.id : void 0;
+  const textExtent = (commit) => {
+    const labelWidth = label(commit) ? textW2(label(commit)) : 0;
+    const tagWidths = commit.tags.map(tagW);
+    return isLR ? Math.max(labelWidth, ...tagWidths, 0) : labelWidth + tagWidths.reduce((sum, w) => sum + w + GIT.tagGap * 2, 0);
+  };
+  const names = graph.branches.map((branch) => branch.name);
+  const nameBox = Math.max(...names.map((name) => nameW(name) + GIT.labelPadX * 2));
+  const start = isLR ? GIT.padding + nameBox + GIT.labelGap : GIT.padding + GIT.labelHeight + GIT.labelGap;
+  let p = start;
+  for (const [i, commit] of commits.entries()) {
+    if (i > 0) {
+      const gap = isLR ? (textExtent(commits[i - 1]) + textExtent(commit)) / 2 + GIT.textGap : 0;
+      p += Math.max(GIT.commitGap, gap);
+    }
+    placeOf.set(commit, p);
+  }
+  const end = (commits.length > 0 ? p : start) + GIT.commitGap / 2;
+  const maxTags = Math.max(0, ...commits.map((commit) => commit.tags.length));
+  const tagRoom = maxTags * (GIT.tagHeight + GIT.tagGap);
+  const widest = Math.max(0, ...commits.map(textExtent));
+  const laneGap = isLR ? GIT.laneGap + tagRoom : Math.max(GIT.laneGap, GIT.labelOffset + widest + GIT.textGap, nameBox + GIT.textGap);
+  const firstLane = isLR ? GIT.padding + GIT.labelHeight / 2 + tagRoom + GIT.commitRadius : GIT.padding + nameBox / 2;
+  const laneAt = (index) => firstLane + index * laneGap;
+  const lastLane = laneAt(graph.branches.length - 1);
+  const mainLength = end + GIT.padding;
+  const at = (pos, lane) => direction === "LR" ? { x: pos, y: lane } : direction === "TB" ? { x: lane, y: pos } : { x: lane, y: mainLength - pos };
+  const positioned = commits.map((commit) => {
+    const point = at(placeOf.get(commit), laneAt(laneOf.get(commit.branch)));
+    return {
+      id: commit.id,
+      ...label(commit) ? { label: label(commit) } : {},
+      tags: commit.tags,
+      type: commit.type,
+      branchIndex: laneOf.get(commit.branch),
+      ...point
+    };
+  });
+  const edges = [];
+  for (const commit of commits) {
+    const cp = placeOf.get(commit);
+    const cl = laneAt(laneOf.get(commit.branch));
+    const [first, second] = commit.parents.map((id) => byId.get(id));
+    if (first && first.branch !== commit.branch) {
+      const pp = placeOf.get(first);
+      const pl = laneAt(laneOf.get(first.branch));
+      edges.push({
+        branchIndex: laneOf.get(commit.branch),
+        d: roundedPath([at(pp, pl), at(pp, cl), at(cp, cl)], GIT.turnRadius),
+        isCherryPick: false
+      });
+    } else if (first) {
+      edges.push({
+        branchIndex: laneOf.get(commit.branch),
+        d: roundedPath([at(placeOf.get(first), cl), at(cp, cl)], GIT.turnRadius),
+        isCherryPick: false
+      });
+    }
+    if (second) {
+      const op = placeOf.get(second);
+      const ol = laneAt(laneOf.get(second.branch));
+      edges.push({
+        branchIndex: laneOf.get(second.branch),
+        d: roundedPath([at(op, ol), at(cp, ol), at(cp, cl)], GIT.turnRadius),
+        isCherryPick: commit.kind === "CHERRY_PICK"
+      });
+    }
+  }
+  const branches = graph.branches.map((branch, index) => {
+    const lane = laneAt(index);
+    const from = branch.from === void 0 ? start : placeOf.get(byId.get(branch.from));
+    const a = at(from, lane);
+    const b = at(end, lane);
+    const width2 = nameW(branch.name) + GIT.labelPadX * 2;
+    const box = isLR ? { x: start - GIT.labelGap - width2, y: lane - GIT.labelHeight / 2 } : direction === "TB" ? { x: lane - width2 / 2, y: GIT.padding } : { x: lane - width2 / 2, y: mainLength - GIT.padding - GIT.labelHeight };
+    return {
+      name: branch.name,
+      index,
+      lane: { x1: a.x, y1: a.y, x2: b.x, y2: b.y },
+      label: { ...box, width: width2, height: GIT.labelHeight }
+    };
+  });
+  const width = isLR ? end + GIT.padding : lastLane + Math.max(nameBox / 2, GIT.labelOffset + widest) + GIT.padding;
+  const height = isLR ? lastLane + GIT.labelOffset + FONT_SIZES.edgeLabel + GIT.padding : mainLength;
+  return { width, height, direction, branches, edges, commits: positioned };
+}
+
+// src/gitgraph/renderer.ts
+var r7 = (n) => String(Math.round(n * 10) / 10);
+var STROKE = 'stroke="var(--_node-stroke)"';
+var FILL = 'fill="var(--_node-fill)"';
+function mark(commit) {
+  const { x, y } = commit;
+  const radius = GIT.commitRadius;
+  const circle = (extra = "") => `<circle cx="${r7(x)}" cy="${r7(y)}" r="${radius}" ${FILL} ${STROKE} stroke-width="2.5"${extra}/>`;
+  switch (commit.type) {
+    case "MERGE":
+      return circle() + `<circle cx="${r7(x)}" cy="${r7(y)}" r="${r7(radius * 0.45)}" fill="none" ${STROKE} stroke-width="2"/>`;
+    case "REVERSE": {
+      const d = radius * 0.5;
+      return circle() + `<path d="M${r7(x - d)},${r7(y - d)} L${r7(x + d)},${r7(y + d)} M${r7(x + d)},${r7(y - d)} L${r7(x - d)},${r7(y + d)}" fill="none" ${STROKE} stroke-width="2"/>`;
+    }
+    case "HIGHLIGHT": {
+      const side = radius * 1.8;
+      return `<rect x="${r7(x - side / 2)}" y="${r7(y - side / 2)}" width="${r7(side)}" height="${r7(side)}" rx="2" ${FILL} ${STROKE} stroke-width="2.5"/>`;
+    }
+    case "CHERRY_PICK":
+      return circle(' stroke-dasharray="3 2"');
+    default:
+      return circle();
+  }
+}
+function renderGitGraphSvg(positioned, colors, font = "Inter", transparent = false) {
+  const { width, height, direction } = positioned;
+  const parts = [];
+  const isLR = direction === "LR";
+  parts.push(svgOpenTag(width, height, colors, transparent));
+  parts.push(buildStyleBlock(font, false));
+  parts.push(`<style>
+  .git-branch-name { fill: var(--_text); }
+  .git-commit-label { fill: var(--_text-sec); }
+  .git-label-patch { fill: var(--bg); }
+  .git-tag { fill: color-mix(in srgb, var(--fg) 6%, var(--bg)); stroke: var(--_line); stroke-width: 1; }
+  .git-tag-label { fill: var(--_text); }
+</style>`);
+  for (const branch of positioned.branches) {
+    parts.push(`<g class="git-branch-lines" data-id="branch-${branch.index}">`);
+    const { x1, y1, x2, y2 } = branch.lane;
+    parts.push(`<line x1="${r7(x1)}" y1="${r7(y1)}" x2="${r7(x2)}" y2="${r7(y2)}" ${STROKE} stroke-width="1.5" stroke-dasharray="1 4" stroke-linecap="round"/>`);
+    for (const edge of positioned.edges.filter((e) => e.branchIndex === branch.index)) {
+      const dash = edge.isCherryPick ? ' stroke-dasharray="5 4"' : "";
+      parts.push(`<path d="${edge.d}" fill="none" ${STROKE} stroke-width="2.5"${dash}/>`);
+    }
+    parts.push("</g>");
+  }
+  for (const branch of positioned.branches) {
+    parts.push(`<g class="git-branch" data-id="branch-${branch.index}">`);
+    const box = branch.label;
+    parts.push(`<rect x="${r7(box.x)}" y="${r7(box.y)}" width="${r7(box.width)}" height="${r7(box.height)}" rx="4" ${FILL} ${STROKE} stroke-width="1.5"/>`);
+    parts.push(
+      `<text x="${r7(box.x + box.width / 2)}" y="${r7(box.y + box.height / 2)}" text-anchor="middle" font-size="${FONT_SIZES.groupHeader}" font-weight="${FONT_WEIGHTS.groupHeader}" dy="${TEXT_BASELINE_SHIFT}" class="git-branch-name">${escapeXml(branch.name)}</text>`
+    );
+    for (const commit of positioned.commits.filter((c) => c.branchIndex === branch.index)) {
+      parts.push(`<g class="git-commit" data-commit="${escapeXml(commit.id)}">${mark(commit)}</g>`);
+    }
+    parts.push("</g>");
+  }
+  const textSize = `font-size="${FONT_SIZES.edgeLabel}" font-weight="${FONT_WEIGHTS.edgeLabel}"`;
+  for (const commit of positioned.commits) {
+    const labelText = commit.label ?? "";
+    if (labelText) {
+      const w = estimateWidth(labelText);
+      const h = FONT_SIZES.edgeLabel + 4;
+      const cx = isLR ? commit.x : commit.x + GIT.labelOffset + w / 2;
+      const cy = isLR ? commit.y + GIT.labelOffset : commit.y;
+      parts.push(`<rect x="${r7(cx - w / 2 - 3)}" y="${r7(cy - h / 2)}" width="${r7(w + 6)}" height="${r7(h)}" rx="2" class="git-label-patch"/>`);
+      parts.push(
+        `<text x="${r7(cx)}" y="${r7(cy)}" text-anchor="middle" ${textSize} dy="${TEXT_BASELINE_SHIFT}" class="git-commit-label">${escapeXml(labelText)}</text>`
+      );
+    }
+    let across = commit.x + GIT.labelOffset + (labelText ? estimateWidth(labelText) + GIT.tagGap * 2 : 0);
+    for (const [k, tag] of commit.tags.entries()) {
+      const w = estimateWidth(tag) + GIT.tagPadX * 2;
+      const box = isLR ? {
+        x: commit.x - w / 2,
+        y: commit.y - GIT.commitRadius - GIT.tagGap * 2 - (k + 1) * GIT.tagHeight - k * GIT.tagGap
+      } : { x: across, y: commit.y - GIT.tagHeight / 2 };
+      across += w + GIT.tagGap * 2;
+      parts.push(`<rect x="${r7(box.x)}" y="${r7(box.y)}" width="${r7(w)}" height="${GIT.tagHeight}" rx="3" class="git-tag"/>`);
+      parts.push(
+        `<text x="${r7(box.x + w / 2)}" y="${r7(box.y + GIT.tagHeight / 2)}" text-anchor="middle" ${textSize} dy="${TEXT_BASELINE_SHIFT}" class="git-tag-label">${escapeXml(tag)}</text>`
+      );
+    }
+  }
+  parts.push("</svg>");
+  return parts.join("\n");
+}
+function estimateWidth(text) {
+  return estimateTextWidth(text, FONT_SIZES.edgeLabel, FONT_WEIGHTS.edgeLabel);
+}
+
 // src/index.ts
 function detectDiagramType2(text) {
   const firstLine = text.trim().split(/[\n;]/)[0]?.trim().toLowerCase() ?? "";
@@ -11130,6 +11685,7 @@ function detectDiagramType2(text) {
   if (/^mindmap(?:\s|$)/i.test(firstLine)) return "mindmap";
   if (/^quadrantChart(?:\s|$)/i.test(firstLine)) return "quadrant";
   if (/^gantt(?:\s|$)/i.test(firstLine)) return "gantt";
+  if (/^gitgraph(?:[\s:]|$)/.test(firstLine)) return "gitgraph";
   return "flowchart";
 }
 function buildColors(options) {
@@ -11199,6 +11755,11 @@ function drawSVG(text, options) {
       const diagram = parseGanttDiagram(lines);
       const positioned = layoutGanttDiagram(diagram, options);
       return renderGanttSvg(positioned, colors, font, transparent);
+    }
+    case "gitgraph": {
+      const graph = parseGitGraph(lines);
+      const positioned = layoutGitGraph(graph, options);
+      return renderGitGraphSvg(positioned, colors, font, transparent);
     }
     case "flowchart":
     default: {
