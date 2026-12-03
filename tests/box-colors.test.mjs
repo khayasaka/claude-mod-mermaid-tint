@@ -71,6 +71,28 @@ test("a mindmap's branches each get a color shared by the nodes on them, from th
   assert.doesNotMatch(root, /stroke="#/)
 })
 
+test("a gantt chart's plain bars take one color per section, from the palette's second, and tagged bars keep theirs", () => {
+  const source = [
+    'gantt',
+    '  section A',
+    '    a1 :a1, 2024-01-01, 1d',
+    '    a2 :active, a2, after a1, 1d',
+    '  section B',
+    '    b1 :b1, after a2, 1d',
+    '    b2 :crit, b2, after b1, 1d',
+    '    b3 :milestone, b3, after b2, 0d',
+  ].join('\n')
+  const svg = colorBoxes(renderMermaidSVG(source, {}), { theme: 'nord-light', light: true })
+  const shape = task => svg.split(`data-task="${task}">`)[1].split('</g>')[0]
+  const stroke = task => /stroke="([^"]*)"/.exec(shape(task))?.[1]
+  assert.equal(stroke('a1'), PALETTES['nord-light'][1])
+  assert.equal(stroke('b1'), PALETTES['nord-light'][2])
+  assert.equal(stroke('b3'), PALETTES['nord-light'][2])
+  // Active and critical bars take their class's colors, not a section's
+  assert.equal(stroke('a2'), undefined)
+  assert.equal(stroke('b2'), undefined)
+})
+
 test('the auto theme picks colors by the background, a dark one mixing in more of the color', () => {
   const source = renderMermaidSVG('graph TD\n  A --> B', {})
   const [light] = boxes(colorBoxes(source, { theme: 'auto', light: true }))

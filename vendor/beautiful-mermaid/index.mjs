@@ -849,12 +849,12 @@ function parseHex(hex) {
 var ESC = "\x1B[";
 var RESET = `${ESC}0m`;
 function truecolorFg(hex) {
-  const { r: r6, g, b } = parseHex(hex);
-  return `${ESC}38;2;${r6};${g};${b}m`;
+  const { r: r7, g, b } = parseHex(hex);
+  return `${ESC}38;2;${r7};${g};${b}m`;
 }
-function rgbTo256(r6, g, b) {
-  const avg = (r6 + g + b) / 3;
-  const maxDiff = Math.max(Math.abs(r6 - avg), Math.abs(g - avg), Math.abs(b - avg));
+function rgbTo256(r7, g, b) {
+  const avg = (r7 + g + b) / 3;
+  const maxDiff = Math.max(Math.abs(r7 - avg), Math.abs(g - avg), Math.abs(b - avg));
   if (maxDiff < 10) {
     const gray = Math.round(avg / 255 * 23);
     return 232 + Math.min(23, Math.max(0, gray));
@@ -864,27 +864,27 @@ function rgbTo256(r6, g, b) {
     if (v < 115) return 1;
     return Math.min(5, Math.floor((v - 35) / 40));
   };
-  const ri = toIndex(r6);
+  const ri = toIndex(r7);
   const gi = toIndex(g);
   const bi = toIndex(b);
   return 16 + 36 * ri + 6 * gi + bi;
 }
 function ansi256Fg(hex) {
-  const { r: r6, g, b } = parseHex(hex);
-  const index = rgbTo256(r6, g, b);
+  const { r: r7, g, b } = parseHex(hex);
+  const index = rgbTo256(r7, g, b);
   return `${ESC}38;5;${index}m`;
 }
 function ansi16Fg(hex) {
-  const { r: r6, g, b } = parseHex(hex);
-  const luma = 0.299 * r6 + 0.587 * g + 0.114 * b;
+  const { r: r7, g, b } = parseHex(hex);
+  const luma = 0.299 * r7 + 0.587 * g + 0.114 * b;
   const bright = luma > 100 ? 0 : 60;
   let code;
-  if (r6 > 180 && g < 100 && b < 100) code = 31;
-  else if (g > 180 && r6 < 100 && b < 100) code = 32;
-  else if (r6 > 150 && g > 150 && b < 100) code = 33;
-  else if (b > 180 && r6 < 100 && g < 100) code = 34;
-  else if (r6 > 150 && b > 150 && g < 100) code = 35;
-  else if (g > 150 && b > 150 && r6 < 100) code = 36;
+  if (r7 > 180 && g < 100 && b < 100) code = 31;
+  else if (g > 180 && r7 < 100 && b < 100) code = 32;
+  else if (r7 > 150 && g > 150 && b < 100) code = 33;
+  else if (b > 180 && r7 < 100 && g < 100) code = 34;
+  else if (r7 > 150 && b > 150 && g < 100) code = 35;
+  else if (g > 150 && b > 150 && r7 < 100) code = 36;
   else if (luma > 200) code = 37;
   else if (luma < 50) code = 30;
   else code = 37;
@@ -5237,34 +5237,34 @@ function hslToHex(h, s, l) {
   const c = (1 - Math.abs(2 * li - 1)) * si;
   const x = c * (1 - Math.abs(h / 60 % 2 - 1));
   const m = li - c / 2;
-  let r6, g, b;
+  let r7, g, b;
   if (h < 60) {
-    r6 = c;
+    r7 = c;
     g = x;
     b = 0;
   } else if (h < 120) {
-    r6 = x;
+    r7 = x;
     g = c;
     b = 0;
   } else if (h < 180) {
-    r6 = 0;
+    r7 = 0;
     g = c;
     b = x;
   } else if (h < 240) {
-    r6 = 0;
+    r7 = 0;
     g = x;
     b = c;
   } else if (h < 300) {
-    r6 = x;
+    r7 = x;
     g = 0;
     b = c;
   } else {
-    r6 = c;
+    r7 = c;
     g = 0;
     b = x;
   }
   const toHex = (v) => Math.round((v + m) * 255).toString(16).padStart(2, "0");
-  return `#${toHex(r6)}${toHex(g)}${toHex(b)}`;
+  return `#${toHex(r7)}${toHex(g)}${toHex(b)}`;
 }
 function isValidHex(color) {
   return /^#[0-9a-fA-F]{6}$/.test(color);
@@ -5502,8 +5502,8 @@ function renderHorizontal(chart, ch, colorMode, theme) {
     const legendRow = hasTitle ? 1 : 0;
     drawLegend(canvas, roles, hexColors, chart, legendRow, totalW, ch, seriesColors);
   }
-  for (let r6 = plotTop; r6 < plotTop + plotH; r6++) {
-    set(canvas, roles, r6, plotLeft - 1, ch.vLine, "border");
+  for (let r7 = plotTop; r7 < plotTop + plotH; r7++) {
+    set(canvas, roles, r7, plotLeft - 1, ch.vLine, "border");
   }
   set(canvas, roles, xAxisRow, plotLeft - 1, ch.origin, "border");
   for (let i = 0; i < dataCount; i++) {
@@ -5529,9 +5529,9 @@ function renderHorizontal(chart, ch, colorMode, theme) {
   for (const tick of valueTicks) {
     const cx = valueToCol(tick);
     if (cx < plotLeft || cx >= plotLeft + plotW) continue;
-    for (let r6 = plotTop; r6 < plotTop + plotH; r6++) {
-      if (get(canvas, r6, cx) === " ") {
-        set(canvas, roles, r6, cx, ch.grid, "line");
+    for (let r7 = plotTop; r7 < plotTop + plotH; r7++) {
+      if (get(canvas, r7, cx) === " ") {
+        set(canvas, roles, r7, cx, ch.grid, "line");
       }
     }
   }
@@ -5554,9 +5554,9 @@ function renderHorizontal(chart, ch, colorMode, theme) {
         const valCol = valueToCol(entry.data[i]);
         const fromCol = Math.min(baseCol, valCol);
         const toCol = Math.max(baseCol, valCol);
-        for (let r6 = by; r6 < by + singleBarH; r6++) {
+        for (let r7 = by; r7 < by + singleBarH; r7++) {
           for (let c = fromCol; c <= toCol; c++) {
-            set(canvas, roles, r6, c, ch.bar, "arrow", hexColors, hexColor);
+            set(canvas, roles, r7, c, ch.bar, "arrow", hexColors, hexColor);
           }
         }
       }
@@ -5654,15 +5654,15 @@ function drawHorizontalStaircaseLine(canvas, roles, data, bandMid, valueToCol, p
     const p1 = points[i];
     const p2 = points[i + 1];
     if (p1.col === p2.col) {
-      for (let r6 = p1.row; r6 <= p2.row; r6++) {
-        drawAt(r6, p1.col, ch.vLine);
+      for (let r7 = p1.row; r7 <= p2.row; r7++) {
+        drawAt(r7, p1.col, ch.vLine);
       }
       continue;
     }
     const midRow = Math.round((p1.row + p2.row) / 2);
     const goingRight = p2.col > p1.col;
-    for (let r6 = p1.row; r6 < midRow; r6++) {
-      drawAt(r6, p1.col, ch.vLine);
+    for (let r7 = p1.row; r7 < midRow; r7++) {
+      drawAt(r7, p1.col, ch.vLine);
     }
     if (goingRight) {
       drawAt(midRow, p1.col, ch.cornerBL);
@@ -5679,8 +5679,8 @@ function drawHorizontalStaircaseLine(canvas, roles, data, bandMid, valueToCol, p
     } else {
       drawAt(midRow, p2.col, ch.cornerTL);
     }
-    for (let r6 = midRow + 1; r6 <= p2.row; r6++) {
-      drawAt(r6, p2.col, ch.vLine);
+    for (let r7 = midRow + 1; r7 <= p2.row; r7++) {
+      drawAt(r7, p2.col, ch.vLine);
     }
   }
 }
@@ -5893,14 +5893,14 @@ function renderPieAscii(text, config, colorMode = "none", theme = { fg: "", bord
   const chart = parsePieDiagram(lines);
   const total = chart.slices.reduce((sum, s) => sum + s.value, 0);
   if (total <= 0) return "";
-  const barChar = config.useAscii ? "#" : "\u2588";
+  const barChar2 = config.useAscii ? "#" : "\u2588";
   const maxLabel = Math.max(...chart.slices.map((s) => s.label.length));
   const rows = [];
   if (chart.title) rows.push(chart.title, "");
   chart.slices.forEach((slice, i) => {
     const pct = Math.round(slice.value / total * 100);
     const barLen = Math.round(slice.value / total * BAR_WIDTH);
-    const bar = barChar.repeat(barLen).padEnd(BAR_WIDTH, " ");
+    const bar = barChar2.repeat(barLen).padEnd(BAR_WIDTH, " ");
     const accent = theme.accent ?? CHART_ACCENT_FALLBACK;
     const bg = theme.bg;
     const hex = i === 0 ? accent : getSeriesColor(i, accent, bg);
@@ -5993,7 +5993,7 @@ function renderTimelineAscii(text, config, colorMode = "none", theme = { fg: "",
       return period.events.map((event, i) => (i === 0 ? lead : indent) + event);
     })
   }));
-  const contentW = Math.max(1, ...boxes.flatMap((b) => b.periods.flat().map((r6) => r6.length)));
+  const contentW = Math.max(1, ...boxes.flatMap((b) => b.periods.flat().map((r7) => r7.length)));
   const accent = theme.accent ?? CHART_ACCENT_FALLBACK;
   const bg = theme.bg;
   const colored = (s, i) => {
@@ -6249,75 +6249,326 @@ function renderQuadrantAscii(text, config, colorMode = "none", theme = { fg: "",
   return canvasToString(canvas, { roleCanvas: roles, colorMode, theme });
 }
 
-// src/ascii/index.ts
-function detectDiagramType(text) {
-  const firstLine = text.trim().split("\n")[0]?.trim().toLowerCase() ?? "";
-  if (/^xychart(-beta)?\b/.test(firstLine)) return "xychart";
-  if (/^sequencediagram\s*$/.test(firstLine)) return "sequence";
-  if (/^classdiagram\s*$/.test(firstLine)) return "class";
-  if (/^erdiagram\s*$/.test(firstLine)) return "er";
-  if (/^pie(?:\s|$)/i.test(firstLine)) return "pie";
-  if (/^timeline(?:\s|$)/i.test(firstLine)) return "timeline";
-  if (/^mindmap(?:\s|$)/i.test(firstLine)) return "mindmap";
-  if (/^quadrantChart(?:\s|$)/i.test(firstLine)) return "quadrant";
-  return "flowchart";
+// src/gantt/dates.ts
+var DAY_MS = 864e5;
+var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+var WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+function startOfDay(ms) {
+  return Math.floor(ms / DAY_MS) * DAY_MS;
 }
-function renderMermaidASCII(text, options = {}) {
-  const config = {
-    useAscii: options.useAscii ?? false,
-    paddingX: options.paddingX ?? 5,
-    paddingY: options.paddingY ?? 5,
-    boxBorderPadding: options.boxBorderPadding ?? 1,
-    graphDirection: "TD"
-    // default, overridden for flowcharts below
-  };
-  const colorMode = options.colorMode === "auto" || options.colorMode === void 0 ? detectColorMode() : options.colorMode;
-  const theme = { ...DEFAULT_ASCII_THEME, ...options.theme };
-  const diagramType = detectDiagramType(text);
-  switch (diagramType) {
-    case "xychart":
-      return renderXYChartAscii(text, config, colorMode, theme);
-    case "pie":
-      return renderPieAscii(text, config, colorMode, theme);
-    case "sequence":
-      return renderSequenceAscii(text, config, colorMode, theme);
-    case "class":
-      return renderClassAscii(text, config, colorMode, theme);
-    case "er":
-      return renderErAscii(text, config, colorMode, theme);
-    case "timeline":
-      return renderTimelineAscii(text, config, colorMode, theme);
-    case "mindmap":
-      return renderMindmapAscii(text, config, colorMode, theme);
-    case "quadrant":
-      return renderQuadrantAscii(text, config, colorMode, theme);
-    case "flowchart":
-    default: {
-      const parsed = parseMermaid(text);
-      if (parsed.direction === "LR" || parsed.direction === "RL") {
-        config.graphDirection = "LR";
-      } else {
-        config.graphDirection = "TD";
-      }
-      const graph = convertToAsciiGraph(parsed, config);
-      createMapping(graph);
-      drawGraph(graph);
-      if (parsed.direction === "BT") {
-        flipCanvasVertically(graph.canvas);
-        flipRoleCanvasVertically(graph.roleCanvas);
-      }
-      return canvasToString(graph.canvas, {
-        roleCanvas: graph.roleCanvas,
-        colorMode,
-        theme
-      });
+var DAYJS_TOKEN = /\[[^\]]*\]|YYYY|MMMM|MMM|DDDD|DDD|SSS|SS|Do|YY|MM|DD|HH|hh|mm|ss|ZZ|M|D|H|h|m|s|S|Q|X|x|A|a|Z|./g;
+var NUMBER_TOKENS = {
+  YYYY: "(\\d{4})",
+  YY: "(\\d{2})",
+  MM: "(\\d{2})",
+  M: "(\\d{1,2})",
+  DD: "(\\d{2})",
+  D: "(\\d{1,2})",
+  HH: "(\\d{2})",
+  H: "(\\d{1,2})",
+  mm: "(\\d{2})",
+  m: "(\\d{1,2})",
+  ss: "(\\d{2})",
+  s: "(\\d{1,2})",
+  X: "(-?\\d+(?:\\.\\d+)?)",
+  x: "(-?\\d+)"
+};
+var UNSUPPORTED = /* @__PURE__ */ new Set(["MMMM", "MMM", "DDDD", "DDD", "SSS", "SS", "S", "Do", "hh", "h", "ZZ", "Z", "Q", "A", "a"]);
+var escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function parseDate(text, format) {
+  const tokens = format.trim().match(DAYJS_TOKEN) ?? [];
+  const fields = [];
+  let pattern = "";
+  for (const token of tokens) {
+    if (token.startsWith("[")) {
+      pattern += escapeRegExp(token.slice(1, -1));
+    } else if (token in NUMBER_TOKENS) {
+      pattern += NUMBER_TOKENS[token];
+      fields.push(token);
+    } else if (UNSUPPORTED.has(token)) {
+      return void 0;
+    } else {
+      pattern += escapeRegExp(token);
     }
   }
+  const match = new RegExp(`^${pattern}$`).exec(text.trim());
+  if (!match) return void 0;
+  let year = 1970;
+  let month = 1;
+  let day = 1;
+  let hour = 0;
+  let minute = 0;
+  let second = 0;
+  for (const [i, token] of fields.entries()) {
+    const value = match[i + 1];
+    switch (token) {
+      case "X":
+        return Math.round(Number(value) * 1e3);
+      case "x":
+        return Number(value);
+      case "YYYY":
+        year = Number(value);
+        break;
+      // As dayjs reads a two-digit year
+      case "YY":
+        year = Number(value) + (Number(value) > 68 ? 1900 : 2e3);
+        break;
+      case "MM":
+      case "M":
+        month = Number(value);
+        break;
+      case "DD":
+      case "D":
+        day = Number(value);
+        break;
+      case "HH":
+      case "H":
+        hour = Number(value);
+        break;
+      case "mm":
+      case "m":
+        minute = Number(value);
+        break;
+      case "ss":
+      case "s":
+        second = Number(value);
+        break;
+    }
+  }
+  if (month < 1 || month > 12 || hour > 23 || minute > 59 || second > 59) return void 0;
+  const ms = Date.UTC(year, month - 1, day, hour, minute, second);
+  if (new Date(ms).getUTCDate() !== day) return void 0;
+  return ms;
 }
-var renderMermaidAscii = renderMermaidASCII;
+function parseDuration(text) {
+  const match = /^(\d+(?:\.\d+)?)(ms|[smhdwMy])$/.exec(text.trim());
+  if (!match) return void 0;
+  return { value: Number(match[1]), unit: match[2] };
+}
+var EXACT_MS = { ms: 1, s: 1e3, m: 6e4, h: 36e5 };
+function addDuration(ms, { value, unit }) {
+  const exact = EXACT_MS[unit];
+  if (exact !== void 0) return ms + value * exact;
+  if (unit === "d" || unit === "w") return ms + Math.round(value * (unit === "w" ? 7 : 1)) * DAY_MS;
+  const months = Math.trunc(value) * (unit === "y" ? 12 : 1);
+  const date = new Date(ms);
+  const first = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + months, 1));
+  const lastDay = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  return Date.UTC(
+    first.getUTCFullYear(),
+    first.getUTCMonth(),
+    Math.min(date.getUTCDate(), lastDay),
+    date.getUTCHours(),
+    date.getUTCMinutes(),
+    date.getUTCSeconds(),
+    date.getUTCMilliseconds()
+  );
+}
+function parseExcludes(words, dateFormat) {
+  const weekdays = /* @__PURE__ */ new Set();
+  const dates = /* @__PURE__ */ new Set();
+  for (const word of words) {
+    const lower = word.toLowerCase();
+    if (lower === "weekends") {
+      weekdays.add(0);
+      weekdays.add(6);
+      continue;
+    }
+    const weekday = WEEKDAYS.findIndex((name) => name.toLowerCase() === lower);
+    if (weekday >= 0) {
+      weekdays.add(weekday);
+      continue;
+    }
+    const date = parseDate(word, dateFormat);
+    if (date !== void 0) dates.add(startOfDay(date));
+  }
+  return { weekdays: [...weekdays].sort(), dates: [...dates].sort((a, b) => a - b) };
+}
+function isExcluded(ms, excludes) {
+  return excludes.weekdays.includes(new Date(ms).getUTCDay()) || excludes.dates.includes(startOfDay(ms));
+}
+function skipExcluded(start, end, excludes) {
+  if (excludes.weekdays.length === 0 && excludes.dates.length === 0) return { end, renderEnd: end };
+  let renderEnd = end;
+  let excluded = false;
+  for (let day = start + DAY_MS; day <= end; day += DAY_MS) {
+    if (!excluded) renderEnd = end;
+    excluded = isExcluded(day, excludes);
+    if (excluded) end += DAY_MS;
+  }
+  return { end, renderEnd };
+}
+var pad = (n, width, fill) => String(n).padStart(width, fill);
+function formatAxis(ms, format) {
+  const date = new Date(ms);
+  return format.replace(/%([-_0]?)(.)/g, (whole, modifier, directive) => {
+    const number = (n, width, fill) => {
+      if (modifier === "-") return String(n);
+      return pad(n, width, modifier === "_" ? " " : modifier === "0" ? "0" : fill);
+    };
+    switch (directive) {
+      case "Y":
+        return String(date.getUTCFullYear());
+      case "y":
+        return number(date.getUTCFullYear() % 100, 2, "0");
+      case "m":
+        return number(date.getUTCMonth() + 1, 2, "0");
+      case "d":
+        return number(date.getUTCDate(), 2, "0");
+      case "e":
+        return number(date.getUTCDate(), 2, " ");
+      case "b":
+        return MONTHS[date.getUTCMonth()].slice(0, 3);
+      case "B":
+        return MONTHS[date.getUTCMonth()];
+      case "a":
+        return WEEKDAYS[date.getUTCDay()].slice(0, 3);
+      case "A":
+        return WEEKDAYS[date.getUTCDay()];
+      case "H":
+        return number(date.getUTCHours(), 2, "0");
+      case "M":
+        return number(date.getUTCMinutes(), 2, "0");
+      case "S":
+        return number(date.getUTCSeconds(), 2, "0");
+      case "L":
+        return number(date.getUTCMilliseconds(), 3, "0");
+      case "j":
+        return number((startOfDay(ms) - Date.UTC(date.getUTCFullYear(), 0, 1)) / DAY_MS + 1, 3, "0");
+      case "%":
+        return "%";
+      default:
+        return whole;
+    }
+  });
+}
 
-// src/index.ts
-import { decodeXML } from "entities";
+// src/gantt/parser.ts
+var TAGS = /* @__PURE__ */ new Set(["done", "active", "crit", "milestone"]);
+var IGNORED = /^(?:(?:accTitle|accDescr|click|call|todayMarker|tickInterval|includes|inclusiveEndDates|topAxis|displayMode)\b|weekday\s+\w+day$|weekend\s+(?:friday|saturday)$)/i;
+function parseGanttDiagram(lines) {
+  let title;
+  let dateFormat = "YYYY-MM-DD";
+  let axisFormat = "%Y-%m-%d";
+  const excludeWords = [];
+  const sections = [];
+  const raw = [];
+  let section;
+  let inAccDescr = false;
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (line.length === 0 || line.startsWith("%%")) continue;
+    if (inAccDescr) {
+      if (line.includes("}")) inAccDescr = false;
+      continue;
+    }
+    if (/^accDescr\s*\{/.test(line)) {
+      inAccDescr = !line.includes("}");
+      continue;
+    }
+    if (/^gantt\b/i.test(line)) continue;
+    if (IGNORED.test(line)) continue;
+    const keyword = /^(title|dateFormat|axisFormat|excludes|section)(?:\s+(.*))?$/i.exec(line);
+    if (keyword) {
+      const value = (keyword[2] ?? "").trim();
+      switch (keyword[1].toLowerCase()) {
+        case "title":
+          title = value;
+          break;
+        case "dateformat":
+          dateFormat = value;
+          break;
+        case "axisformat":
+          axisFormat = value;
+          break;
+        case "excludes":
+          excludeWords.push(...value.split(/[\s,]+/).filter(Boolean));
+          break;
+        case "section":
+          section = { name: value, tasks: [] };
+          sections.push(section);
+          break;
+      }
+      continue;
+    }
+    const task = /^([^:]+?)\s*:\s*(.*)$/.exec(line);
+    if (!task) throw new Error(`Gantt: cannot read line "${line}"`);
+    const items = task[2].split(",").map((item) => item.trim());
+    const tags = [];
+    let isVert = false;
+    while (items.length > 0 && (TAGS.has(items[0]) || items[0] === "vert")) {
+      const tag = items.shift();
+      if (tag === "vert") isVert = true;
+      else tags.push(tag);
+    }
+    if (isVert) continue;
+    if (items.length === 0 || items.length > 3 || items.some((item) => item === "")) {
+      throw new Error(`Gantt: cannot read the task "${line}"`);
+    }
+    if (!section) {
+      section = { name: "", tasks: [] };
+      sections.push(section);
+    }
+    const [id, start, end] = items.length === 3 ? [items[0], items[1], items[2]] : items.length === 2 ? [void 0, items[0], items[1]] : [void 0, void 0, items[0]];
+    raw.push({
+      id: id ?? `task${raw.length + 1}`,
+      name: task[1].trim(),
+      tags,
+      start,
+      end,
+      section,
+      index: raw.length
+    });
+  }
+  const excludes = parseExcludes(excludeWords, dateFormat);
+  const byId = new Map(raw.map((task) => [task.id, task]));
+  const resolved = /* @__PURE__ */ new Map();
+  const resolving = /* @__PURE__ */ new Set();
+  const readDate = (text) => {
+    const ms = parseDate(text, dateFormat);
+    if (ms === void 0) throw new Error(`Gantt: cannot read the date "${text}" as ${dateFormat}`);
+    return ms;
+  };
+  const referenced = (ids, from) => ids.split(/\s+/).filter(Boolean).map((id) => {
+    const task = byId.get(id);
+    if (!task) throw new Error(`Gantt: the task "${from.name}" refers to no task "${id}"`);
+    return task;
+  });
+  const resolve = (task) => {
+    const done = resolved.get(task);
+    if (done) return done;
+    if (resolving.has(task)) throw new Error(`Gantt: the task "${task.name}" depends on itself`);
+    resolving.add(task);
+    let start;
+    if (task.start === void 0) {
+      const before = raw[task.index - 1];
+      if (!before) throw new Error(`Gantt: the first task "${task.name}" needs a start`);
+      start = resolve(before).end;
+    } else {
+      const after = /^after\s+(.+)$/.exec(task.start);
+      start = after ? Math.max(...referenced(after[1], task).map((other) => resolve(other).end)) : readDate(task.start);
+    }
+    let end;
+    let renderEnd;
+    const until = /^until\s+(.+)$/.exec(task.end);
+    const endDate = until ? void 0 : parseDate(task.end, dateFormat);
+    if (until) {
+      end = renderEnd = Math.min(...referenced(until[1], task).map((other) => resolve(other).start));
+    } else if (endDate !== void 0) {
+      end = renderEnd = endDate;
+    } else {
+      const duration = parseDuration(task.end);
+      const plain = duration ? addDuration(start, duration) : start;
+      ({ end, renderEnd } = skipExcluded(start, plain, excludes));
+    }
+    const result = { id: task.id, name: task.name, tags: task.tags, start, end, renderEnd };
+    resolving.delete(task);
+    resolved.set(task, result);
+    return result;
+  };
+  for (const task of raw) task.section.tasks.push(resolve(task));
+  return { title, dateFormat, axisFormat, excludes, sections };
+}
 
 // src/styles.ts
 function estimateTextWidth(text, fontSize, fontWeight) {
@@ -6362,6 +6613,391 @@ var ARROW_HEAD = {
   width: 8,
   height: 5
 };
+
+// src/gantt/layout.ts
+var GANTT = {
+  padding: 24,
+  titleHeight: 44,
+  /** Height of a section's heading row. */
+  headingHeight: 26,
+  rowHeight: 30,
+  barHeight: 18,
+  /** Gap between the label column and the chart. */
+  labelGap: 20,
+  /** Width of the chart, the time axis. */
+  chartWidth: 600,
+  /** Space inside the chart's ends, so a milestone at either end is drawn whole. */
+  chartInset: 12,
+  /** Gap below the last row, then the height of the tick labels. */
+  axisGap: 8,
+  axisLabelHeight: 22,
+  /** Space kept around each tick label. */
+  tickGap: 24,
+  /** Above this many days, excluded days are too thin to draw. */
+  maxExcludedDays: 732
+};
+var MINUTE = 6e4;
+var HOUR = 36e5;
+var fixed = (step, offset = 0) => ({
+  first: (from) => Math.ceil((from - offset) / step) * step + offset,
+  next: (t) => t + step
+});
+var monthly = (months) => {
+  const shift = (t, by) => {
+    const d = new Date(t);
+    return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + by, 1);
+  };
+  return {
+    first: (from) => {
+      const d = new Date(from);
+      let t = Date.UTC(d.getUTCFullYear(), Math.floor(d.getUTCMonth() / months) * months, 1);
+      while (t < from) t = shift(t, months);
+      return t;
+    },
+    next: (t) => shift(t, months)
+  };
+};
+var MONDAY = 4 * DAY_MS;
+var INTERVALS = [
+  ...[1, 5, 15, 30].map((n) => fixed(n * MINUTE)),
+  ...[1, 3, 6, 12].map((n) => fixed(n * HOUR)),
+  fixed(DAY_MS),
+  fixed(2 * DAY_MS),
+  fixed(7 * DAY_MS, MONDAY),
+  fixed(14 * DAY_MS, MONDAY),
+  ...[1, 3, 6, 12, 24, 60, 120].map(monthly)
+];
+var ticksOf = (interval, from, to) => {
+  const ticks = [];
+  for (let t = interval.first(from); t <= to; t = interval.next(t)) ticks.push(t);
+  return ticks;
+};
+function chooseTicks(from, to, room) {
+  return INTERVALS.map((interval) => ticksOf(interval, from, to)).find((list) => list.length <= room) ?? ticksOf(INTERVALS[INTERVALS.length - 1], from, to);
+}
+function chartSpan(diagram) {
+  const all = diagram.sections.flatMap((section) => section.tasks);
+  const from = all.length > 0 ? Math.min(...all.map((task) => task.start)) : 0;
+  let to = all.length > 0 ? Math.max(...all.map((task) => Math.max(task.end, task.renderEnd))) : DAY_MS;
+  if (to <= from) to = from + DAY_MS;
+  return { from, to };
+}
+function layoutGanttDiagram(diagram, _options = {}) {
+  const labelW = (text) => estimateTextWidth(text, FONT_SIZES.nodeLabel, FONT_WEIGHTS.nodeLabel);
+  const headingW = (text) => estimateTextWidth(text, FONT_SIZES.groupHeader, FONT_WEIGHTS.groupHeader);
+  const tickW = (text) => estimateTextWidth(text, FONT_SIZES.edgeLabel, FONT_WEIGHTS.edgeLabel);
+  const all = diagram.sections.flatMap((section) => section.tasks);
+  const labelColumn = Math.max(
+    0,
+    ...diagram.sections.map((section) => section.name ? headingW(section.name) : 0),
+    ...all.map((task) => labelW(task.name))
+  );
+  const { from, to } = chartSpan(diagram);
+  const labelX = GANTT.padding;
+  const chartX = labelX + labelColumn + GANTT.labelGap;
+  const plotX = chartX + GANTT.chartInset;
+  const plotW = GANTT.chartWidth - GANTT.chartInset * 2;
+  const xOf = (t) => plotX + (t - from) / (to - from) * plotW;
+  let y = GANTT.padding + (diagram.title ? GANTT.titleHeight : 0);
+  const chartY = y;
+  const sections = [];
+  const tasks = [];
+  for (const [index, section] of diagram.sections.entries()) {
+    const top = y;
+    if (section.name) y += GANTT.headingHeight;
+    for (const task of section.tasks) {
+      const center = y + GANTT.rowHeight / 2;
+      const isMilestone = task.tags.includes("milestone");
+      if (isMilestone) {
+        tasks.push({
+          id: task.id,
+          name: task.name,
+          tags: task.tags,
+          sectionIndex: index,
+          y: center,
+          x: xOf((task.start + task.renderEnd) / 2),
+          width: GANTT.barHeight / 2,
+          height: GANTT.barHeight,
+          isMilestone
+        });
+      } else {
+        const x = xOf(task.start);
+        tasks.push({
+          id: task.id,
+          name: task.name,
+          tags: task.tags,
+          sectionIndex: index,
+          y: center,
+          // A task with no length still shows as a thin bar
+          x,
+          width: Math.max(2, xOf(task.renderEnd) - x),
+          height: GANTT.barHeight,
+          isMilestone
+        });
+      }
+      y += GANTT.rowHeight;
+    }
+    sections.push({ name: section.name, index, y: top, height: y - top });
+  }
+  const chartH = y - chartY;
+  const sample = formatAxis(from, diagram.axisFormat);
+  const room = Math.max(2, Math.floor(plotW / (tickW(sample) + GANTT.tickGap)));
+  const ticks = chooseTicks(from, to, room).map((t) => ({ x: xOf(t), label: formatAxis(t, diagram.axisFormat) }));
+  const excluded = [];
+  const hasExcludes = diagram.excludes.weekdays.length > 0 || diagram.excludes.dates.length > 0;
+  if (hasExcludes && (to - from) / DAY_MS <= GANTT.maxExcludedDays) {
+    for (let day = startOfDay(from); day < to; day += DAY_MS) {
+      if (!isExcluded(day, diagram.excludes)) continue;
+      const x1 = xOf(Math.max(day, from));
+      const x2 = xOf(Math.min(day + DAY_MS, to));
+      const last = excluded[excluded.length - 1];
+      if (last && Math.abs(last.x + last.width - x1) < 0.01) last.width = x2 - last.x;
+      else excluded.push({ x: x1, width: x2 - x1 });
+    }
+  }
+  const axisLabelY = y + GANTT.axisGap + GANTT.axisLabelHeight / 2;
+  const width = chartX + GANTT.chartWidth + GANTT.padding;
+  const height = y + GANTT.axisGap + GANTT.axisLabelHeight + GANTT.padding;
+  return {
+    width,
+    height,
+    ...diagram.title ? { title: { text: diagram.title, x: width / 2, y: GANTT.padding + 16 } } : {},
+    labelX,
+    chart: { x: chartX, y: chartY, width: GANTT.chartWidth, height: chartH },
+    axisLabelY,
+    sections,
+    tasks,
+    ticks,
+    excluded
+  };
+}
+
+// src/gantt/renderer.ts
+var CRIT_COLOR = "#e5484d";
+var r = (n) => String(Math.round(n * 10) / 10);
+function barClass(task) {
+  const crit = task.tags.includes("crit");
+  const state = task.tags.includes("done") ? "done" : task.tags.includes("active") ? "active" : void 0;
+  if (crit) return state ? `gantt-bar-crit-${state}` : "gantt-bar-crit";
+  return state ? `gantt-bar-${state}` : "gantt-bar";
+}
+function renderGanttSvg(positioned, colors, font = "Inter", transparent = false) {
+  const { width, height, chart } = positioned;
+  const parts = [];
+  const accent = "var(--accent, color-mix(in srgb, var(--fg) 85%, var(--bg)))";
+  const doneFill = "color-mix(in srgb, var(--fg) 18%, var(--bg))";
+  const doneStroke = "color-mix(in srgb, var(--fg) 35%, var(--bg))";
+  parts.push(svgOpenTag(width, height, colors, transparent));
+  parts.push(buildStyleBlock(font, false));
+  parts.push(`<style>
+  .gantt-title { fill: var(--_text); }
+  .gantt-section-label { fill: var(--_text-muted); }
+  .gantt-task-label { fill: var(--_text); }
+  .gantt-task-label-done { fill: var(--_text-muted); }
+  .gantt-tick-label { fill: var(--_text-sec); }
+  .gantt-band { fill: color-mix(in srgb, var(--fg) 4%, var(--bg)); }
+  .gantt-excluded { fill: color-mix(in srgb, var(--fg) 8%, var(--bg)); }
+  .gantt-grid { stroke: var(--_line); stroke-width: 1; stroke-dasharray: 2 3; opacity: 0.5; }
+  .gantt-axis { stroke: var(--_line); stroke-width: 1; }
+  .gantt-bar-active { fill: color-mix(in srgb, ${accent} 30%, var(--bg)); stroke: ${accent}; stroke-width: 1; }
+  .gantt-bar-done { fill: ${doneFill}; stroke: ${doneStroke}; stroke-width: 1; }
+  .gantt-bar-crit { fill: color-mix(in srgb, ${CRIT_COLOR} 22%, var(--bg)); stroke: ${CRIT_COLOR}; stroke-width: 2; }
+  .gantt-bar-crit-active { fill: color-mix(in srgb, ${accent} 30%, var(--bg)); stroke: ${CRIT_COLOR}; stroke-width: 2; }
+  .gantt-bar-crit-done { fill: ${doneFill}; stroke: ${CRIT_COLOR}; stroke-width: 2; }
+</style>`);
+  if (positioned.title) {
+    parts.push(
+      `<text x="${r(positioned.title.x)}" y="${r(positioned.title.y)}" text-anchor="middle" font-size="18" font-weight="600" dy="${TEXT_BASELINE_SHIFT}" class="gantt-title">${escapeXml(positioned.title.text)}</text>`
+    );
+  }
+  const bandX = positioned.labelX - 8;
+  const bandW = chart.x + chart.width - bandX;
+  for (const section of positioned.sections) {
+    if (section.index % 2 === 1) {
+      parts.push(`<rect x="${r(bandX)}" y="${r(section.y)}" width="${r(bandW)}" height="${r(section.height)}" class="gantt-band"/>`);
+    }
+  }
+  for (const run of positioned.excluded) {
+    parts.push(`<rect x="${r(run.x)}" y="${r(chart.y)}" width="${r(run.width)}" height="${r(chart.height)}" class="gantt-excluded"/>`);
+  }
+  const bottom = chart.y + chart.height;
+  for (const tick of positioned.ticks) {
+    parts.push(`<line x1="${r(tick.x)}" y1="${r(chart.y)}" x2="${r(tick.x)}" y2="${r(bottom)}" class="gantt-grid"/>`);
+    parts.push(
+      `<text x="${r(tick.x)}" y="${r(positioned.axisLabelY)}" text-anchor="middle" font-size="${FONT_SIZES.edgeLabel}" font-weight="${FONT_WEIGHTS.edgeLabel}" dy="${TEXT_BASELINE_SHIFT}" class="gantt-tick-label">${escapeXml(tick.label)}</text>`
+    );
+  }
+  parts.push(`<line x1="${r(chart.x)}" y1="${r(bottom)}" x2="${r(chart.x + chart.width)}" y2="${r(bottom)}" class="gantt-axis"/>`);
+  for (const section of positioned.sections) {
+    if (!section.name) continue;
+    parts.push(
+      `<text x="${r(positioned.labelX)}" y="${r(section.y + 13)}" text-anchor="start" font-size="${FONT_SIZES.groupHeader}" font-weight="${FONT_WEIGHTS.groupHeader}" dy="${TEXT_BASELINE_SHIFT}" class="gantt-section-label">${escapeXml(section.name)}</text>`
+    );
+  }
+  const plainColors = `fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="1"`;
+  const look = (task) => {
+    const name = barClass(task);
+    return name === "gantt-bar" ? `class="${name}" ${plainColors}` : `class="${name}"`;
+  };
+  for (const task of positioned.tasks) {
+    parts.push(`<g class="gantt-task" data-id="section-${task.sectionIndex}" data-task="${escapeXml(task.id)}">`);
+    const labelClass = task.tags.includes("done") ? "gantt-task-label-done" : "gantt-task-label";
+    parts.push(
+      `<text x="${r(positioned.labelX)}" y="${r(task.y)}" text-anchor="start" font-size="${FONT_SIZES.nodeLabel}" font-weight="${FONT_WEIGHTS.nodeLabel}" dy="${TEXT_BASELINE_SHIFT}" class="${labelClass}">${escapeXml(task.name)}</text>`
+    );
+    if (task.isMilestone) {
+      const half = task.width;
+      parts.push(
+        `<path d="M${r(task.x)},${r(task.y - half)} L${r(task.x + half)},${r(task.y)} L${r(task.x)},${r(task.y + half)} L${r(task.x - half)},${r(task.y)} Z" ${look(task)}/>`
+      );
+    } else {
+      parts.push(
+        `<rect x="${r(task.x)}" y="${r(task.y - task.height / 2)}" width="${r(task.width)}" height="${r(task.height)}" rx="3" ${look(task)}/>`
+      );
+    }
+    parts.push("</g>");
+  }
+  parts.push("</svg>");
+  return parts.join("\n");
+}
+
+// src/ascii/gantt.ts
+var AXIS_WIDTH = 48;
+function barChar(task, useAscii) {
+  if (task.tags.includes("done")) return useAscii ? "-" : "\u2591";
+  if (task.tags.includes("active")) return useAscii ? "=" : "\u2593";
+  return useAscii ? "#" : "\u2588";
+}
+function renderGanttAscii(text, config, colorMode = "none", theme = { fg: "", border: "", line: "", arrow: "" }) {
+  const lines = text.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("%%"));
+  const diagram = parseGanttDiagram(lines);
+  const { useAscii } = config;
+  const V = useAscii ? "|" : "\u2502";
+  const H = useAscii ? "-" : "\u2500";
+  const corner = useAscii ? "+" : "\u2514";
+  const tick = useAscii ? "+" : "\u252C";
+  const milestone = useAscii ? "*" : "\u25C6";
+  const { from, to } = chartSpan(diagram);
+  const col = (t) => Math.round((t - from) / (to - from) * AXIS_WIDTH);
+  const indent = diagram.sections.some((section) => section.name) ? "  " : "";
+  const nameW = Math.max(
+    0,
+    ...diagram.sections.map((section) => section.name.length),
+    ...diagram.sections.flatMap((section) => section.tasks.map((task) => indent.length + task.name.length))
+  );
+  const accent = theme.accent ?? CHART_ACCENT_FALLBACK;
+  const colored = (s, task) => {
+    if (colorMode === "none") return s;
+    if (task.tags.includes("crit")) return colorizeText(s, CRIT_COLOR, colorMode);
+    if (task.tags.includes("active")) return colorizeText(s, accent, colorMode);
+    return s;
+  };
+  const out = [];
+  if (diagram.title) out.push(diagram.title, "");
+  for (const section of diagram.sections) {
+    if (section.name) out.push(section.name);
+    for (const task of section.tasks) {
+      let bar;
+      if (task.tags.includes("milestone")) {
+        const at = Math.min(AXIS_WIDTH - 1, col((task.start + task.renderEnd) / 2));
+        bar = " ".repeat(at) + colored(milestone, task);
+      } else {
+        const start = Math.min(AXIS_WIDTH - 1, col(task.start));
+        const end = Math.max(start + 1, col(task.renderEnd));
+        bar = " ".repeat(start) + colored(barChar(task, useAscii).repeat(end - start), task);
+      }
+      const tags = task.tags.filter((tag) => tag !== "milestone");
+      const tail = tags.length > 0 ? ` ${tags.join(" ")}` : "";
+      out.push(`${(indent + task.name).padEnd(nameW)} ${V}${bar}${tail}`.trimEnd());
+    }
+  }
+  const sample = formatAxis(from, diagram.axisFormat);
+  const room = Math.max(2, Math.floor(AXIS_WIDTH / (sample.length + 2)));
+  const ticks = chooseTicks(from, to, room).map((t) => ({ at: col(t), label: formatAxis(t, diagram.axisFormat) }));
+  const axis = Array.from({ length: AXIS_WIDTH + 1 }, () => H);
+  for (const { at } of ticks) axis[Math.min(at, AXIS_WIDTH)] = tick;
+  let labels = "";
+  for (const { at, label } of ticks) {
+    if (labels.length > 0 && labels.length + 1 > at) continue;
+    labels = labels.padEnd(at) + label;
+  }
+  out.push(`${" ".repeat(nameW)} ${corner}${axis.join("")}`);
+  out.push(`${" ".repeat(nameW)}  ${labels}`.trimEnd());
+  return out.join("\n");
+}
+
+// src/ascii/index.ts
+function detectDiagramType(text) {
+  const firstLine = text.trim().split("\n")[0]?.trim().toLowerCase() ?? "";
+  if (/^xychart(-beta)?\b/.test(firstLine)) return "xychart";
+  if (/^sequencediagram\s*$/.test(firstLine)) return "sequence";
+  if (/^classdiagram\s*$/.test(firstLine)) return "class";
+  if (/^erdiagram\s*$/.test(firstLine)) return "er";
+  if (/^pie(?:\s|$)/i.test(firstLine)) return "pie";
+  if (/^timeline(?:\s|$)/i.test(firstLine)) return "timeline";
+  if (/^mindmap(?:\s|$)/i.test(firstLine)) return "mindmap";
+  if (/^quadrantChart(?:\s|$)/i.test(firstLine)) return "quadrant";
+  if (/^gantt(?:\s|$)/i.test(firstLine)) return "gantt";
+  return "flowchart";
+}
+function renderMermaidASCII(text, options = {}) {
+  const config = {
+    useAscii: options.useAscii ?? false,
+    paddingX: options.paddingX ?? 5,
+    paddingY: options.paddingY ?? 5,
+    boxBorderPadding: options.boxBorderPadding ?? 1,
+    graphDirection: "TD"
+    // default, overridden for flowcharts below
+  };
+  const colorMode = options.colorMode === "auto" || options.colorMode === void 0 ? detectColorMode() : options.colorMode;
+  const theme = { ...DEFAULT_ASCII_THEME, ...options.theme };
+  const diagramType = detectDiagramType(text);
+  switch (diagramType) {
+    case "xychart":
+      return renderXYChartAscii(text, config, colorMode, theme);
+    case "pie":
+      return renderPieAscii(text, config, colorMode, theme);
+    case "sequence":
+      return renderSequenceAscii(text, config, colorMode, theme);
+    case "class":
+      return renderClassAscii(text, config, colorMode, theme);
+    case "er":
+      return renderErAscii(text, config, colorMode, theme);
+    case "timeline":
+      return renderTimelineAscii(text, config, colorMode, theme);
+    case "mindmap":
+      return renderMindmapAscii(text, config, colorMode, theme);
+    case "quadrant":
+      return renderQuadrantAscii(text, config, colorMode, theme);
+    case "gantt":
+      return renderGanttAscii(text, config, colorMode, theme);
+    case "flowchart":
+    default: {
+      const parsed = parseMermaid(text);
+      if (parsed.direction === "LR" || parsed.direction === "RL") {
+        config.graphDirection = "LR";
+      } else {
+        config.graphDirection = "TD";
+      }
+      const graph = convertToAsciiGraph(parsed, config);
+      createMapping(graph);
+      drawGraph(graph);
+      if (parsed.direction === "BT") {
+        flipCanvasVertically(graph.canvas);
+        flipRoleCanvasVertically(graph.roleCanvas);
+      }
+      return canvasToString(graph.canvas, {
+        roleCanvas: graph.roleCanvas,
+        colorMode,
+        theme
+      });
+    }
+  }
+}
+var renderMermaidAscii = renderMermaidASCII;
+
+// src/index.ts
+import { decodeXML } from "entities";
 
 // src/elk-instance.ts
 import ELKBundled from "elkjs/lib/elk.bundled.js";
@@ -7571,14 +8207,14 @@ function renderRoundedRect(x, y, w, h, fill, stroke, sw) {
   return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ry="6" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />`;
 }
 function renderStadium(x, y, w, h, fill, stroke, sw) {
-  const r6 = h / 2;
-  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r6}" ry="${r6}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />`;
+  const r7 = h / 2;
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r7}" ry="${r7}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />`;
 }
 function renderCircle(x, y, w, h, fill, stroke, sw) {
   const cx = x + w / 2;
   const cy = y + h / 2;
-  const r6 = Math.min(w, h) / 2;
-  return `<circle cx="${cx}" cy="${cy}" r="${r6}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />`;
+  const r7 = Math.min(w, h) / 2;
+  return `<circle cx="${cx}" cy="${cy}" r="${r7}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />`;
 }
 function renderDiamond(x, y, w, h, fill, stroke, sw) {
   const cx = x + w / 2;
@@ -7690,8 +8326,8 @@ function renderTrapezoidAlt(x, y, w, h, fill, stroke, sw) {
 function renderStateStart(x, y, w, h) {
   const cx = x + w / 2;
   const cy = y + h / 2;
-  const r6 = Math.min(w, h) / 2 - 2;
-  return `<circle cx="${cx}" cy="${cy}" r="${r6}" fill="var(--_text)" stroke="none" />`;
+  const r7 = Math.min(w, h) / 2 - 2;
+  return `<circle cx="${cx}" cy="${cy}" r="${r7}" fill="var(--_text)" stroke="none" />`;
 }
 function renderStateEnd(x, y, w, h) {
   const cx = x + w / 2;
@@ -9320,7 +9956,7 @@ function renderXYChartSvg(chart, colors, font = "Inter", transparent = false, in
   const yStart = yAnchor - Math.ceil((yAnchor - plotArea.y) / yGap) * yGap;
   for (let y = yStart; y <= plotArea.y + plotArea.height + 0.5; y += yGap) {
     for (let x = xStart; x <= plotArea.x + plotArea.width + 0.5; x += xGap) {
-      parts.push(`<circle cx="${r(x)}" cy="${r(y)}" r="1.5" class="xychart-grid"/>`);
+      parts.push(`<circle cx="${r2(x)}" cy="${r2(y)}" r="1.5" class="xychart-grid"/>`);
     }
   }
   const barOverlay = [];
@@ -9335,7 +9971,7 @@ function renderXYChartSvg(chart, colors, font = "Inter", transparent = false, in
       const tipTitle = bar.label ? `${bar.label}: ${tipText}` : tipText;
       const tip = tooltipAbove(bar.x + bar.width / 2, bar.y, tipText);
       barOverlay.push(
-        `<g class="xychart-bar-group"><rect x="${r(bar.x)}" y="${r(bar.y)}" width="${r(bar.width)}" height="${r(bar.height)}" fill="transparent"/><title>${escapeXml5(tipTitle)}</title>` + tip + `</g>`
+        `<g class="xychart-bar-group"><rect x="${r2(bar.x)}" y="${r2(bar.y)}" width="${r2(bar.width)}" height="${r2(bar.height)}" fill="transparent"/><title>${escapeXml5(tipTitle)}</title>` + tip + `</g>`
       );
     }
   }
@@ -9354,7 +9990,7 @@ function renderXYChartSvg(chart, colors, font = "Inter", transparent = false, in
     const columns = /* @__PURE__ */ new Map();
     for (const line of chart.lines) {
       for (const p of line.points) {
-        const key = r(p.x);
+        const key = r2(p.x);
         if (!columns.has(key)) columns.set(key, []);
         columns.get(key).push({ x: p.x, y: p.y, value: p.value, label: p.label, seriesIndex: line.seriesIndex, colorIndex: line.colorIndex });
       }
@@ -9366,7 +10002,7 @@ function renderXYChartSvg(chart, colors, font = "Inter", transparent = false, in
         const topY = Math.min(...entries.map((e) => e.y));
         const botY = Math.max(...entries.map((e) => e.y));
         const hitPad = CHART_FONT.dotRadius * 3;
-        const hitArea = `<rect x="${r(cx - hitPad)}" y="${r(topY - hitPad)}" width="${r(hitPad * 2)}" height="${r(botY - topY + hitPad * 2)}" fill="transparent" class="xychart-hit"/>`;
+        const hitArea = `<rect x="${r2(cx - hitPad)}" y="${r2(topY - hitPad)}" width="${r2(hitPad * 2)}" height="${r2(botY - topY + hitPad * 2)}" fill="transparent" class="xychart-hit"/>`;
         const tipEntries = entries.map((e) => ({
           text: formatTipValue(e.value),
           legendLabel: lineLegendLabels.get(e.seriesIndex) || `Line ${e.seriesIndex + 1}`
@@ -9377,7 +10013,7 @@ function renderXYChartSvg(chart, colors, font = "Inter", transparent = false, in
         let group = `<g class="xychart-dot-group">${hitArea}`;
         for (const e of entries) {
           const dataAttrs = ` data-value="${e.value}"${e.label ? ` data-label="${escapeXml5(e.label)}"` : ""}`;
-          group += `<circle cx="${r(e.x)}" cy="${r(e.y)}" r="${CHART_FONT.dotRadius}" class="xychart-dot xychart-color-${e.colorIndex}"${dataAttrs}/>`;
+          group += `<circle cx="${r2(e.x)}" cy="${r2(e.y)}" r="${CHART_FONT.dotRadius}" class="xychart-dot xychart-color-${e.colorIndex}"${dataAttrs}/>`;
         }
         group += `<title>${escapeXml5(titleText)}</title>${tip}</g>`;
         dotOverlay.push(group);
@@ -9387,15 +10023,15 @@ function renderXYChartSvg(chart, colors, font = "Inter", transparent = false, in
         const tipText = formatTipValue(e.value);
         const tipTitle = e.label ? `${e.label}: ${tipText}` : tipText;
         const tip = tooltipAbove(cx, e.y - CHART_FONT.dotRadius, tipText);
-        const hitArea = sparse ? `<circle cx="${r(cx)}" cy="${r(e.y)}" r="${CHART_FONT.dotRadius * 3}" fill="transparent" class="xychart-hit"/>` : "";
+        const hitArea = sparse ? `<circle cx="${r2(cx)}" cy="${r2(e.y)}" r="${CHART_FONT.dotRadius * 3}" fill="transparent" class="xychart-hit"/>` : "";
         dotOverlay.push(
-          `<g class="xychart-dot-group">${hitArea}<circle cx="${r(e.x)}" cy="${r(e.y)}" r="${CHART_FONT.dotRadius}" class="xychart-dot xychart-color-${e.colorIndex}"${dataAttrs}/><title>${escapeXml5(tipTitle)}</title>${tip}</g>`
+          `<g class="xychart-dot-group">${hitArea}<circle cx="${r2(e.x)}" cy="${r2(e.y)}" r="${CHART_FONT.dotRadius}" class="xychart-dot xychart-color-${e.colorIndex}"${dataAttrs}/><title>${escapeXml5(tipTitle)}</title>${tip}</g>`
         );
       } else {
         for (const e of entries) {
           const dataAttrs = ` data-value="${e.value}"${e.label ? ` data-label="${escapeXml5(e.label)}"` : ""}`;
           parts.push(
-            `<circle cx="${r(e.x)}" cy="${r(e.y)}" r="${CHART_FONT.dotRadius}" class="xychart-dot xychart-color-${e.colorIndex}"${dataAttrs}/>`
+            `<circle cx="${r2(e.x)}" cy="${r2(e.y)}" r="${CHART_FONT.dotRadius}" class="xychart-dot xychart-color-${e.colorIndex}"${dataAttrs}/>`
           );
         }
       }
@@ -9497,24 +10133,24 @@ ${seriesRules.join("\n")}${tipRules}
 function roundedTopBarPath(x, y, w, h, radius) {
   const rr = Math.min(radius, w / 2, h / 2);
   if (rr <= 0) {
-    return `M${r(x)},${r(y)} h${r(w)} v${r(h)} h${r(-w)} Z`;
+    return `M${r2(x)},${r2(y)} h${r2(w)} v${r2(h)} h${r2(-w)} Z`;
   }
   return [
-    `M${r(x)},${r(y + rr)}`,
+    `M${r2(x)},${r2(y + rr)}`,
     // start below top-left
-    `Q${r(x)},${r(y)} ${r(x + rr)},${r(y)}`,
+    `Q${r2(x)},${r2(y)} ${r2(x + rr)},${r2(y)}`,
     // top-left
-    `L${r(x + w - rr)},${r(y)}`,
+    `L${r2(x + w - rr)},${r2(y)}`,
     // top edge
-    `Q${r(x + w)},${r(y)} ${r(x + w)},${r(y + rr)}`,
+    `Q${r2(x + w)},${r2(y)} ${r2(x + w)},${r2(y + rr)}`,
     // top-right
-    `L${r(x + w)},${r(y + h - rr)}`,
+    `L${r2(x + w)},${r2(y + h - rr)}`,
     // right edge
-    `Q${r(x + w)},${r(y + h)} ${r(x + w - rr)},${r(y + h)}`,
+    `Q${r2(x + w)},${r2(y + h)} ${r2(x + w - rr)},${r2(y + h)}`,
     // bottom-right
-    `L${r(x + rr)},${r(y + h)}`,
+    `L${r2(x + rr)},${r2(y + h)}`,
     // bottom edge
-    `Q${r(x)},${r(y + h)} ${r(x)},${r(y + h - rr)}`,
+    `Q${r2(x)},${r2(y + h)} ${r2(x)},${r2(y + h - rr)}`,
     // bottom-left
     "Z"
   ].join(" ");
@@ -9522,35 +10158,35 @@ function roundedTopBarPath(x, y, w, h, radius) {
 function roundedRightBarPath(x, y, w, h, radius) {
   const rr = Math.min(radius, w / 2, h / 2);
   if (rr <= 0) {
-    return `M${r(x)},${r(y)} h${r(w)} v${r(h)} h${r(-w)} Z`;
+    return `M${r2(x)},${r2(y)} h${r2(w)} v${r2(h)} h${r2(-w)} Z`;
   }
   return [
-    `M${r(x + rr)},${r(y)}`,
+    `M${r2(x + rr)},${r2(y)}`,
     // start after top-left
-    `L${r(x + w - rr)},${r(y)}`,
+    `L${r2(x + w - rr)},${r2(y)}`,
     // top edge
-    `Q${r(x + w)},${r(y)} ${r(x + w)},${r(y + rr)}`,
+    `Q${r2(x + w)},${r2(y)} ${r2(x + w)},${r2(y + rr)}`,
     // top-right
-    `L${r(x + w)},${r(y + h - rr)}`,
+    `L${r2(x + w)},${r2(y + h - rr)}`,
     // right edge
-    `Q${r(x + w)},${r(y + h)} ${r(x + w - rr)},${r(y + h)}`,
+    `Q${r2(x + w)},${r2(y + h)} ${r2(x + w - rr)},${r2(y + h)}`,
     // bottom-right
-    `L${r(x + rr)},${r(y + h)}`,
+    `L${r2(x + rr)},${r2(y + h)}`,
     // bottom edge
-    `Q${r(x)},${r(y + h)} ${r(x)},${r(y + h - rr)}`,
+    `Q${r2(x)},${r2(y + h)} ${r2(x)},${r2(y + h - rr)}`,
     // bottom-left
-    `L${r(x)},${r(y + rr)}`,
+    `L${r2(x)},${r2(y + rr)}`,
     // left edge
-    `Q${r(x)},${r(y)} ${r(x + rr)},${r(y)}`,
+    `Q${r2(x)},${r2(y)} ${r2(x + rr)},${r2(y)}`,
     // top-left
     "Z"
   ].join(" ");
 }
 function smoothCurvePath(points) {
   if (points.length === 0) return "";
-  if (points.length === 1) return `M${r(points[0].x)},${r(points[0].y)}`;
+  if (points.length === 1) return `M${r2(points[0].x)},${r2(points[0].y)}`;
   if (points.length === 2) {
-    return `M${r(points[0].x)},${r(points[0].y)} L${r(points[1].x)},${r(points[1].y)}`;
+    return `M${r2(points[0].x)},${r2(points[0].y)} L${r2(points[1].x)},${r2(points[1].y)}`;
   }
   const n = points.length;
   const h = [];
@@ -9584,14 +10220,14 @@ function smoothCurvePath(points) {
     slopes[i] = delta[i] - h[i] * (2 * c[i] + c[i + 1]) / 3;
   }
   slopes[n - 1] = delta[n - 2] + h[n - 2] * c[n - 2] / 3;
-  let path = `M${r(points[0].x)},${r(points[0].y)}`;
+  let path = `M${r2(points[0].x)},${r2(points[0].y)}`;
   for (let i = 0; i < n - 1; i++) {
     const seg = h[i] / 3;
     const cp1x = points[i].x + seg;
     const cp1y = points[i].y + slopes[i] * seg;
     const cp2x = points[i + 1].x - seg;
     const cp2y = points[i + 1].y - slopes[i + 1] * seg;
-    path += ` C${r(cp1x)},${r(cp1y)} ${r(cp2x)},${r(cp2y)} ${r(points[i + 1].x)},${r(points[i + 1].y)}`;
+    path += ` C${r2(cp1x)},${r2(cp1y)} ${r2(cp2x)},${r2(cp2y)} ${r2(points[i + 1].x)},${r2(points[i + 1].y)}`;
   }
   return path;
 }
@@ -9612,17 +10248,17 @@ function multiTooltipAbove(cx, topY, label, entries) {
   const ptrX = cx;
   const ptrY = tipY + bgH;
   const ps = TIP.pointerSize;
-  const pointer = `<polygon points="${r(ptrX - ps)},${r(ptrY)} ${r(ptrX + ps)},${r(ptrY)} ${r(ptrX)},${r(ptrY + ps)}" class="xychart-tip xychart-tip-ptr"/>`;
-  let svg = `<rect x="${r(bgX)}" y="${r(tipY)}" width="${r(bgW)}" height="${bgH}" rx="${TIP.rx}" class="xychart-tip xychart-tip-bg"/>`;
+  const pointer = `<polygon points="${r2(ptrX - ps)},${r2(ptrY)} ${r2(ptrX + ps)},${r2(ptrY)} ${r2(ptrX)},${r2(ptrY + ps)}" class="xychart-tip xychart-tip-ptr"/>`;
+  let svg = `<rect x="${r2(bgX)}" y="${r2(tipY)}" width="${r2(bgW)}" height="${bgH}" rx="${TIP.rx}" class="xychart-tip xychart-tip-bg"/>`;
   svg += pointer;
   let textY = tipY + padY + lineH / 2;
-  svg += `<text x="${r(cx)}" y="${r(textY)}" text-anchor="middle" font-weight="600" font-size="${TIP.fontSize}" dy="${TEXT_BASELINE_SHIFT}" class="xychart-tip xychart-tip-text">${escapeXml5(label)}</text>`;
+  svg += `<text x="${r2(cx)}" y="${r2(textY)}" text-anchor="middle" font-weight="600" font-size="${TIP.fontSize}" dy="${TEXT_BASELINE_SHIFT}" class="xychart-tip xychart-tip-text">${escapeXml5(label)}</text>`;
   const rowLeft = bgX + TIP.padX;
   const rowRight = bgX + bgW - TIP.padX;
   for (const entry of entries) {
     textY += lineH;
-    svg += `<text x="${r(rowLeft)}" y="${r(textY)}" text-anchor="start" font-size="${TIP.fontSize}" font-weight="${TIP.fontWeight}" dy="${TEXT_BASELINE_SHIFT}" class="xychart-tip xychart-tip-text">${escapeXml5(entry.legendLabel)}</text>`;
-    svg += `<text x="${r(rowRight)}" y="${r(textY)}" text-anchor="end" font-size="${TIP.fontSize}" font-weight="${TIP.fontWeight}" dy="${TEXT_BASELINE_SHIFT}" class="xychart-tip xychart-tip-text">${escapeXml5(entry.text)}</text>`;
+    svg += `<text x="${r2(rowLeft)}" y="${r2(textY)}" text-anchor="start" font-size="${TIP.fontSize}" font-weight="${TIP.fontWeight}" dy="${TEXT_BASELINE_SHIFT}" class="xychart-tip xychart-tip-text">${escapeXml5(entry.legendLabel)}</text>`;
+    svg += `<text x="${r2(rowRight)}" y="${r2(textY)}" text-anchor="end" font-size="${TIP.fontSize}" font-weight="${TIP.fontWeight}" dy="${TEXT_BASELINE_SHIFT}" class="xychart-tip xychart-tip-text">${escapeXml5(entry.text)}</text>`;
   }
   return svg;
 }
@@ -9637,14 +10273,14 @@ function tooltipAbove(cx, topY, text) {
   const ptrX = cx;
   const ptrY = tipY + bgH;
   const ps = TIP.pointerSize;
-  const pointer = `<polygon points="${r(ptrX - ps)},${r(ptrY)} ${r(ptrX + ps)},${r(ptrY)} ${r(ptrX)},${r(ptrY + ps)}" class="xychart-tip xychart-tip-ptr"/>`;
-  return `<rect x="${r(bgX)}" y="${r(tipY)}" width="${r(bgW)}" height="${bgH}" rx="${TIP.rx}" class="xychart-tip xychart-tip-bg"/>` + pointer + `<text x="${r(textX)}" y="${r(textY)}" text-anchor="middle" dy="${TEXT_BASELINE_SHIFT}" class="xychart-tip xychart-tip-text">${escapeXml5(text)}</text>`;
+  const pointer = `<polygon points="${r2(ptrX - ps)},${r2(ptrY)} ${r2(ptrX + ps)},${r2(ptrY)} ${r2(ptrX)},${r2(ptrY + ps)}" class="xychart-tip xychart-tip-ptr"/>`;
+  return `<rect x="${r2(bgX)}" y="${r2(tipY)}" width="${r2(bgW)}" height="${bgH}" rx="${TIP.rx}" class="xychart-tip xychart-tip-bg"/>` + pointer + `<text x="${r2(textX)}" y="${r2(textY)}" text-anchor="middle" dy="${TEXT_BASELINE_SHIFT}" class="xychart-tip xychart-tip-text">${escapeXml5(text)}</text>`;
 }
 function formatTipValue(v) {
   if (Number.isInteger(v)) return v.toLocaleString("en-US");
   return v.toFixed(Math.abs(v) < 10 ? 1 : 0);
 }
-function r(n) {
+function r2(n) {
   return String(Math.round(n * 10) / 10);
 }
 function escapeXml5(text) {
@@ -9728,7 +10364,7 @@ function layoutPieDiagram(diagram, _options = {}) {
 }
 
 // src/pie/renderer.ts
-var r2 = (n) => String(Math.round(n * 10) / 10);
+var r3 = (n) => String(Math.round(n * 10) / 10);
 var fmtPct = (p) => `${Math.round(p * 100)}%`;
 var fmtValue = (v) => {
   if (Number.isInteger(v)) return String(v);
@@ -9740,12 +10376,12 @@ function polar(cx, cy, radius, angle) {
 function donutSlicePath(cx, cy, outerR, innerR, a0, a1) {
   if (a1 - a0 >= Math.PI * 2 - 1e-6) {
     return [
-      `M${r2(cx - outerR)},${r2(cy)}`,
-      `a${r2(outerR)},${r2(outerR)} 0 1 1 ${r2(outerR * 2)},0`,
-      `a${r2(outerR)},${r2(outerR)} 0 1 1 ${r2(-outerR * 2)},0`,
-      `M${r2(cx - innerR)},${r2(cy)}`,
-      `a${r2(innerR)},${r2(innerR)} 0 1 1 ${r2(innerR * 2)},0`,
-      `a${r2(innerR)},${r2(innerR)} 0 1 1 ${r2(-innerR * 2)},0`,
+      `M${r3(cx - outerR)},${r3(cy)}`,
+      `a${r3(outerR)},${r3(outerR)} 0 1 1 ${r3(outerR * 2)},0`,
+      `a${r3(outerR)},${r3(outerR)} 0 1 1 ${r3(-outerR * 2)},0`,
+      `M${r3(cx - innerR)},${r3(cy)}`,
+      `a${r3(innerR)},${r3(innerR)} 0 1 1 ${r3(innerR * 2)},0`,
+      `a${r3(innerR)},${r3(innerR)} 0 1 1 ${r3(-innerR * 2)},0`,
       "Z"
     ].join(" ");
   }
@@ -9755,10 +10391,10 @@ function donutSlicePath(cx, cy, outerR, innerR, a0, a1) {
   const i1 = polar(cx, cy, innerR, a1);
   const large = a1 - a0 > Math.PI ? 1 : 0;
   return [
-    `M${r2(o0.x)},${r2(o0.y)}`,
-    `A${r2(outerR)},${r2(outerR)} 0 ${large} 1 ${r2(o1.x)},${r2(o1.y)}`,
-    `L${r2(i1.x)},${r2(i1.y)}`,
-    `A${r2(innerR)},${r2(innerR)} 0 ${large} 0 ${r2(i0.x)},${r2(i0.y)}`,
+    `M${r3(o0.x)},${r3(o0.y)}`,
+    `A${r3(outerR)},${r3(outerR)} 0 ${large} 1 ${r3(o1.x)},${r3(o1.y)}`,
+    `L${r3(i1.x)},${r3(i1.y)}`,
+    `A${r3(innerR)},${r3(innerR)} 0 ${large} 0 ${r3(i0.x)},${r3(i0.y)}`,
     "Z"
   ].join(" ");
 }
@@ -9793,7 +10429,7 @@ ${seriesRules.join("\n")}
 </style>`);
   if (positioned.title) {
     parts.push(
-      `<text x="${r2(positioned.title.x)}" y="${r2(positioned.title.y)}" text-anchor="middle" font-size="18" font-weight="600" dy="${TEXT_BASELINE_SHIFT}" class="pie-title">${escapeXml(positioned.title.text)}</text>`
+      `<text x="${r3(positioned.title.x)}" y="${r3(positioned.title.y)}" text-anchor="middle" font-size="18" font-weight="600" dy="${TEXT_BASELINE_SHIFT}" class="pie-title">${escapeXml(positioned.title.text)}</text>`
     );
   }
   for (const s of positioned.slices) {
@@ -9802,21 +10438,21 @@ ${seriesRules.join("\n")}
     const midR = (outerRadius + innerRadius) / 2;
     const lp = polar(cx, cy, midR, s.midAngle);
     parts.push(
-      `<text x="${r2(lp.x)}" y="${r2(lp.y)}" text-anchor="middle" font-size="${FONT_SIZES.nodeLabel}" font-weight="${FONT_WEIGHTS.nodeLabel}" dy="${TEXT_BASELINE_SHIFT}" class="pie-label">${escapeXml(fmtPct(s.percent))}</text>`
+      `<text x="${r3(lp.x)}" y="${r3(lp.y)}" text-anchor="middle" font-size="${FONT_SIZES.nodeLabel}" font-weight="${FONT_WEIGHTS.nodeLabel}" dy="${TEXT_BASELINE_SHIFT}" class="pie-label">${escapeXml(fmtPct(s.percent))}</text>`
     );
   }
   for (const item of positioned.legend) {
     parts.push(
-      `<rect x="${r2(item.swatchX)}" y="${r2(item.y - 7)}" width="14" height="14" rx="3" class="pie-swatch pie-color-${item.colorIndex}"/>`
+      `<rect x="${r3(item.swatchX)}" y="${r3(item.y - 7)}" width="14" height="14" rx="3" class="pie-swatch pie-color-${item.colorIndex}"/>`
     );
     parts.push(
-      `<text x="${r2(item.labelX)}" y="${r2(item.y)}" text-anchor="start" font-size="${FONT_SIZES.nodeLabel}" font-weight="${FONT_WEIGHTS.nodeLabel}" dy="${TEXT_BASELINE_SHIFT}" class="pie-legend-label">${escapeXml(item.label)}</text>`
+      `<text x="${r3(item.labelX)}" y="${r3(item.y)}" text-anchor="start" font-size="${FONT_SIZES.nodeLabel}" font-weight="${FONT_WEIGHTS.nodeLabel}" dy="${TEXT_BASELINE_SHIFT}" class="pie-legend-label">${escapeXml(item.label)}</text>`
     );
     parts.push(
-      `<text x="${r2(item.valueX)}" y="${r2(item.y)}" text-anchor="end" font-size="${FONT_SIZES.nodeLabel}" font-weight="600" dy="${TEXT_BASELINE_SHIFT}" class="pie-legend-value">${escapeXml(fmtValue(item.value))}</text>`
+      `<text x="${r3(item.valueX)}" y="${r3(item.y)}" text-anchor="end" font-size="${FONT_SIZES.nodeLabel}" font-weight="600" dy="${TEXT_BASELINE_SHIFT}" class="pie-legend-value">${escapeXml(fmtValue(item.value))}</text>`
     );
     parts.push(
-      `<text x="${r2(item.pctX)}" y="${r2(item.y)}" text-anchor="end" font-size="${FONT_SIZES.edgeLabel}" font-weight="400" dy="${TEXT_BASELINE_SHIFT}" class="pie-legend-pct">${escapeXml(fmtPct(item.percent))}</text>`
+      `<text x="${r3(item.pctX)}" y="${r3(item.y)}" text-anchor="end" font-size="${FONT_SIZES.edgeLabel}" font-weight="400" dy="${TEXT_BASELINE_SHIFT}" class="pie-legend-pct">${escapeXml(fmtPct(item.percent))}</text>`
     );
   }
   parts.push("</svg>");
@@ -9824,7 +10460,7 @@ ${seriesRules.join("\n")}
 }
 
 // src/timeline/renderer.ts
-var r3 = (n) => String(Math.round(n * 10) / 10);
+var r4 = (n) => String(Math.round(n * 10) / 10);
 var PERIOD_DOT_R = 4.5;
 var EVENT_DOT_R = 3;
 function renderTimelineSvg(positioned, colors, font = "Inter", transparent = false) {
@@ -9850,7 +10486,7 @@ function renderTimelineSvg(positioned, colors, font = "Inter", transparent = fal
 </style>`);
   if (positioned.title) {
     parts.push(
-      `<text x="${r3(positioned.title.x)}" y="${r3(positioned.title.y)}" text-anchor="middle" font-size="18" font-weight="600" dy="${TEXT_BASELINE_SHIFT}" class="timeline-title">${escapeXml(positioned.title.text)}</text>`
+      `<text x="${r4(positioned.title.x)}" y="${r4(positioned.title.y)}" text-anchor="middle" font-size="18" font-weight="600" dy="${TEXT_BASELINE_SHIFT}" class="timeline-title">${escapeXml(positioned.title.text)}</text>`
     );
   }
   const boxColors = `fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="${STROKE_WIDTHS.innerBox}"`;
@@ -9858,31 +10494,31 @@ function renderTimelineSvg(positioned, colors, font = "Inter", transparent = fal
   for (const section of positioned.sections) {
     if (section.name !== "default") {
       parts.push(
-        `<text x="${r3(section.x)}" y="${r3(section.y + 16)}" text-anchor="start" font-size="${FONT_SIZES.groupHeader}" font-weight="${FONT_WEIGHTS.groupHeader}" dy="${TEXT_BASELINE_SHIFT}" class="timeline-section-label">${escapeXml(section.name)}</text>`
+        `<text x="${r4(section.x)}" y="${r4(section.y + 16)}" text-anchor="start" font-size="${FONT_SIZES.groupHeader}" font-weight="${FONT_WEIGHTS.groupHeader}" dy="${TEXT_BASELINE_SHIFT}" class="timeline-section-label">${escapeXml(section.name)}</text>`
       );
     }
     if (positioned.direction === "LR") {
       const { axisX1, axisX2, axisY } = section;
       if (axisX1 === void 0 || axisX2 === void 0 || axisY === void 0) continue;
       parts.push(
-        `<line x1="${r3(axisX1)}" y1="${r3(axisY)}" x2="${r3(axisX2)}" y2="${r3(axisY)}" class="timeline-axis-line" marker-end="url(#timeline-arrow)"/>`
+        `<line x1="${r4(axisX1)}" y1="${r4(axisY)}" x2="${r4(axisX2)}" y2="${r4(axisY)}" class="timeline-axis-line" marker-end="url(#timeline-arrow)"/>`
       );
       for (const period of section.periods) {
         const lastEvent = period.events[period.events.length - 1];
         const throughY = lastEvent ? lastEvent.y + lastEvent.height : axisY;
         const connectorBottom = throughY + 22;
         parts.push(
-          `<line x1="${r3(period.centerX)}" y1="${r3(period.y)}" x2="${r3(period.centerX)}" y2="${r3(connectorBottom)}" class="timeline-connector" marker-end="url(#timeline-arrow)"/>`
+          `<line x1="${r4(period.centerX)}" y1="${r4(period.y)}" x2="${r4(period.centerX)}" y2="${r4(connectorBottom)}" class="timeline-connector" marker-end="url(#timeline-arrow)"/>`
         );
         parts.push(`<g class="timeline-period" data-id="period-${periodIndex++}">`);
-        parts.push(`<rect x="${r3(period.x)}" y="${r3(period.y)}" width="${r3(period.width)}" height="${r3(period.height)}" rx="0" class="timeline-box" ${boxColors}/>`);
+        parts.push(`<rect x="${r4(period.x)}" y="${r4(period.y)}" width="${r4(period.width)}" height="${r4(period.height)}" rx="0" class="timeline-box" ${boxColors}/>`);
         parts.push(
-          `<text x="${r3(period.centerX)}" y="${r3(period.y + period.height / 2)}" text-anchor="middle" font-size="${FONT_SIZES.nodeLabel}" dy="${TEXT_BASELINE_SHIFT}" class="timeline-box-label">${escapeXml(period.label)}</text>`
+          `<text x="${r4(period.centerX)}" y="${r4(period.y + period.height / 2)}" text-anchor="middle" font-size="${FONT_SIZES.nodeLabel}" dy="${TEXT_BASELINE_SHIFT}" class="timeline-box-label">${escapeXml(period.label)}</text>`
         );
         for (const ev of period.events) {
-          parts.push(`<rect x="${r3(ev.x)}" y="${r3(ev.y)}" width="${r3(ev.width)}" height="${r3(ev.height)}" rx="0" class="timeline-box" ${boxColors}/>`);
+          parts.push(`<rect x="${r4(ev.x)}" y="${r4(ev.y)}" width="${r4(ev.width)}" height="${r4(ev.height)}" rx="0" class="timeline-box" ${boxColors}/>`);
           parts.push(
-            `<text x="${r3(period.centerX)}" y="${r3(ev.y + ev.height / 2)}" text-anchor="middle" font-size="${FONT_SIZES.nodeLabel}" dy="${TEXT_BASELINE_SHIFT}" class="timeline-event-label">${escapeXml(ev.text)}</text>`
+            `<text x="${r4(period.centerX)}" y="${r4(ev.y + ev.height / 2)}" text-anchor="middle" font-size="${FONT_SIZES.nodeLabel}" dy="${TEXT_BASELINE_SHIFT}" class="timeline-event-label">${escapeXml(ev.text)}</text>`
           );
         }
         parts.push("</g>");
@@ -9892,25 +10528,25 @@ function renderTimelineSvg(positioned, colors, font = "Inter", transparent = fal
     const { axisX, axisY1, axisY2 } = section;
     if (axisX === void 0 || axisY1 === void 0 || axisY2 === void 0) continue;
     parts.push(
-      `<line x1="${r3(axisX)}" y1="${r3(axisY1)}" x2="${r3(axisX)}" y2="${r3(axisY2)}" class="timeline-axis-line"/>`
+      `<line x1="${r4(axisX)}" y1="${r4(axisY1)}" x2="${r4(axisX)}" y2="${r4(axisY2)}" class="timeline-axis-line"/>`
     );
     for (const period of section.periods) {
       parts.push(
-        `<circle cx="${r3(axisX)}" cy="${r3(period.y)}" r="${PERIOD_DOT_R}" class="timeline-period-dot"/>`
+        `<circle cx="${r4(axisX)}" cy="${r4(period.y)}" r="${PERIOD_DOT_R}" class="timeline-period-dot"/>`
       );
       parts.push(
-        `<text x="${r3(axisX + PERIOD_DOT_R + 8)}" y="${r3(period.y)}" text-anchor="start" font-size="${FONT_SIZES.nodeLabel}" font-weight="${FONT_WEIGHTS.nodeLabel}" dy="${TEXT_BASELINE_SHIFT}" class="timeline-period-label">${escapeXml(period.label)}</text>`
+        `<text x="${r4(axisX + PERIOD_DOT_R + 8)}" y="${r4(period.y)}" text-anchor="start" font-size="${FONT_SIZES.nodeLabel}" font-weight="${FONT_WEIGHTS.nodeLabel}" dy="${TEXT_BASELINE_SHIFT}" class="timeline-period-label">${escapeXml(period.label)}</text>`
       );
       if (period.events.length > 0) {
         parts.push(
-          `<line x1="${r3(axisX + PERIOD_DOT_R)}" y1="${r3(period.y)}" x2="${r3(axisX + PERIOD_DOT_R + 12)}" y2="${r3(period.y)}" class="timeline-spine"/>`
+          `<line x1="${r4(axisX + PERIOD_DOT_R)}" y1="${r4(period.y)}" x2="${r4(axisX + PERIOD_DOT_R + 12)}" y2="${r4(period.y)}" class="timeline-spine"/>`
         );
         for (const ev of period.events) {
           parts.push(
-            `<circle cx="${r3(axisX + PERIOD_DOT_R + 12)}" cy="${r3(ev.y)}" r="${EVENT_DOT_R}" class="timeline-event-dot"/>`
+            `<circle cx="${r4(axisX + PERIOD_DOT_R + 12)}" cy="${r4(ev.y)}" r="${EVENT_DOT_R}" class="timeline-event-dot"/>`
           );
           parts.push(
-            `<text x="${r3(ev.x)}" y="${r3(ev.y)}" text-anchor="start" font-size="${FONT_SIZES.edgeLabel}" font-weight="${FONT_WEIGHTS.edgeLabel}" dy="${TEXT_BASELINE_SHIFT}" class="timeline-event-label-side">${escapeXml(ev.text)}</text>`
+            `<text x="${r4(ev.x)}" y="${r4(ev.y)}" text-anchor="start" font-size="${FONT_SIZES.edgeLabel}" font-weight="${FONT_WEIGHTS.edgeLabel}" dy="${TEXT_BASELINE_SHIFT}" class="timeline-event-label-side">${escapeXml(ev.text)}</text>`
           );
         }
       }
@@ -10175,7 +10811,7 @@ function maxY(n) {
 }
 
 // src/mindmap/renderer.ts
-var r4 = (n) => String(Math.round(n * 10) / 10);
+var r5 = (n) => String(Math.round(n * 10) / 10);
 function shapePath(node, attrs) {
   const { x, y, width, height } = node;
   const cx = x + width / 2;
@@ -10184,26 +10820,26 @@ function shapePath(node, attrs) {
   const ry = height / 2;
   switch (node.shape) {
     case "circle":
-      return `<ellipse cx="${r4(cx)}" cy="${r4(cy)}" rx="${r4(rx)}" ry="${r4(ry)}" class="mindmap-shape"${attrs}/>`;
+      return `<ellipse cx="${r5(cx)}" cy="${r5(cy)}" rx="${r5(rx)}" ry="${r5(ry)}" class="mindmap-shape"${attrs}/>`;
     case "hexagon": {
       const hx = rx / 2;
       const pts = [
-        `${r4(cx + rx)},${r4(cy)}`,
-        `${r4(cx + hx)},${r4(cy + ry)}`,
-        `${r4(cx - hx)},${r4(cy + ry)}`,
-        `${r4(cx - rx)},${r4(cy)}`,
-        `${r4(cx - hx)},${r4(cy - ry)}`,
-        `${r4(cx + hx)},${r4(cy - ry)}`
+        `${r5(cx + rx)},${r5(cy)}`,
+        `${r5(cx + hx)},${r5(cy + ry)}`,
+        `${r5(cx - hx)},${r5(cy + ry)}`,
+        `${r5(cx - rx)},${r5(cy)}`,
+        `${r5(cx - hx)},${r5(cy - ry)}`,
+        `${r5(cx + hx)},${r5(cy - ry)}`
       ];
       return `<polygon points="${pts.join(" ")}" class="mindmap-shape"${attrs}/>`;
     }
     case "rounded":
-      return `<rect x="${r4(x)}" y="${r4(y - ry)}" width="${r4(width)}" height="${r4(height)}" rx="10" class="mindmap-shape"${attrs}/>`;
+      return `<rect x="${r5(x)}" y="${r5(y - ry)}" width="${r5(width)}" height="${r5(height)}" rx="10" class="mindmap-shape"${attrs}/>`;
     case "square":
-      return `<rect x="${r4(x)}" y="${r4(y - ry)}" width="${r4(width)}" height="${r4(height)}" class="mindmap-shape"${attrs}/>`;
+      return `<rect x="${r5(x)}" y="${r5(y - ry)}" width="${r5(width)}" height="${r5(height)}" class="mindmap-shape"${attrs}/>`;
     case "default":
     default:
-      return `<rect x="${r4(x)}" y="${r4(y - ry)}" width="${r4(width)}" height="${r4(height)}" rx="6" class="mindmap-shape"${attrs}/>`;
+      return `<rect x="${r5(x)}" y="${r5(y - ry)}" width="${r5(width)}" height="${r5(height)}" rx="6" class="mindmap-shape"${attrs}/>`;
   }
 }
 function renderEdges(node) {
@@ -10215,7 +10851,7 @@ function renderEdges(node) {
     const y2 = child.y;
     const ctrlX = (x1 + x2) / 2;
     parts.push(
-      `<path d="M${r4(x1)},${r4(y1)} C${r4(ctrlX)},${r4(y1)} ${r4(ctrlX)},${r4(y2)} ${r4(x2)},${r4(y2)}" class="mindmap-edge" fill="none"/>`
+      `<path d="M${r5(x1)},${r5(y1)} C${r5(ctrlX)},${r5(y1)} ${r5(ctrlX)},${r5(y2)} ${r5(x2)},${r5(y2)}" class="mindmap-edge" fill="none"/>`
     );
     parts.push(renderEdges(child));
   }
@@ -10226,7 +10862,7 @@ function renderNodes(node, isRoot, branch = 0) {
   const parts = [];
   const open = isRoot ? `<g class="mindmap-root" data-depth="${node.depth}">` : `<g class="mindmap-node" data-id="branch-${branch}" data-depth="${node.depth}">`;
   parts.push(
-    open + shapePath(node, isRoot ? "" : NODE_COLORS) + `<text x="${r4(node.x + node.width / 2)}" y="${r4(node.y)}" text-anchor="middle" font-size="${FONT_SIZES.nodeLabel}" font-weight="${isRoot ? 600 : FONT_WEIGHTS.nodeLabel}" dy="${TEXT_BASELINE_SHIFT}" class="mindmap-text">${escapeXml(node.text)}</text></g>`
+    open + shapePath(node, isRoot ? "" : NODE_COLORS) + `<text x="${r5(node.x + node.width / 2)}" y="${r5(node.y)}" text-anchor="middle" font-size="${FONT_SIZES.nodeLabel}" font-weight="${isRoot ? 600 : FONT_WEIGHTS.nodeLabel}" dy="${TEXT_BASELINE_SHIFT}" class="mindmap-text">${escapeXml(node.text)}</text></g>`
   );
   node.children.forEach((child, i) => {
     parts.push(renderNodes(child, false, isRoot ? i : branch));
@@ -10247,7 +10883,7 @@ function renderMindmapSvg(positioned, colors, font = "Inter", transparent = fals
 </style>`);
   if (positioned.title) {
     parts.push(
-      `<text x="${r4(positioned.title.x)}" y="${r4(positioned.title.y)}" text-anchor="middle" font-size="18" font-weight="600" dy="${TEXT_BASELINE_SHIFT}" class="mindmap-title">${escapeXml(positioned.title.text)}</text>`
+      `<text x="${r5(positioned.title.x)}" y="${r5(positioned.title.y)}" text-anchor="middle" font-size="18" font-weight="600" dy="${TEXT_BASELINE_SHIFT}" class="mindmap-title">${escapeXml(positioned.title.text)}</text>`
     );
   }
   parts.push(renderEdges(positioned.root));
@@ -10308,7 +10944,7 @@ function layoutQuadrantDiagram(chart, _options = {}) {
 }
 
 // src/quadrant/renderer.ts
-var r5 = (n) => String(Math.round(n * 10) / 10);
+var r6 = (n) => String(Math.round(n * 10) / 10);
 function renderQuadrantSvg(positioned, colors, font = "Inter", transparent = false) {
   const { width, height, plot } = positioned;
   const parts = [];
@@ -10326,37 +10962,37 @@ function renderQuadrantSvg(positioned, colors, font = "Inter", transparent = fal
 </style>`);
   if (positioned.title) {
     parts.push(
-      `<text x="${r5(positioned.title.x)}" y="${r5(positioned.title.y)}" text-anchor="middle" font-size="18" font-weight="600" dy="${TEXT_BASELINE_SHIFT}" class="quadrant-title">${escapeXml(positioned.title.text)}</text>`
+      `<text x="${r6(positioned.title.x)}" y="${r6(positioned.title.y)}" text-anchor="middle" font-size="18" font-weight="600" dy="${TEXT_BASELINE_SHIFT}" class="quadrant-title">${escapeXml(positioned.title.text)}</text>`
     );
   }
-  parts.push(`<line x1="${r5(midX)}" y1="${r5(plot.y)}" x2="${r5(midX)}" y2="${r5(plot.y + plot.height)}" class="quadrant-divider"/>`);
-  parts.push(`<line x1="${r5(plot.x)}" y1="${r5(midY)}" x2="${r5(plot.x + plot.width)}" y2="${r5(midY)}" class="quadrant-divider"/>`);
+  parts.push(`<line x1="${r6(midX)}" y1="${r6(plot.y)}" x2="${r6(midX)}" y2="${r6(plot.y + plot.height)}" class="quadrant-divider"/>`);
+  parts.push(`<line x1="${r6(plot.x)}" y1="${r6(midY)}" x2="${r6(plot.x + plot.width)}" y2="${r6(midY)}" class="quadrant-divider"/>`);
   if (positioned.xAxis) {
     parts.push(
-      `<text x="${r5(plot.x)}" y="${r5(plot.y + plot.height + 24)}" text-anchor="start" font-size="${FONT_SIZES.edgeLabel}" dy="${TEXT_BASELINE_SHIFT}" class="quadrant-axis">${escapeXml(positioned.xAxis.low ?? "")}</text>`
+      `<text x="${r6(plot.x)}" y="${r6(plot.y + plot.height + 24)}" text-anchor="start" font-size="${FONT_SIZES.edgeLabel}" dy="${TEXT_BASELINE_SHIFT}" class="quadrant-axis">${escapeXml(positioned.xAxis.low ?? "")}</text>`
     );
     parts.push(
-      `<text x="${r5(plot.x + plot.width)}" y="${r5(plot.y + plot.height + 24)}" text-anchor="end" font-size="${FONT_SIZES.edgeLabel}" dy="${TEXT_BASELINE_SHIFT}" class="quadrant-axis">${escapeXml(positioned.xAxis.high ?? "")}</text>`
+      `<text x="${r6(plot.x + plot.width)}" y="${r6(plot.y + plot.height + 24)}" text-anchor="end" font-size="${FONT_SIZES.edgeLabel}" dy="${TEXT_BASELINE_SHIFT}" class="quadrant-axis">${escapeXml(positioned.xAxis.high ?? "")}</text>`
     );
   }
   if (positioned.yAxis) {
     parts.push(
-      `<text x="${r5(plot.x)}" y="${r5(plot.y + plot.height)}" text-anchor="start" font-size="${FONT_SIZES.edgeLabel}" dy="${TEXT_BASELINE_SHIFT}" class="quadrant-axis">${escapeXml(positioned.yAxis.low ?? "")}</text>`
+      `<text x="${r6(plot.x)}" y="${r6(plot.y + plot.height)}" text-anchor="start" font-size="${FONT_SIZES.edgeLabel}" dy="${TEXT_BASELINE_SHIFT}" class="quadrant-axis">${escapeXml(positioned.yAxis.low ?? "")}</text>`
     );
     parts.push(
-      `<text x="${r5(plot.x)}" y="${r5(plot.y)}" text-anchor="start" font-size="${FONT_SIZES.edgeLabel}" dy="${TEXT_BASELINE_SHIFT}" class="quadrant-axis">${escapeXml(positioned.yAxis.high ?? "")}</text>`
+      `<text x="${r6(plot.x)}" y="${r6(plot.y)}" text-anchor="start" font-size="${FONT_SIZES.edgeLabel}" dy="${TEXT_BASELINE_SHIFT}" class="quadrant-axis">${escapeXml(positioned.yAxis.high ?? "")}</text>`
     );
   }
   for (const ql of positioned.quadrantLabels) {
     if (!ql.text) continue;
     parts.push(
-      `<text x="${r5(ql.x)}" y="${r5(ql.y)}" text-anchor="${ql.anchor}" font-size="${FONT_SIZES.edgeLabel}" font-weight="500" dy="${TEXT_BASELINE_SHIFT}" class="quadrant-label">${escapeXml(ql.text)}</text>`
+      `<text x="${r6(ql.x)}" y="${r6(ql.y)}" text-anchor="${ql.anchor}" font-size="${FONT_SIZES.edgeLabel}" font-weight="500" dy="${TEXT_BASELINE_SHIFT}" class="quadrant-label">${escapeXml(ql.text)}</text>`
     );
   }
   for (const p of positioned.points) {
-    parts.push(`<circle cx="${r5(p.x)}" cy="${r5(p.y)}" r="6" class="quadrant-point"/>`);
+    parts.push(`<circle cx="${r6(p.x)}" cy="${r6(p.y)}" r="6" class="quadrant-point"/>`);
     parts.push(
-      `<text x="${r5(p.labelX)}" y="${r5(p.labelY)}" text-anchor="${p.anchor}" font-size="${FONT_SIZES.nodeLabel}" font-weight="${FONT_WEIGHTS.nodeLabel}" dy="${TEXT_BASELINE_SHIFT}" class="quadrant-point-label">${escapeXml(p.label)}</text>`
+      `<text x="${r6(p.labelX)}" y="${r6(p.labelY)}" text-anchor="${p.anchor}" font-size="${FONT_SIZES.nodeLabel}" font-weight="${FONT_WEIGHTS.nodeLabel}" dy="${TEXT_BASELINE_SHIFT}" class="quadrant-point-label">${escapeXml(p.label)}</text>`
     );
   }
   parts.push("</svg>");
@@ -10374,6 +11010,7 @@ function detectDiagramType2(text) {
   if (/^timeline(?:\s|$)/i.test(firstLine)) return "timeline";
   if (/^mindmap(?:\s|$)/i.test(firstLine)) return "mindmap";
   if (/^quadrantChart(?:\s|$)/i.test(firstLine)) return "quadrant";
+  if (/^gantt(?:\s|$)/i.test(firstLine)) return "gantt";
   return "flowchart";
 }
 function buildColors(options) {
@@ -10438,6 +11075,11 @@ function drawSVG(text, options) {
       const chart = parseQuadrantDiagram(lines);
       const positioned = layoutQuadrantDiagram(chart, options);
       return renderQuadrantSvg(positioned, colors, font, transparent);
+    }
+    case "gantt": {
+      const diagram = parseGanttDiagram(lines);
+      const positioned = layoutGanttDiagram(diagram, options);
+      return renderGanttSvg(positioned, colors, font, transparent);
     }
     case "flowchart":
     default: {

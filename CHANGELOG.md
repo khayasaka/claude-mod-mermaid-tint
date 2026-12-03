@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.0
+
+- Draws `gantt` charts, as pictures and in box drawing. Sections, tasks, the `done`, `active`, `crit` and `milestone` tags, `after` and `until`, durations, `dateFormat`, `axisFormat` and `excludes` are read; `todayMarker`, `click`, `vert`, `tickInterval`, `weekday` and `displayMode` are left out. Dates are worked out in UTC, so a chart draws the same on any machine. A chart that refers to a task it doesn't define, or has a date its `dateFormat` doesn't read, stays code, where Mermaid would put the task at today's date, which would not match a picture drawn on another day.
+- In pictures, a critical task is outlined in red, an active one tinted with the accent and a done one greyed out; with `box_colors` on, the plain bars of each section share a color, starting from the theme's second, as a mindmap's branches do. Week ticks fall on Mondays, next to the weekends `excludes weekends` shades. In box drawing, a task's tags are written after its bar, as the text has no colors.
+- Tells Claude that `gantt` is drawn, where `teach_claude` is on. Pictures drawn before are drawn again, so a `gantt` block cached as code is drawn.
+- Updates the bundled beautiful-mermaid to commit `efdd53a` of the fork, which adds the gantt charts.
+
 ## 0.9.1
 
 - Removes old pictures from the cache folder with `$.fs.remove`, which Claude Code 2.1.333 added, so no `node` process is started for it. Older versions of Claude Code, which have no `$.fs.remove`, still leave the removal to `bin/prune.mjs`, and so does a removal that fails partway, for the files left. The mod still loads on 2.1.331 and 2.1.332 (checked on 2.1.332).

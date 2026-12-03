@@ -1,6 +1,7 @@
-// Draws docs/kinds.png, the gallery of diagram kinds in the README: nine
+// Draws docs/kinds.png, the gallery of diagram kinds in the README: ten
 // diagrams about an online shop, each drawn by renderPicture in the
-// github-light theme and set on a card of its own, three to a row.
+// github-light theme and set on a card of its own, three to a row, and the
+// gantt chart on a wide card of its own below them.
 //
 // Run with `node docs/make-gallery.mjs` after a change that draws diagrams
 // differently (one that raises LOCAL_REVISION), on a machine with Segoe UI.
@@ -84,6 +85,18 @@ const DIAGRAMS = [
   Q1 : Design : Prototype
   Q2 : Beta
   Q3 : Launch : Marketing`],
+  // A gantt chart runs wide, so it takes a card the width of a row
+  ['gantt', `gantt
+  title Store launch
+  dateFormat YYYY-MM-DD
+  axisFormat %b %d
+  section Build
+    Catalog      :done, cat, 2026-01-05, 10d
+    Checkout     :active, pay, after cat, 12d
+  section Launch
+    Load testing :crit, load, after pay, 5d
+    Go live      :milestone, after load, 0d
+    Marketing    :after load, 14d`, { wide: true }],
 ]
 
 const THEME = 'github-light'
@@ -105,29 +118,48 @@ const tileDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mermaid-tint-gallery-'))
 try {
   // The values the mod draws with in a terminal: ROW_PX and the cell's shape before it is measured.
   const request = { theme: THEME, font: FONT, rowPx: 48, cellRatio: 2.125, lineEm: 1.308, textScale: 1, boxColors: true, outDir: tileDir }
-  const tiles = DIAGRAMS.map(([kind, source], i) => {
+  const tiles = DIAGRAMS.map(([kind, source, { wide = false } = {}], i) => {
     const { file } = renderPicture({ key: `tile-${i}`, source, math: [], maxColumns: 255, maxRows: 255 }, request)
     const png = fs.readFileSync(file)
     // The width and the height from the PNG's IHDR chunk.
-    return { kind, png, width: png.readUInt32BE(16), height: png.readUInt32BE(20) }
+    return { kind, wide, png, width: png.readUInt32BE(16), height: png.readUInt32BE(20) }
   })
 
+  // Each card's place: three to a row, a wide card alone on a row of its own.
+  const places = []
+  let col = 0
+  let row = 0
+  for (const tile of tiles) {
+    if (tile.wide && col > 0) {
+      row++
+      col = 0
+    }
+    places.push({ col, row })
+    col += tile.wide ? 3 : 1
+    if (col >= 3) {
+      row++
+      col = 0
+    }
+  }
+  const rows = row + (col > 0 ? 1 : 0)
+
   // Every card takes the same scale, the one the largest diagram needs, so labels are one size throughout.
-  const areaW = TILE_W - INSET * 2
+  const cardWidth = tile => (tile.wide ? TILE_W * 3 + GAP * 2 : TILE_W)
   const areaH = TILE_H - CAPTION - INSET
-  const scale = Math.min(MAX_SCALE, ...tiles.map(tile => Math.min(areaW / tile.width, areaH / tile.height)))
+  const scale = Math.min(MAX_SCALE, ...tiles.map(tile => Math.min((cardWidth(tile) - INSET * 2) / tile.width, areaH / tile.height)))
 
   const page = diagramColors({ theme: 'auto' }).colors
   const card = diagramColors({ theme: THEME }).colors
   const width = MARGIN * 2 + TILE_W * 3 + GAP * 2
-  const height = MARGIN * 2 + TILE_H * 3 + GAP * 2
+  const height = MARGIN * 2 + TILE_H * rows + GAP * (rows - 1)
   const cards = tiles.map((tile, i) => {
-    const x = MARGIN + (i % 3) * (TILE_W + GAP)
-    const y = MARGIN + Math.floor(i / 3) * (TILE_H + GAP)
+    const x = MARGIN + places[i].col * (TILE_W + GAP)
+    const y = MARGIN + places[i].row * (TILE_H + GAP)
+    const areaW = cardWidth(tile) - INSET * 2
     const w = tile.width * scale
     const h = tile.height * scale
     return [
-      `<rect x="${x}" y="${y}" width="${TILE_W}" height="${TILE_H}" rx="${RADIUS}" ry="${RADIUS}" fill="${card.bg}"/>`,
+      `<rect x="${x}" y="${y}" width="${cardWidth(tile)}" height="${TILE_H}" rx="${RADIUS}" ry="${RADIUS}" fill="${card.bg}"/>`,
       `<text x="${x + INSET}" y="${y + 32}" font-family="${FONT}" font-size="18" fill="${card.muted ?? card.fg}">${tile.kind}</text>`,
       `<image x="${x + INSET + (areaW - w) / 2}" y="${y + CAPTION + (areaH - h) / 2}" width="${w}" height="${h}" href="data:image/png;base64,${tile.png.toString('base64')}"/>`,
     ].join('')

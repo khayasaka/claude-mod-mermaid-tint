@@ -174,7 +174,7 @@ test('a picture is a PNG of whole cells; an unsupported diagram fails', () => {
   // The PNG's size is the box of cells it fills.
   assert.equal(png.readUInt32BE(16), Math.round(result.columns * (48 / 2.125)))
   assert.equal(png.readUInt32BE(20), result.rows * 48)
-  assert.throws(() => renderPicture({ key: 'q', source: 'gantt\n  title Plan', maxColumns: 80, maxRows: 40 }, request), /Invalid mermaid header/)
+  assert.throws(() => renderPicture({ key: 'q', source: 'journey\n  title Plan', maxColumns: 80, maxRows: 40 }, request), /Invalid mermaid header/)
   fs.rmSync(outDir, { recursive: true, force: true })
 })
 
@@ -183,9 +183,10 @@ const NEW_KINDS = {
   timeline: 'timeline\n  title 開発の流れ\n  2026-10 : mod を作る\n  2026-11 : 公開する : 0.6.2 を出す',
   // A child named "mindmap" once read as the header again and failed the whole diagram
   mindmap: 'mindmap\n  root((mermaid-tint))\n    描ける図\n      pie\n      mindmap\n    罫線\n      全角対応',
+  gantt: 'gantt\n  title リリース計画\n  section 設計\n    要件の整理 :done, req, 2026-12-01, 3d\n    画面 :active, after req, 4d\n  section リリース\n    判定 :milestone, 2026-12-10, 0d',
 }
 
-test('pie, timeline and mindmap are drawn both as pictures and as box drawing', () => {
+test('pie, timeline, mindmap and gantt are drawn both as pictures and as box drawing', () => {
   const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mermaid-tint-'))
   const request = { ...JETBRAINS, outDir, theme: 'auto', overrides: {}, terminal: {}, prefersDark: true, font: 'auto' }
   for (const [key, source] of Object.entries(NEW_KINDS)) {
@@ -207,6 +208,12 @@ test("box drawing of the new kinds keeps two-cell letters in their columns, and 
   assert.deepEqual(boxes.map(cellWidth), boxes.map(() => cellWidth(boxes[0])), timeline.join('\n'))
   assert.ok(timeline.some(line => line.includes('0.6.2 を出す') && !line.includes('公開する')), timeline.join('\n'))
   assert.ok(!timeline.join('\n').includes('default'), timeline.join('\n'))
+  // A gantt chart's bars start in one column whatever the width of the task names
+  const gantt = renderText({ key: 'g', source: NEW_KINDS.gantt, kind: 'text', maxColumns: 80 }).text.split('\n')
+  const rows = gantt.filter(line => line.includes('│'))
+  const border = row => cellWidth(row.slice(0, row.indexOf('│')))
+  assert.equal(rows.length, 3, gantt.join('\n'))
+  assert.deepEqual(rows.map(border), rows.map(() => border(rows[0])), gantt.join('\n'))
 })
 
 test('a quadrant chart is left as code in pictures and in box drawing alike', () => {
