@@ -111,7 +111,8 @@ mod が自分で自分を更新することはありません。
 
 フローチャート（`graph`・`flowchart`、向きはどれでも）、`sequenceDiagram`、`stateDiagram-v2`、`classDiagram`、`erDiagram`、`xychart-beta`（棒グラフと折れ線グラフ）、`pie`、`timeline`、`mindmap`、`gantt` です。
 ほかの種類（`journey`・`quadrantChart` など）や、読み取れない図は、Claude が書いたままのコードブロックで残ります。
-`gantt` は、`todayMarker`・`click`・`vert`・`tickInterval`・`weekday`・`displayMode` の行を読み飛ばして描き、日付は UTC で計算します。
+`gantt` は、`todayMarker`・`click`・`displayMode` の行を読み飛ばして描き、日付は UTC で計算します。
+週の目盛りは、`weekday` の指定が無ければ月曜から始めます（Mermaid は日曜からです）。
 定義していないタスクを参照する図や、`dateFormat` で読めない日付がある図は、コードのまま残します（Mermaid は、そのタスクを今日の日付に置きます）。
 どの種類も、画像と罫線の両方で描きます。
 `quadrantChart` は、画像では描けますが罫線ではまだうまく描けないので、どちらでもコードのまま残します。

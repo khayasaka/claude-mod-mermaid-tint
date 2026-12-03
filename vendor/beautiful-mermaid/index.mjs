@@ -6401,6 +6401,8 @@ function skipExcluded(start, end, excludes) {
 var pad = (n, width, fill) => String(n).padStart(width, fill);
 function formatAxis(ms, format) {
   const date = new Date(ms);
+  const yearDay = (startOfDay(ms) - Date.UTC(date.getUTCFullYear(), 0, 1)) / DAY_MS;
+  const weekday = date.getUTCDay();
   return format.replace(/%([-_0]?)(.)/g, (whole, modifier, directive) => {
     const number = (n, width, fill) => {
       if (modifier === "-") return String(n);
@@ -6422,9 +6424,9 @@ function formatAxis(ms, format) {
       case "B":
         return MONTHS[date.getUTCMonth()];
       case "a":
-        return WEEKDAYS[date.getUTCDay()].slice(0, 3);
+        return WEEKDAYS[weekday].slice(0, 3);
       case "A":
-        return WEEKDAYS[date.getUTCDay()];
+        return WEEKDAYS[weekday];
       case "H":
         return number(date.getUTCHours(), 2, "0");
       case "M":
@@ -6434,7 +6436,27 @@ function formatAxis(ms, format) {
       case "L":
         return number(date.getUTCMilliseconds(), 3, "0");
       case "j":
-        return number((startOfDay(ms) - Date.UTC(date.getUTCFullYear(), 0, 1)) / DAY_MS + 1, 3, "0");
+        return number(yearDay + 1, 3, "0");
+      case "I":
+        return number(date.getUTCHours() % 12 || 12, 2, "0");
+      case "p":
+        return date.getUTCHours() < 12 ? "AM" : "PM";
+      case "w":
+        return String(weekday);
+      // Week of the year: the weeks begun by a Sunday (%U) or a Monday (%W) so
+      // far, as d3 counts them; the days before the first one are week 00
+      case "U":
+        return number(Math.floor((yearDay + 7 - weekday) / 7), 2, "0");
+      case "W":
+        return number(Math.floor((yearDay + 7 - (weekday + 6) % 7) / 7), 2, "0");
+      case "c":
+        return formatAxis(ms, "%a %b %e %H:%M:%S %Y");
+      case "x":
+        return formatAxis(ms, "%m/%d/%Y");
+      case "X":
+        return formatAxis(ms, "%H:%M:%S");
+      case "Z":
+        return "+0000";
       case "%":
         return "%";
       default:
@@ -6445,12 +6467,18 @@ function formatAxis(ms, format) {
 
 // src/gantt/parser.ts
 var TAGS = /* @__PURE__ */ new Set(["done", "active", "crit", "milestone"]);
-var IGNORED = /^(?:(?:accTitle|accDescr|click|call|todayMarker|tickInterval|includes|inclusiveEndDates|topAxis|displayMode)\b|weekday\s+\w+day$|weekend\s+(?:friday|saturday)$)/i;
+var IGNORED = /^(?:(?:accTitle|accDescr|click|call|todayMarker|includes|inclusiveEndDates|topAxis|displayMode)\b|weekend\s+(?:friday|saturday)$)/i;
+var WEEKDAYS2 = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+var WEEKDAY_LINE = /^weekday\s+(sunday|monday|tuesday|wednesday|thursday|friday|saturday)$/i;
+var TICK_INTERVAL_LINE = /^tickInterval\s+(\S+)$/i;
+var TICK_INTERVAL = /^([1-9][0-9]*)(millisecond|second|minute|hour|day|week|month)$/;
 function parseGanttDiagram(lines) {
   let title;
   let dateFormat = "YYYY-MM-DD";
   let axisFormat = "%Y-%m-%d";
   const excludeWords = [];
+  let tickInterval;
+  let weekStart = 1;
   const sections = [];
   const raw = [];
   let section;
@@ -6468,6 +6496,17 @@ function parseGanttDiagram(lines) {
     }
     if (/^gantt\b/i.test(line)) continue;
     if (IGNORED.test(line)) continue;
+    const weekday = WEEKDAY_LINE.exec(line);
+    if (weekday) {
+      weekStart = WEEKDAYS2.indexOf(weekday[1].toLowerCase());
+      continue;
+    }
+    const interval = TICK_INTERVAL_LINE.exec(line);
+    if (interval) {
+      const match = TICK_INTERVAL.exec(interval[1]);
+      if (match) tickInterval = { count: Number(match[1]), unit: match[2] };
+      continue;
+    }
     const keyword = /^(title|dateFormat|axisFormat|excludes|section)(?:\s+(.*))?$/i.exec(line);
     if (keyword) {
       const value = (keyword[2] ?? "").trim();
@@ -6501,11 +6540,10 @@ function parseGanttDiagram(lines) {
       if (tag === "vert") isVert = true;
       else tags.push(tag);
     }
-    if (isVert) continue;
     if (items.length === 0 || items.length > 3 || items.some((item) => item === "")) {
       throw new Error(`Gantt: cannot read the task "${line}"`);
     }
-    if (!section) {
+    if (!section && !isVert) {
       section = { name: "", tasks: [] };
       sections.push(section);
     }
@@ -6516,7 +6554,7 @@ function parseGanttDiagram(lines) {
       tags,
       start,
       end,
-      section,
+      section: isVert ? void 0 : section,
       index: raw.length
     });
   }
@@ -6566,8 +6604,13 @@ function parseGanttDiagram(lines) {
     resolved.set(task, result);
     return result;
   };
-  for (const task of raw) task.section.tasks.push(resolve(task));
-  return { title, dateFormat, axisFormat, excludes, sections };
+  const markers = [];
+  for (const task of raw) {
+    const done = resolve(task);
+    if (task.section) task.section.tasks.push(done);
+    else markers.push({ id: done.id, name: done.name, at: done.start });
+  }
+  return { title, dateFormat, axisFormat, excludes, tickInterval, weekStart, sections, markers };
 }
 
 // src/styles.ts
@@ -6634,7 +6677,9 @@ var GANTT = {
   /** Space kept around each tick label. */
   tickGap: 24,
   /** Above this many days, excluded days are too thin to draw. */
-  maxExcludedDays: 732
+  maxExcludedDays: 732,
+  /** Height of the row above the chart that holds the vertical markers' names. */
+  markerLabelHeight: 22
 };
 var MINUTE = 6e4;
 var HOUR = 36e5;
@@ -6657,28 +6702,61 @@ var monthly = (months) => {
     next: (t) => shift(t, months)
   };
 };
-var MONDAY = 4 * DAY_MS;
-var INTERVALS = [
+var weekOffset = (weekStart) => (weekStart - 4 + 7) % 7 * DAY_MS;
+var intervals = (weekStart) => [
   ...[1, 5, 15, 30].map((n) => fixed(n * MINUTE)),
   ...[1, 3, 6, 12].map((n) => fixed(n * HOUR)),
   fixed(DAY_MS),
   fixed(2 * DAY_MS),
-  fixed(7 * DAY_MS, MONDAY),
-  fixed(14 * DAY_MS, MONDAY),
+  fixed(7 * DAY_MS, weekOffset(weekStart)),
+  fixed(14 * DAY_MS, weekOffset(weekStart)),
   ...[1, 3, 6, 12, 24, 60, 120].map(monthly)
 ];
-var ticksOf = (interval, from, to) => {
+function namedInterval({ count, unit }, weekStart) {
+  switch (unit) {
+    case "millisecond":
+      return fixed(count);
+    case "second":
+      return fixed(count * 1e3);
+    case "minute":
+      return fixed(count * MINUTE);
+    case "hour":
+      return fixed(count * HOUR);
+    case "day":
+      return fixed(count * DAY_MS);
+    case "week":
+      return fixed(count * 7 * DAY_MS, weekOffset(weekStart));
+    case "month":
+      return monthly(count);
+  }
+}
+var ticksOf = (interval, from, to, limit) => {
   const ticks = [];
-  for (let t = interval.first(from); t <= to; t = interval.next(t)) ticks.push(t);
+  for (let t = interval.first(from); t <= to; t = interval.next(t)) {
+    if (ticks.length === limit) return void 0;
+    ticks.push(t);
+  }
   return ticks;
 };
-function chooseTicks(from, to, room) {
-  return INTERVALS.map((interval) => ticksOf(interval, from, to)).find((list) => list.length <= room) ?? ticksOf(INTERVALS[INTERVALS.length - 1], from, to);
+var MAX_NAMED_TICKS = 500;
+function chooseTicks(diagram, from, to, room) {
+  if (diagram.tickInterval) {
+    const named = ticksOf(namedInterval(diagram.tickInterval, diagram.weekStart), from, to, MAX_NAMED_TICKS);
+    if (named) return named;
+  }
+  const all = intervals(diagram.weekStart);
+  for (const interval of all) {
+    const ticks = ticksOf(interval, from, to, room);
+    if (ticks) return ticks;
+  }
+  return ticksOf(all[all.length - 1], from, to, Infinity);
 }
 function chartSpan(diagram) {
   const all = diagram.sections.flatMap((section) => section.tasks);
-  const from = all.length > 0 ? Math.min(...all.map((task) => task.start)) : 0;
-  let to = all.length > 0 ? Math.max(...all.map((task) => Math.max(task.end, task.renderEnd))) : DAY_MS;
+  const starts = [...all.map((task) => task.start), ...diagram.markers.map((marker) => marker.at)];
+  const ends = [...all.map((task) => Math.max(task.end, task.renderEnd)), ...diagram.markers.map((marker) => marker.at)];
+  const from = starts.length > 0 ? Math.min(...starts) : 0;
+  let to = ends.length > 0 ? Math.max(...ends) : DAY_MS;
   if (to <= from) to = from + DAY_MS;
   return { from, to };
 }
@@ -6699,6 +6777,8 @@ function layoutGanttDiagram(diagram, _options = {}) {
   const plotW = GANTT.chartWidth - GANTT.chartInset * 2;
   const xOf = (t) => plotX + (t - from) / (to - from) * plotW;
   let y = GANTT.padding + (diagram.title ? GANTT.titleHeight : 0);
+  const markerLabelY = y + GANTT.markerLabelHeight / 2;
+  if (diagram.markers.length > 0) y += GANTT.markerLabelHeight;
   const chartY = y;
   const sections = [];
   const tasks = [];
@@ -6742,7 +6822,14 @@ function layoutGanttDiagram(diagram, _options = {}) {
   const chartH = y - chartY;
   const sample = formatAxis(from, diagram.axisFormat);
   const room = Math.max(2, Math.floor(plotW / (tickW(sample) + GANTT.tickGap)));
-  const ticks = chooseTicks(from, to, room).map((t) => ({ x: xOf(t), label: formatAxis(t, diagram.axisFormat) }));
+  const ticks = chooseTicks(diagram, from, to, room).map((t) => ({ x: xOf(t), label: formatAxis(t, diagram.axisFormat) }));
+  let lastRight = -Infinity;
+  for (const tick of ticks) {
+    const half = tickW(tick.label) / 2;
+    if (tick.x - half < lastRight + GANTT.tickGap / 2) tick.label = "";
+    else lastRight = tick.x + half;
+  }
+  const markers = diagram.markers.map((marker) => ({ name: marker.name, x: xOf(marker.at) }));
   const excluded = [];
   const hasExcludes = diagram.excludes.weekdays.length > 0 || diagram.excludes.dates.length > 0;
   if (hasExcludes && (to - from) / DAY_MS <= GANTT.maxExcludedDays) {
@@ -6756,7 +6843,12 @@ function layoutGanttDiagram(diagram, _options = {}) {
     }
   }
   const axisLabelY = y + GANTT.axisGap + GANTT.axisLabelHeight / 2;
-  const width = chartX + GANTT.chartWidth + GANTT.padding;
+  const rightmost = Math.max(
+    chartX + GANTT.chartWidth,
+    ...ticks.filter((tick) => tick.label).map((tick) => tick.x + tickW(tick.label) / 2),
+    ...markers.map((marker) => marker.x + tickW(marker.name) / 2)
+  );
+  const width = rightmost + GANTT.padding;
   const height = y + GANTT.axisGap + GANTT.axisLabelHeight + GANTT.padding;
   return {
     width,
@@ -6768,7 +6860,9 @@ function layoutGanttDiagram(diagram, _options = {}) {
     sections,
     tasks,
     ticks,
-    excluded
+    excluded,
+    markers,
+    markerLabelY
   };
 }
 
@@ -6799,6 +6893,8 @@ function renderGanttSvg(positioned, colors, font = "Inter", transparent = false)
   .gantt-excluded { fill: color-mix(in srgb, var(--fg) 8%, var(--bg)); }
   .gantt-grid { stroke: var(--_line); stroke-width: 1; stroke-dasharray: 2 3; opacity: 0.5; }
   .gantt-axis { stroke: var(--_line); stroke-width: 1; }
+  .gantt-marker { stroke: var(--_text-sec); stroke-width: 1.5; }
+  .gantt-marker-label { fill: var(--_text-sec); }
   .gantt-bar-active { fill: color-mix(in srgb, ${accent} 30%, var(--bg)); stroke: ${accent}; stroke-width: 1; }
   .gantt-bar-done { fill: ${doneFill}; stroke: ${doneStroke}; stroke-width: 1; }
   .gantt-bar-crit { fill: color-mix(in srgb, ${CRIT_COLOR} 22%, var(--bg)); stroke: ${CRIT_COLOR}; stroke-width: 2; }
@@ -6823,11 +6919,19 @@ function renderGanttSvg(positioned, colors, font = "Inter", transparent = false)
   const bottom = chart.y + chart.height;
   for (const tick of positioned.ticks) {
     parts.push(`<line x1="${r(tick.x)}" y1="${r(chart.y)}" x2="${r(tick.x)}" y2="${r(bottom)}" class="gantt-grid"/>`);
+    if (!tick.label) continue;
     parts.push(
       `<text x="${r(tick.x)}" y="${r(positioned.axisLabelY)}" text-anchor="middle" font-size="${FONT_SIZES.edgeLabel}" font-weight="${FONT_WEIGHTS.edgeLabel}" dy="${TEXT_BASELINE_SHIFT}" class="gantt-tick-label">${escapeXml(tick.label)}</text>`
     );
   }
   parts.push(`<line x1="${r(chart.x)}" y1="${r(bottom)}" x2="${r(chart.x + chart.width)}" y2="${r(bottom)}" class="gantt-axis"/>`);
+  const markerParts = [];
+  for (const marker of positioned.markers) {
+    markerParts.push(`<line x1="${r(marker.x)}" y1="${r(chart.y)}" x2="${r(marker.x)}" y2="${r(bottom)}" class="gantt-marker"/>`);
+    markerParts.push(
+      `<text x="${r(marker.x)}" y="${r(positioned.markerLabelY)}" text-anchor="middle" font-size="${FONT_SIZES.edgeLabel}" font-weight="${FONT_WEIGHTS.groupHeader}" dy="${TEXT_BASELINE_SHIFT}" class="gantt-marker-label">${escapeXml(marker.name)}</text>`
+    );
+  }
   for (const section of positioned.sections) {
     if (!section.name) continue;
     parts.push(
@@ -6857,6 +6961,7 @@ function renderGanttSvg(positioned, colors, font = "Inter", transparent = false)
     }
     parts.push("</g>");
   }
+  parts.push(...markerParts);
   parts.push("</svg>");
   return parts.join("\n");
 }
@@ -6894,26 +6999,40 @@ function renderGanttAscii(text, config, colorMode = "none", theme = { fg: "", bo
   };
   const out = [];
   if (diagram.title) out.push(diagram.title, "");
+  const markerCols = diagram.markers.map((marker) => ({ name: marker.name, at: Math.min(AXIS_WIDTH - 1, col(marker.at)) }));
+  if (markerCols.length > 0) {
+    let names = "";
+    for (const { name, at } of [...markerCols].sort((a, b) => a.at - b.at)) {
+      if (names.length > 0 && names.length + 1 > at) continue;
+      names = names.padEnd(at) + name;
+    }
+    out.push(`${" ".repeat(nameW)}  ${names}`);
+  }
+  const blank = Array.from({ length: AXIS_WIDTH }, () => " ");
+  for (const { at } of markerCols) blank[at] = useAscii ? ":" : "\u2506";
   for (const section of diagram.sections) {
     if (section.name) out.push(section.name);
     for (const task of section.tasks) {
-      let bar;
+      let start;
+      let mark;
       if (task.tags.includes("milestone")) {
-        const at = Math.min(AXIS_WIDTH - 1, col((task.start + task.renderEnd) / 2));
-        bar = " ".repeat(at) + colored(milestone, task);
+        start = Math.min(AXIS_WIDTH - 1, col((task.start + task.renderEnd) / 2));
+        mark = milestone;
       } else {
-        const start = Math.min(AXIS_WIDTH - 1, col(task.start));
+        start = Math.min(AXIS_WIDTH - 1, col(task.start));
         const end = Math.max(start + 1, col(task.renderEnd));
-        bar = " ".repeat(start) + colored(barChar(task, useAscii).repeat(end - start), task);
+        mark = barChar(task, useAscii).repeat(end - start);
       }
       const tags = task.tags.filter((tag) => tag !== "milestone");
       const tail = tags.length > 0 ? ` ${tags.join(" ")}` : "";
-      out.push(`${(indent + task.name).padEnd(nameW)} ${V}${bar}${tail}`.trimEnd());
+      const before = blank.slice(0, start).join("");
+      const after = blank.slice(start + mark.length + tail.length).join("");
+      out.push(`${(indent + task.name).padEnd(nameW)} ${V}${before}${colored(mark, task)}${tail}${after}`.trimEnd());
     }
   }
   const sample = formatAxis(from, diagram.axisFormat);
   const room = Math.max(2, Math.floor(AXIS_WIDTH / (sample.length + 2)));
-  const ticks = chooseTicks(from, to, room).map((t) => ({ at: col(t), label: formatAxis(t, diagram.axisFormat) }));
+  const ticks = chooseTicks(diagram, from, to, room).map((t) => ({ at: col(t), label: formatAxis(t, diagram.axisFormat) }));
   const axis = Array.from({ length: AXIS_WIDTH + 1 }, () => H);
   for (const { at } of ticks) axis[Math.min(at, AXIS_WIDTH)] = tick;
   let labels = "";

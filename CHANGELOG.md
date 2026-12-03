@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.1
+
+- Draws a `gantt` chart's vertical markers (tasks tagged `vert`) as a line across the rows with the name above the chart, and as a dotted column in box drawing. A marker takes no row but stays in the order of tasks, as in Mermaid, so a task after it with no start starts where it ends; such a chart was left as code before.
+- Reads `tickInterval` (`1day`, `2week` and the like) and `weekday`: ticks fall at the interval given, a label that would run into the one before being left out, and week ticks start on the weekday given, or on Mondays.
+- Writes the rest of the `axisFormat` directives in Mermaid's docs: `%c`, `%I`, `%p`, `%U`, `%w`, `%W`, `%x`, `%X` and `%Z` (`+0000`, as times are UTC).
+- Widens a chart whose last tick label or marker name ran past its right edge.
+- Updates the bundled beautiful-mermaid to commit `5b39c8e` of the fork. Pictures drawn before are drawn again.
+
 ## 0.10.0
 
 - Draws `gantt` charts, as pictures and in box drawing. Sections, tasks, the `done`, `active`, `crit` and `milestone` tags, `after` and `until`, durations, `dateFormat`, `axisFormat` and `excludes` are read; `todayMarker`, `click`, `vert`, `tickInterval`, `weekday` and `displayMode` are left out. Dates are worked out in UTC, so a chart draws the same on any machine. A chart that refers to a task it doesn't define, or has a date its `dateFormat` doesn't read, stays code, where Mermaid would put the task at today's date, which would not match a picture drawn on another day.
