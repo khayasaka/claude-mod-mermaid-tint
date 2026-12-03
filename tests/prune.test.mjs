@@ -1,10 +1,10 @@
 // Run with `node --test tests/*.test.mjs`.
-// bin/prune.mjs removes only diagram PNGs and JSON, and only inside the folder it is given
+// scripts/prune.mjs removes only diagram PNGs and JSON, and only inside the folder it is given
 import assert from 'node:assert/strict'
 import path from 'node:path'
 import { test } from 'node:test'
 
-import { prune } from '../bin/prune.mjs'
+import { prune } from '../scripts/prune.mjs'
 
 test('only pictures and their records in the folder are removed', () => {
   const removed = []

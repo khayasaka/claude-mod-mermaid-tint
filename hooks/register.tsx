@@ -6,7 +6,7 @@ import { mathSpans, type MathSpan } from './tex'
 // Imported so the type check includes the $.state contract (types/index.d.ts)
 import type { MermaidTintStateKey } from '../types'
 
-// Part of every cache key: bump it when bin/render.mjs draws differently.
+// Part of every cache key: bump it when scripts/render.mjs draws differently.
 const VERSION = 2
 // A revision that only goes into the cache key, raised when a change draws diagrams differently with the same options (1: edge steps removed, 2: arrow heads turned, 3: two-cell letters in box drawing, and pie, timeline and mindmap drawn instead of kept as errors, 4: box colors for timeline periods and mindmap branches, 5: wider padding in timeline boxes, 6: default fonts on Windows, so `font` set to `auto` draws labels there, 7: boxes sized to their labels measured in the drawing fonts, 8: gantt drawn instead of kept as an error, 9: gantt vertical markers, tick intervals and week starts, 10: gitGraph drawn instead of kept as an error, 11: gitGraph cherry-pick lines curved from the commit they copy, 12: quadrantChart drawn instead of kept as code).
 // It is kept apart from VERSION: raising VERSION renames the cache folder (v2), and pruneFallback would stop finding the old pictures in the fallback folder
@@ -90,10 +90,10 @@ let config = {
   overrides: {} as Partial<Record<ColorKey, string>>,
   font: 'auto',
   prefersDark: true,
-  // Whether each box gets its own color (bin/box-colors.mjs)
+  // Whether each box gets its own color (scripts/box-colors.mjs)
   boxColors: true,
 }
-// What bin/terminal.mjs made of the terminal, and what the options held, for /mermaid-tint.
+// What scripts/terminal.mjs made of the terminal, and what the options held, for /mermaid-tint.
 let fontReport = 'not looked up'
 let colorReport = 'not looked up'
 let optionNotes: string[] = []
@@ -156,7 +156,7 @@ type TerminalAnswer = {
 // the settings' numbers and the theme's colors stay.
 async function probeTerminal($: EngineInterface, name: string, measureFont: boolean): Promise<void> {
   try {
-    const { exitCode, stdout, stderr } = await $.process.run([config.node, `${$.plugin.root}/bin/terminal.mjs`], {
+    const { exitCode, stdout, stderr } = await $.process.run([config.node, `${$.plugin.root}/scripts/terminal.mjs`], {
       stdin: JSON.stringify({ terminal: name, prefersDark: config.prefersDark }),
       timeoutMs: 10_000,
     })
@@ -217,7 +217,7 @@ async function drain($: EngineInterface): Promise<void> {
   queue.clear()
   for (const item of items) inflight.add(item.key)
   try {
-    const { exitCode, stdout, stderr } = await $.process.run([config.node, `${$.plugin.root}/bin/render.mjs`], {
+    const { exitCode, stdout, stderr } = await $.process.run([config.node, `${$.plugin.root}/scripts/render.mjs`], {
       stdin: JSON.stringify({ items, outDir: config.cacheDir, ...drawingSettings() }),
       timeoutMs: 60_000,
     })
@@ -241,7 +241,7 @@ async function drain($: EngineInterface): Promise<void> {
 // Claude Code never cleans that folder, so pictures from sessions without a scratchpad would stay there.
 // The files are picked here by modification time and removed with $.fs.remove, which Claude Code 2.1.333 added.
 // Older versions have no $.fs.remove: the call throws a TypeError there (the module still loads, as checked on 2.1.332),
-// so when a removal fails, the files not yet removed are left to bin/prune.mjs, as before 2.1.333.
+// so when a removal fails, the files not yet removed are left to scripts/prune.mjs, as before 2.1.333.
 // When nothing is old enough, nothing is removed and no node process is started.
 async function pruneFallback($: EngineInterface, dir: string, days: number): Promise<void> {
   try {
@@ -256,11 +256,11 @@ async function pruneFallback($: EngineInterface, dir: string, days: number): Pro
         removed++
       }
     } catch {
-      // Falls through to bin/prune.mjs with the files left
+      // Falls through to scripts/prune.mjs with the files left
     }
     const left = names.slice(removed)
     if (left.length === 0) return
-    await $.process.run([config.node, `${$.plugin.root}/bin/prune.mjs`], { stdin: JSON.stringify({ dir, names: left }), timeoutMs: 30_000 })
+    await $.process.run([config.node, `${$.plugin.root}/scripts/prune.mjs`], { stdin: JSON.stringify({ dir, names: left }), timeoutMs: 30_000 })
   } catch {
     // A missing folder, or a node that can't start, is ignored: it doesn't affect drawing
   }
@@ -311,7 +311,7 @@ export const register: Register = (on, options) => {
     optionNotes = []
     if (theme !== 'auto' && !THEMES.includes(theme)) optionNotes.push(`theme "${theme}" is not one of auto, ${THEMES.join(', ')}; using auto`)
     if (parsed.rejected.length > 0) optionNotes.push(`colors ignored: ${parsed.rejected.join(' ')}`)
-    // Checks that the packages bin/render.mjs uses are installed (beautiful-mermaid itself is bundled in vendor/)
+    // Checks that the packages scripts/render.mjs uses are installed (beautiful-mermaid itself is bundled in vendor/)
     const hasPackages = await $.fs.exists(`${$.plugin.root}/node_modules/@resvg/resvg-js`)
     packagesNotice = undefined
     if (!hasPackages) {

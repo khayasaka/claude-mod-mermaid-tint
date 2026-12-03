@@ -1,11 +1,11 @@
-// Tests for removing steps in edges (bin/straighten-edges.mjs).
+// Tests for removing steps in edges (scripts/straighten-edges.mjs).
 // Run with `node --test tests/*.test.mjs`.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { renderMermaidSVG } from '../vendor/beautiful-mermaid/index.mjs'
 
-import { straightenEdges, straightenPoints } from '../bin/straighten-edges.mjs'
+import { straightenEdges, straightenPoints } from '../scripts/straighten-edges.mjs'
 
 const pts = list => list.map(([x, y]) => ({ x, y }))
 

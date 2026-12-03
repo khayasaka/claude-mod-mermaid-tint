@@ -11,8 +11,8 @@ import path from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 
-import { diagramColors, renderPicture } from '../bin/diagram.mjs'
-import { pickFonts } from '../bin/fonts.mjs'
+import { diagramColors, renderPicture } from '../scripts/diagram.mjs'
+import { pickFonts } from '../scripts/fonts.mjs'
 
 const require = createRequire(import.meta.url)
 const { Resvg } = require('@resvg/resvg-js')

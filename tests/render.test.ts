@@ -311,18 +311,18 @@ test('pictures in the usual cache folder older than 30 days are removed at sessi
   expect(runs.length).toBe(0)
 })
 
-// Before 2.1.333 there is no $.fs.remove (here, no hook answers it), so the files are left to bin/prune.mjs
-test('without $.fs.remove the old pictures are left to bin/prune.mjs', { options: { mode: 'off' } }, async ($, on) => {
+// Before 2.1.333 there is no $.fs.remove (here, no hook answers it), so the files are left to scripts/prune.mjs
+test('without $.fs.remove the old pictures are left to scripts/prune.mjs', { options: { mode: 'off' } }, async ($, on) => {
   engine(on)
   const runs = fallbackFolder(on)
   await $.session.start(SESSION)
   expect(runs.length).toBe(1)
-  expect(runs[0]?.argv.at(-1)?.endsWith('/bin/prune.mjs')).toBe(true)
+  expect(runs[0]?.argv.at(-1)?.endsWith('/scripts/prune.mjs')).toBe(true)
   expect(runs[0]?.stdin).toEqual({ dir: '/.cache/mermaid-tint/v2', names: ['old.png', 'old.json'] })
 })
 
-// When a removal fails partway, only the files not yet removed go to bin/prune.mjs
-test('after a failed removal the files left go to bin/prune.mjs', { options: { mode: 'off' } }, async ($, on) => {
+// When a removal fails partway, only the files not yet removed go to scripts/prune.mjs
+test('after a failed removal the files left go to scripts/prune.mjs', { options: { mode: 'off' } }, async ($, on) => {
   engine(on)
   const runs = fallbackFolder(on)
   on('fs.remove', ($, e) => {

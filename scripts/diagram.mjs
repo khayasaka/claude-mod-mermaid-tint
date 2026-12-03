@@ -209,7 +209,7 @@ export function renderPicture(item, request) {
     padding: card ? CARD_PADDING : PADDING,
   }
   // The diagram is laid out twice: the first time only collects the texts beautiful-mermaid measures, all of
-  // which are then measured in one picture (bin/measure.mjs); the second uses those widths. A text the first
+  // which are then measured in one picture (scripts/measure.mjs); the second uses those widths. A text the first
   // layout did not ask for keeps the estimate
   const asked = []
   renderMermaidSVG(source, { ...options, measureText: (text, style) => void asked.push([text, style]) })

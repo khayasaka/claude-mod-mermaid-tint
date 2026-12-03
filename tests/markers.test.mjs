@@ -1,11 +1,11 @@
-// Tests for turning arrow heads (bin/markers.mjs).
+// Tests for turning arrow heads (scripts/markers.mjs).
 // Run with `node --test tests/*.test.mjs`.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { renderMermaidSVG } from '../vendor/beautiful-mermaid/index.mjs'
 
-import { fixMarkerOrient } from '../bin/markers.mjs'
+import { fixMarkerOrient } from '../scripts/markers.mjs'
 
 // The opening tag of each marker, by id
 function markers(svg) {

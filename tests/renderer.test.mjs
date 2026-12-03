@@ -5,8 +5,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 
-import { mixColors, resolveCss } from '../bin/css.mjs'
-import { cellWidth, diagramColors, fitToCells, renderPicture, renderText, withMath } from '../bin/diagram.mjs'
+import { mixColors, resolveCss } from '../scripts/css.mjs'
+import { cellWidth, diagramColors, fitToCells, renderPicture, renderText, withMath } from '../scripts/diagram.mjs'
 
 const JETBRAINS = { rowPx: 48, cellRatio: 2.125, lineEm: 1.308, textScale: 1 }
 

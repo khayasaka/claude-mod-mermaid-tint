@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 
-import { findFontFile, fontDirs, ghosttyCell, parseGhosttyConfig, readFontMetrics } from '../bin/font-metrics.mjs'
+import { findFontFile, fontDirs, ghosttyCell, parseGhosttyConfig, readFontMetrics } from '../scripts/font-metrics.mjs'
 
 const FIRA_CODE = { unitsPerEm: 1950, ascent: 1800, descent: -600, lineGap: 0, maxAsciiAdvance: 1200 }
 const JETBRAINS_MONO = { unitsPerEm: 1000, ascent: 1020, descent: -300, lineGap: 0, maxAsciiAdvance: 600 }

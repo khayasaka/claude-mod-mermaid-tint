@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { test } from 'node:test'
 
-import { pickFonts } from '../bin/fonts.mjs'
-import { measureTexts, textKey } from '../bin/measure.mjs'
+import { pickFonts } from '../scripts/fonts.mjs'
+import { measureTexts, textKey } from '../scripts/measure.mjs'
 
 const require = createRequire(import.meta.url)
 const { Resvg } = require('@resvg/resvg-js')

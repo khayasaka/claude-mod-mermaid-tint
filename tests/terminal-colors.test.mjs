@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { ghosttyColors, kittyColors, normalizeColor, parseGhosttyColors, themeName } from '../bin/terminal-colors.mjs'
+import { ghosttyColors, kittyColors, normalizeColor, parseGhosttyColors, themeName } from '../scripts/terminal-colors.mjs'
 
 // A file system of the files named here alone.
 // On Windows path.join separates with a backslash, so paths are converted to `/` before they are looked up

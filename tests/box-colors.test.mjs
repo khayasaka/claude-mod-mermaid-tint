@@ -1,12 +1,12 @@
-// Tests for the box colors (bin/box-colors.mjs).
+// Tests for the box colors (scripts/box-colors.mjs).
 // Run with `node --test tests/*.test.mjs`.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { renderMermaidSVG } from '../vendor/beautiful-mermaid/index.mjs'
 
-import { PALETTES, colorBoxes } from '../bin/box-colors.mjs'
-import { resolveCss } from '../bin/css.mjs'
+import { PALETTES, colorBoxes } from '../scripts/box-colors.mjs'
+import { resolveCss } from '../scripts/css.mjs'
 
 // For each box group in the SVG (class and data-id), the attributes of the first shape inside
 function boxes(svg) {

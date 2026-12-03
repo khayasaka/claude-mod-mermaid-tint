@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.1
+
+- Moves the plugin's scripts from `bin/` to `scripts/`. Claude Code puts a plugin's `bin/` folder on the Bash tool's `PATH`, so the twelve `.mjs` files showed up there as commands, though the mod runs them by their full path. `claude plugin validate` also warns about files in `bin/`, which claude.ai refuses, from Claude Code 2.1.336. Diagrams are drawn as before.
+
 ## 0.12.0
 
 - Draws `quadrantChart`, as pictures and in box drawing; it was left as code before. Points' styles are read and drawn (`radius`, `color`, `stroke-color` and `stroke-width`, written on a point or through `:::class` and `classDef`), and so are an axis with only its low end, quoted texts and `accTitle` and `accDescr` lines. As in Mermaid, a coordinate outside 0 to 1 or a style it doesn't take leaves the chart as code. A point named after the header (`quadrantChart redraw: [0.5, 0.5]`) is read as a point.
