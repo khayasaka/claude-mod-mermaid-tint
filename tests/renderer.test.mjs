@@ -220,12 +220,28 @@ test("box drawing of the new kinds keeps two-cell letters in their columns, and 
   assert.deepEqual(git.map(line => line.trimEnd()), ['◎─╮  取り込み (main) [v1]', '│ ●  画面 (機能)', '●─╯  初版'], git.join('\n'))
 })
 
-test('a quadrant chart is left as code in pictures and in box drawing alike', () => {
+test('a quadrant chart is drawn as a picture and in box drawing, its box in one width with two-cell names', () => {
   const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mermaid-tint-'))
   const request = { ...JETBRAINS, outDir, theme: 'auto', overrides: {}, terminal: {}, prefersDark: true, font: 'auto' }
-  const source = 'quadrantChart\n  title Reach\n  quadrant-1 Expand\n  A: [0.3, 0.6]'
-  assert.throws(() => renderPicture({ key: 'q', source, maxColumns: 80, maxRows: 40 }, request), /left as code/)
-  assert.throws(() => renderText({ key: 'q', source, kind: 'text', maxColumns: 80 }), /left as code/)
+  const source = [
+    'quadrantChart',
+    '  title 機能の優先度',
+    '  x-axis 手間が小さい --> 手間が大きい',
+    '  y-axis 効果が小さい --> 効果が大きい',
+    '  quadrant-1 計画して進める',
+    '  quadrant-3 余裕があれば',
+    '  罫線の作り直し: [0.7, 0.85] radius: 8',
+    '  凡例: [0.2, 0.4]',
+  ].join('\n')
+  const picture = renderPicture({ key: 'q', source, maxColumns: 80, maxRows: 40 }, request)
+  assert.equal(fs.readFileSync(picture.file).subarray(1, 4).toString(), 'PNG')
+  const art = renderText({ key: 'q', source, kind: 'text', maxColumns: 80 }).text.split('\n')
+  // Every row of the box ends in the same column, past the two-cell y-axis labels and quadrant names
+  const box = art.filter(line => /[│┐┤┘]$/.test(line))
+  assert.ok(box.length > 10, art.join('\n'))
+  assert.deepEqual(box.map(cellWidth), box.map(() => cellWidth(box[0])), art.join('\n'))
+  assert.ok(art.some(line => line.includes(' 計画して進める ')), art.join('\n'))
+  assert.deepEqual(art.slice(-2), ['1 罫線の作り直し (0.7, 0.85)', '2 凡例 (0.2, 0.4)'])
   fs.rmSync(outDir, { recursive: true, force: true })
 })
 

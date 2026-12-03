@@ -1,7 +1,7 @@
-// Draws docs/kinds.png, the gallery of diagram kinds in the README: eleven
+// Draws docs/kinds.png, the gallery of diagram kinds in the README: twelve
 // diagrams about an online shop, each drawn by renderPicture in the
-// github-light theme and set on a card of its own, three to a row, and the
-// gantt chart and the git graph on wide cards of their own below them.
+// github-light theme and set on a card of its own, three to a row. A diagram
+// given { wide: true } takes a card the width of a row instead; none does now.
 //
 // Run with `node docs/make-gallery.mjs` after a change that draws diagrams
 // differently (one that raises LOCAL_REVISION), on a machine with Segoe UI.
@@ -85,7 +85,6 @@ const DIAGRAMS = [
   Q1 : Design : Prototype
   Q2 : Beta
   Q3 : Launch : Marketing`],
-  // A gantt chart runs wide, so it takes a card the width of a row
   ['gantt', `gantt
   title Store launch
   dateFormat YYYY-MM-DD
@@ -96,8 +95,7 @@ const DIAGRAMS = [
   section Launch
     Load testing :crit, load, after pay, 5d
     Go live      :milestone, after load, 0d
-    Marketing    :after load, 14d`, { wide: true }],
-  // A git graph runs along its commits, so it takes a wide card too
+    Marketing    :after load, 14d`],
   ['gitGraph', `gitGraph
   commit id: "init"
   branch feature/cart
@@ -112,7 +110,19 @@ const DIAGRAMS = [
   checkout feature/checkout
   commit id: "receipts" type: HIGHLIGHT
   checkout main
-  merge feature/checkout id: "release" tag: "v1.0"`, { wide: true }],
+  merge feature/checkout id: "release" tag: "v1.0"`],
+  ['quadrantChart', `quadrantChart
+  title Product priorities
+  x-axis Low effort --> High effort
+  y-axis Low value --> High value
+  quadrant-1 Plan
+  quadrant-2 Do now
+  quadrant-3 Maybe later
+  quadrant-4 Skip
+  Wishlist: [0.3, 0.8]
+  Gift cards: [0.75, 0.7]
+  Dark mode: [0.2, 0.35]
+  Live chat: [0.8, 0.25]`],
 ]
 
 const THEME = 'github-light'

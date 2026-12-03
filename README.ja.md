@@ -41,7 +41,7 @@ Claude が ` ```mermaid ` のコードブロックを書くと、その場所に
     元は、矢印の手前で線が少し折れて見えることがありました。
   - 矢印の向きを、resvg が読める形に書き直します。
     元は、クラス図の矢印が下向きの線でも右を向き、継承の三角・集約とコンポジションのひし形・`<-->` の始点の矢印が出ず、シーケンス図の左向きの矢印が右を向いていました。
-- **描ける図が多い**：`pie`・`timeline`・`mindmap`・`gantt`・`gitGraph` も、画像と罫線の両方で描きます。
+- **描ける図が多い**：`pie`・`timeline`・`mindmap`・`gantt`・`gitGraph`・`quadrantChart` も、画像と罫線の両方で描きます。
   元はコードのまま残していました。
 - **日本語などのラベルでも罫線の図がずれない**：中国語・日本語・韓国語の文字や幅の広い絵文字のように、ターミナルで2マスになる文字を2マスとして配置します。
   元は、その後ろの罫線が1マス左にずれていました。
@@ -110,8 +110,8 @@ mod が自分で自分を更新することはありません。
 
 ## 描ける図
 
-フローチャート（`graph`・`flowchart`、向きはどれでも）、`sequenceDiagram`、`stateDiagram-v2`、`classDiagram`、`erDiagram`、`xychart-beta`（棒グラフと折れ線グラフ）、`pie`、`timeline`、`mindmap`、`gantt`、`gitGraph` です。
-ほかの種類（`journey`・`quadrantChart` など）や、読み取れない図は、Claude が書いたままのコードブロックで残ります。
+フローチャート（`graph`・`flowchart`、向きはどれでも）、`sequenceDiagram`、`stateDiagram-v2`、`classDiagram`、`erDiagram`、`xychart-beta`（棒グラフと折れ線グラフ）、`pie`、`timeline`、`mindmap`、`gantt`、`gitGraph`、`quadrantChart` です。
+ほかの種類（`journey`・`sankey-beta` など）や、読み取れない図は、Claude が書いたままのコードブロックで残ります。
 `gantt` は、`todayMarker`・`click`・`displayMode` の行を読み飛ばして描き、日付は UTC で計算します。
 週の目盛りは、`weekday` の指定が無ければ月曜から始めます（Mermaid は日曜からです）。
 定義していないタスクを参照する図や、`dateFormat` で読めない日付がある図は、コードのまま残します（Mermaid は、そのタスクを今日の日付に置きます）。
@@ -119,10 +119,13 @@ mod が自分で自分を更新することはありません。
 罫線では、`git log --graph` と同じく、1コミットを1行に、新しいものを上に描きます。
 frontmatter の設定（`showBranches`・`mainBranchName` など）とテーマの変数は読みません。
 frontmatter で始まる `gitGraph` は、コードのまま残します。
+`quadrantChart` は、点の装飾（`radius`・`color`・`stroke-color`・`stroke-width`、`:::class` と `classDef`）も描きます。
+点の名前は、ほかの名前や点に重ならない場所に置きます（Mermaid は点の下に置いたまま重ねます）。
+罫線では、点を番号で示し、図の下に番号ごとの名前と座標を書きます。
+frontmatter の設定とテーマの変数は読みません。
 どの種類も、画像と罫線の両方で描きます。
-`quadrantChart` は、画像では描けますが罫線ではまだうまく描けないので、どちらでもコードのまま残します。
 
-![オンラインショップを題材にした11の小さな図を、白いカードに並べたもの。フローチャート・シーケンス図・状態遷移図・クラス図・ER 図・マインドマップ・棒グラフ・円グラフ・タイムラインと、その下の横長のカードにガントチャートと gitGraph](docs/kinds.png)
+![オンラインショップを題材にした12の小さな図を、白いカードに3枚ずつ並べたもの。フローチャート・シーケンス図・状態遷移図・クラス図・ER 図・マインドマップ・棒グラフ・円グラフ・タイムライン・ガントチャート・gitGraph・quadrantChart](docs/kinds.png)
 
 *どの種類も `github-light` のテーマで、ラベルのフォントは Segoe UI。画像を開くとラベルが読めます。*
 

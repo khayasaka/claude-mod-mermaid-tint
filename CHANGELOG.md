@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.0
+
+- Draws `quadrantChart`, as pictures and in box drawing; it was left as code before. Points' styles are read and drawn (`radius`, `color`, `stroke-color` and `stroke-width`, written on a point or through `:::class` and `classDef`), and so are an axis with only its low end, quoted texts and `accTitle` and `accDescr` lines. As in Mermaid, a coordinate outside 0 to 1 or a style it doesn't take leaves the chart as code. A point named after the header (`quadrantChart redraw: [0.5, 0.5]`) is read as a point.
+- In pictures, the chart is laid out as Mermaid lays it out: a bordered plot whose quadrants are tinted with the accent, quadrant 1 most strongly, the quadrant names at the top of their quadrants, the axis labels centered on their halves, the y-axis's turned on their side, and each point's name below it. The plot widens for long names, and a point's name stays inside the plot and moves above, right or left of the point where it would cover another name or point.
+- In box drawing, the quadrant names are written into the lines at the top of their quadrants, and each point is its number, with a list under the chart of each number's name and coordinates. A chart fits 80 columns.
+- Tells Claude that `quadrantChart` is drawn, where `teach_claude` is on. Pictures drawn before are drawn again.
+- Updates the bundled beautiful-mermaid to commit `57e9d55` of the fork, which redraws the quadrant charts.
+
 ## 0.11.1
 
 - Draws a `gitGraph` cherry-pick's dashed line as a curve straight from the commit it copies. It ran along that commit's lane before, where the lane's solid line hid it, so it seemed to start where it turned. Box drawing is unchanged.

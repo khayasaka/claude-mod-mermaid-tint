@@ -164,17 +164,6 @@ function structureOf(source) {
 const LABEL_SYNTAX = /[[\](){},;|"]/g
 const TIMELINE_SYNTAX = /[[\](){},;|":]/g
 
-// Kinds beautiful-mermaid draws but this mod leaves as code: their box
-// drawing is not good enough yet (a quadrant chart cuts point labels to one
-// letter), and a kind is drawn either in pictures and box drawing both or in
-// neither.
-const LEFT_AS_CODE = new Set(['quadrantChart'])
-
-function checkDrawn(source) {
-  const kind = kindOf(source)
-  if (LEFT_AS_CODE.has(kind)) throw new Error(`${kind} is left as code`)
-}
-
 // The word that names a diagram's kind: its first, past blank lines and
 // comments.
 function kindOf(source) {
@@ -209,7 +198,6 @@ export function withMath(source, math = []) {
 }
 
 export function renderPicture(item, request) {
-  checkDrawn(item.source)
   const { colors, card, theme } = diagramColors(request)
   const source = withMath(item.source, item.math)
   const fonts = pickFonts({ font: request.font })
@@ -329,7 +317,6 @@ function boxDrawing(source) {
 }
 
 export function renderText(item) {
-  checkDrawn(item.source)
   const art = fillCells(boxDrawing(withMath(item.source, item.math))).replace(/\s+$/g, '')
   const lines = art.split('\n').map(line => line.replace(/\s+$/, ''))
   const columns = Math.max(0, ...lines.map(cellWidth))
