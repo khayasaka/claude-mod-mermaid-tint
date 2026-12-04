@@ -2,7 +2,7 @@
 // Boxes are flowchart and state diagram nodes, sequence diagram participants, class diagram classes and ER diagram entities.
 // A timeline's period and its events share one color, and so do a mindmap's nodes on one branch from the root
 // and a gantt chart's plain bars in one section (active, done and critical bars keep their own colors),
-// and a git graph's lines, name box and commits on one branch.
+// and a git graph's lines, name box and commits on one branch, and a treemap's boxes under one top-level section.
 // The idea comes from NahumLitvin/prismantis, which colors each box of its text diagrams.
 //
 // beautiful-mermaid's SVG writes each box as a group such as <g class="node" data-id="…">,
@@ -14,10 +14,12 @@
 // The classes of the groups that get colors (node: flowchart and state diagram, actor: sequence diagram, class-node: class diagram, entity: ER diagram,
 // timeline-period: a timeline's period with its events, mindmap-node: a mindmap node, whose data-id names its branch,
 // gantt-task: a gantt chart's task, whose data-id names its section,
-// git-branch-lines and git-branch: a git graph branch's lines, and its name box and commits, sharing one data-id).
-// The timeline, mindmap, gantt and git graph groups come from the bundled fork of beautiful-mermaid (vendor/beautiful-mermaid)
+// git-branch-lines and git-branch: a git graph branch's lines, and its name box and commits, sharing one data-id,
+// treemap-section: a treemap's top-level section with the boxes inside it; a lone outermost section is left out, so its sections are the top level).
+// The timeline, mindmap, gantt, git graph and treemap groups come from the bundled fork of beautiful-mermaid (vendor/beautiful-mermaid)
 const BOX_CLASSES = new Set([
   'node', 'actor', 'class-node', 'entity', 'timeline-period', 'mindmap-node', 'gantt-task', 'git-branch-lines', 'git-branch',
+  'treemap-section',
 ])
 
 // Where in the palette each class starts. The accent is often the palette's first color (blue in nord-light):

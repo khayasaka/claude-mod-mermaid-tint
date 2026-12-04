@@ -1,4 +1,4 @@
-// Draws docs/kinds.png, the gallery of diagram kinds in the README: twelve
+// Draws docs/kinds.png, the gallery of diagram kinds in the README: thirteen
 // diagrams about an online shop, each drawn by renderPicture in the
 // github-light theme and set on a card of its own, three to a row. A diagram
 // given { wide: true } takes a card the width of a row instead; none does now.
@@ -123,6 +123,16 @@ const DIAGRAMS = [
   Gift cards: [0.75, 0.7]
   Dark mode: [0.2, 0.35]
   Live chat: [0.8, 0.25]`],
+  ['treemap', `treemap-beta
+title Sales by category
+"Clothing"
+    "Shirts": 40
+    "Shoes": 25
+    "Bags": 10
+"Electronics"
+    "Phones": 35
+    "Audio": 15
+"Books": 20`],
 ]
 
 const THEME = 'github-light'

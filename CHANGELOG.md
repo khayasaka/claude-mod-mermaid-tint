@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.13.0
+
+- Draws `treemap-beta` (and `treemap`), as pictures and in box drawing; it was left as code before. Sections, leaves with their values (written with `:` or `,`), nesting by indentation, `title`, and `:::class` with `classDef` are read; `accTitle`, `accDescr` and comments are skipped. As in Mermaid, a negative value or a line that is neither a section nor a leaf leaves the chart as code. Stray spaces Mermaid trips on, such as at the end of a line or before a comment, are ignored. The options in a frontmatter block (`valueFormat` and the like) and the theme variables are not read.
+- In pictures, the boxes are nested and laid out as Mermaid lays them out (squarified, largest first), each section with its name and total along its top and each leaf with its name and value in the middle; `classDef`'s `fill`, `stroke`, `stroke-width` and `color` are drawn. A name too long for its box is shortened with `…`, and a leaf of 0 and a section without leaves are left out. With `box_colors` on, the boxes under each top-level section share a color.
+- In box drawing, the nesting is a tree, each item with its value, a bar of its share of the whole and that share in percent, largest first. Names are never cut: long names take columns from the bar, and where even a short bar does not fit, it is left out. A chart fits 80 columns.
+- Tells Claude that `treemap-beta` is drawn, where `teach_claude` is on. Pictures drawn before are drawn again.
+- Updates the bundled beautiful-mermaid to commit `ff729ee` of the fork, which adds the treemaps.
+
 ## 0.12.1
 
 - Moves the plugin's scripts from `bin/` to `scripts/`. Claude Code puts a plugin's `bin/` folder on the Bash tool's `PATH`, so the twelve `.mjs` files showed up there as commands, though the mod runs them by their full path. `claude plugin validate` also warns about files in `bin/`, which claude.ai refuses, from Claude Code 2.1.336. Diagrams are drawn as before.

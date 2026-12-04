@@ -245,6 +245,33 @@ test('a quadrant chart is drawn as a picture and in box drawing, its box in one 
   fs.rmSync(outDir, { recursive: true, force: true })
 })
 
+test('a treemap is drawn as a picture and in box drawing, its values in one column after two-cell names', () => {
+  const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mermaid-tint-'))
+  const request = { ...JETBRAINS, outDir, theme: 'auto', overrides: {}, terminal: {}, prefersDark: true, font: 'auto' }
+  const source = [
+    'treemap-beta',
+    'title C: の使用量（GB）',
+    '"ユーザー"',
+    '    "AppData": 22',
+    '    "ダウンロード": 9',
+    '"Windows"',
+    '    "WinSxS": 8',
+    '    "System32": 6',
+  ].join('\n')
+  const picture = renderPicture({ key: 'tm', source, maxColumns: 80, maxRows: 40 }, request)
+  assert.equal(fs.readFileSync(picture.file).subarray(1, 4).toString(), 'PNG')
+  const art = renderText({ key: 'tm', source, kind: 'text', maxColumns: 80 }).text.split('\n')
+  assert.equal(art[0], 'C: の使用量（GB）')
+  // Every bar starts in the same column, past the two-cell names
+  const rows = art.filter(line => line.includes('█'))
+  const barAt = row => cellWidth(row.slice(0, row.indexOf('█')))
+  assert.equal(rows.length, 6, art.join('\n'))
+  assert.deepEqual(rows.map(barAt), rows.map(() => barAt(rows[0])), art.join('\n'))
+  // Largest first, at each level
+  assert.ok(rows[0].startsWith('ユーザー ') && rows[1].startsWith('├─ AppData '), art.join('\n'))
+  fs.rmSync(outDir, { recursive: true, force: true })
+})
+
 test("a formula that turns into a colon is left as TeX in a timeline, where a colon divides events", () => {
   const source = 'timeline\n  2026 : f $\\colon$ g'
   const tex = '$\\colon$'

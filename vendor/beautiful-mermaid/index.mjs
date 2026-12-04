@@ -199,8 +199,8 @@ function withTextMeasurer(measurer, draw) {
     activeMeasurer = previous;
   }
 }
-function measureWithActive(text2, style) {
-  return activeMeasurer?.(text2, style);
+function measureWithActive(text3, style) {
+  return activeMeasurer?.(text3, style);
 }
 var NARROW_CHARS = /* @__PURE__ */ new Set(["i", "l", "t", "f", "j", "I", "1", "!", "|", ".", ",", ":", ";", "'"]);
 var WIDE_CHARS = /* @__PURE__ */ new Set(["W", "M", "w", "m", "@", "%"]);
@@ -247,20 +247,20 @@ function getCharWidth(char) {
   if (code >= 48 && code <= 57) return 1;
   return 1;
 }
-function measureTextWidth(text2, fontSize, fontWeight) {
+function measureTextWidth(text3, fontSize, fontWeight) {
   const minPadding = fontSize * 0.15;
-  const measured = measureWithActive(text2, { fontSize, fontWeight, mono: false });
+  const measured = measureWithActive(text3, { fontSize, fontWeight, mono: false });
   if (measured !== void 0) return measured + minPadding;
   const baseRatio = fontWeight >= 600 ? 0.6 : fontWeight >= 500 ? 0.57 : 0.54;
   let totalWidth = 0;
-  for (const char of text2) {
+  for (const char of text3) {
     totalWidth += getCharWidth(char);
   }
   return totalWidth * fontSize * baseRatio + minPadding;
 }
 var LINE_HEIGHT_RATIO = 1.3;
-function measureMultilineText(text2, fontSize, fontWeight) {
-  const lines = text2.split("\n");
+function measureMultilineText(text3, fontSize, fontWeight) {
+  const lines = text3.split("\n");
   const lineHeight = fontSize * LINE_HEIGHT_RATIO;
   let maxWidth = 0;
   for (const line of lines) {
@@ -281,8 +281,8 @@ function normalizeBrTags(label) {
   const unquoted = label.startsWith('"') && label.endsWith('"') ? label.slice(1, -1) : label;
   return unquoted.replace(/<br\s*\/?>/gi, "\n").replace(/\\n/g, "\n").replace(/<\/?(?:sub|sup|small|mark)\s*>/gi, "").replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(?<!\*)\*([^\s*](?:[^*]*[^\s*])?)\*(?!\*)/g, "<i>$1</i>").replace(/~~(.+?)~~/g, "<s>$1</s>");
 }
-function escapeXml(text2) {
-  return text2.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+function escapeXml(text3) {
+  return text3.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 var FORMAT_TAG_REGEX = /<(\/)?(?:(b|strong)|(i|em)|(u)|(s|del))\s*>/gi;
 function parseInlineFormatting(line) {
@@ -327,11 +327,11 @@ function renderLineContent(line) {
     return `<tspan ${attrs.join(" ")}>${escaped}</tspan>`;
   }).join("");
 }
-function renderMultilineText(text2, cx, cy, fontSize, attrs, baselineShift = 0.35) {
-  const lines = text2.split("\n");
+function renderMultilineText(text3, cx, cy, fontSize, attrs, baselineShift = 0.35) {
+  const lines = text3.split("\n");
   if (lines.length === 1) {
     const dy = fontSize * baselineShift;
-    return `<text x="${cx}" y="${cy}" ${attrs} dy="${dy}">${renderLineContent(text2)}</text>`;
+    return `<text x="${cx}" y="${cy}" ${attrs} dy="${dy}">${renderLineContent(text3)}</text>`;
   }
   const lineHeight = fontSize * LINE_HEIGHT_RATIO;
   const firstDy = -((lines.length - 1) / 2) * lineHeight + fontSize * baselineShift;
@@ -341,18 +341,18 @@ function renderMultilineText(text2, cx, cy, fontSize, attrs, baselineShift = 0.3
   }).join("");
   return `<text x="${cx}" y="${cy}" ${attrs}>${tspans}</text>`;
 }
-function renderMultilineTextWithBackground(text2, cx, cy, textWidth, textHeight, fontSize, padding, textAttrs, bgAttrs) {
+function renderMultilineTextWithBackground(text3, cx, cy, textWidth, textHeight, fontSize, padding, textAttrs, bgAttrs) {
   const bgWidth = textWidth + padding * 2;
   const bgHeight = textHeight + padding * 2;
   const rect = `<rect x="${cx - bgWidth / 2}" y="${cy - bgHeight / 2}" width="${bgWidth}" height="${bgHeight}" ${bgAttrs} />`;
-  const textEl = renderMultilineText(text2, cx, cy, fontSize, textAttrs);
+  const textEl = renderMultilineText(text3, cx, cy, fontSize, textAttrs);
   return `${rect}
 ${textEl}`;
 }
 
 // src/parser.ts
-function parseMermaid(text2) {
-  const lines = text2.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("%%"));
+function parseMermaid(text3) {
+  const lines = text3.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("%%"));
   if (lines.length === 0) {
     throw new Error("Empty mermaid diagram");
   }
@@ -695,8 +695,8 @@ function parseEdgeLine(line, graph, subgraphStack) {
     prevGroupIds = nextGroup.ids;
   }
 }
-function consumeNodeGroup(text2, graph, subgraphStack) {
-  const first = consumeNode(text2, graph, subgraphStack);
+function consumeNodeGroup(text3, graph, subgraphStack) {
+  const first = consumeNode(text3, graph, subgraphStack);
   if (!first) return null;
   const ids = [first.id];
   let remaining = first.remaining.trim();
@@ -709,27 +709,27 @@ function consumeNodeGroup(text2, graph, subgraphStack) {
   }
   return { ids, remaining };
 }
-function consumeNode(text2, graph, subgraphStack) {
+function consumeNode(text3, graph, subgraphStack) {
   let id = null;
-  let remaining = text2;
+  let remaining = text3;
   for (const { regex, shape } of NODE_PATTERNS) {
-    const match = text2.match(regex);
+    const match = text3.match(regex);
     if (match) {
       id = match[1];
       const label = normalizeBrTags(match[2]);
       registerNode(graph, subgraphStack, { id, label, shape });
-      remaining = text2.slice(match[0].length);
+      remaining = text3.slice(match[0].length);
       break;
     }
   }
   if (id === null) {
-    const bareMatch = text2.match(BARE_NODE_REGEX);
+    const bareMatch = text3.match(BARE_NODE_REGEX);
     if (bareMatch) {
       id = bareMatch[1];
       if (!graph.nodes.has(id)) {
         registerNode(graph, subgraphStack, { id, label: id, shape: "rectangle" });
       }
-      remaining = text2.slice(bareMatch[0].length);
+      remaining = text3.slice(bareMatch[0].length);
     }
   }
   if (id === null) return null;
@@ -849,12 +849,12 @@ function parseHex(hex) {
 var ESC = "\x1B[";
 var RESET = `${ESC}0m`;
 function truecolorFg(hex) {
-  const { r: r8, g, b } = parseHex(hex);
-  return `${ESC}38;2;${r8};${g};${b}m`;
+  const { r: r9, g, b } = parseHex(hex);
+  return `${ESC}38;2;${r9};${g};${b}m`;
 }
-function rgbTo256(r8, g, b) {
-  const avg = (r8 + g + b) / 3;
-  const maxDiff = Math.max(Math.abs(r8 - avg), Math.abs(g - avg), Math.abs(b - avg));
+function rgbTo256(r9, g, b) {
+  const avg = (r9 + g + b) / 3;
+  const maxDiff = Math.max(Math.abs(r9 - avg), Math.abs(g - avg), Math.abs(b - avg));
   if (maxDiff < 10) {
     const gray = Math.round(avg / 255 * 23);
     return 232 + Math.min(23, Math.max(0, gray));
@@ -864,37 +864,37 @@ function rgbTo256(r8, g, b) {
     if (v < 115) return 1;
     return Math.min(5, Math.floor((v - 35) / 40));
   };
-  const ri = toIndex(r8);
+  const ri = toIndex(r9);
   const gi = toIndex(g);
   const bi = toIndex(b);
   return 16 + 36 * ri + 6 * gi + bi;
 }
 function ansi256Fg(hex) {
-  const { r: r8, g, b } = parseHex(hex);
-  const index = rgbTo256(r8, g, b);
+  const { r: r9, g, b } = parseHex(hex);
+  const index = rgbTo256(r9, g, b);
   return `${ESC}38;5;${index}m`;
 }
 function ansi16Fg(hex) {
-  const { r: r8, g, b } = parseHex(hex);
-  const luma = 0.299 * r8 + 0.587 * g + 0.114 * b;
+  const { r: r9, g, b } = parseHex(hex);
+  const luma = 0.299 * r9 + 0.587 * g + 0.114 * b;
   const bright = luma > 100 ? 0 : 60;
   let code;
-  if (r8 > 180 && g < 100 && b < 100) code = 31;
-  else if (g > 180 && r8 < 100 && b < 100) code = 32;
-  else if (r8 > 150 && g > 150 && b < 100) code = 33;
-  else if (b > 180 && r8 < 100 && g < 100) code = 34;
-  else if (r8 > 150 && b > 150 && g < 100) code = 35;
-  else if (g > 150 && b > 150 && r8 < 100) code = 36;
+  if (r9 > 180 && g < 100 && b < 100) code = 31;
+  else if (g > 180 && r9 < 100 && b < 100) code = 32;
+  else if (r9 > 150 && g > 150 && b < 100) code = 33;
+  else if (b > 180 && r9 < 100 && g < 100) code = 34;
+  else if (r9 > 150 && b > 150 && g < 100) code = 35;
+  else if (g > 150 && b > 150 && r9 < 100) code = 36;
   else if (luma > 200) code = 37;
   else if (luma < 50) code = 30;
   else code = 37;
   return `${ESC}${code + bright}m`;
 }
-function escapeHtml(text2) {
-  return text2.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+function escapeHtml(text3) {
+  return text3.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
-function htmlSpan(hex, text2) {
-  return `<span style="color:${hex}">${escapeHtml(text2)}</span>`;
+function htmlSpan(hex, text3) {
+  return `<span style="color:${hex}">${escapeHtml(text3)}</span>`;
 }
 function getRoleColor(role, theme) {
   switch (role) {
@@ -1008,9 +1008,9 @@ function colorizeLineHtml(chars, roles, theme) {
   flush();
   return result;
 }
-function colorizeText(text2, hex, mode) {
-  if (mode === "none" || text2.length === 0) return text2;
-  if (mode === "html") return htmlSpan(hex, text2);
+function colorizeText(text3, hex, mode) {
+  if (mode === "none" || text3.length === 0) return text3;
+  if (mode === "html") return htmlSpan(hex, text3);
   let code;
   switch (mode) {
     case "truecolor":
@@ -1023,9 +1023,9 @@ function colorizeText(text2, hex, mode) {
       code = ansi16Fg(hex);
       break;
     default:
-      return text2;
+      return text3;
   }
-  return `${code}${text2}${RESET}`;
+  return `${code}${text3}${RESET}`;
 }
 
 // src/ascii/canvas.ts
@@ -1236,13 +1236,13 @@ function flipRoleCanvasVertically(roleCanvas) {
   }
   return roleCanvas;
 }
-function drawText(canvas, start, text2, forceOverwrite = false) {
-  increaseSize(canvas, start.x + text2.length, start.y);
-  for (let i = 0; i < text2.length; i++) {
+function drawText(canvas, start, text3, forceOverwrite = false) {
+  increaseSize(canvas, start.x + text3.length, start.y);
+  for (let i = 0; i < text3.length; i++) {
     const x = start.x + i;
     const current = canvas[x][start.y];
     if (forceOverwrite || current === " ") {
-      canvas[x][start.y] = text2[i];
+      canvas[x][start.y] = text3[i];
     }
   }
 }
@@ -2511,21 +2511,21 @@ function drawBoxWithGridDimensions(node, graph) {
   }
   const from = { x: 0, y: 0 };
   const to = { x: w, y: h };
-  const box = mkCanvas(Math.max(from.x, to.x), Math.max(from.y, to.y));
+  const box2 = mkCanvas(Math.max(from.x, to.x), Math.max(from.y, to.y));
   const corners = getCorners(node.shape, useAscii);
   const isDoubleBox = node.shape === "state-end";
   const hChar = useAscii ? isDoubleBox ? "=" : "-" : isDoubleBox ? "\u2550" : "\u2500";
   const vChar = useAscii ? isDoubleBox ? "\u2016" : "|" : isDoubleBox ? "\u2551" : "\u2502";
   const doubleCorners = useAscii ? { tl: "#", tr: "#", bl: "#", br: "#" } : { tl: "\u2554", tr: "\u2557", bl: "\u255A", br: "\u255D" };
   const effectiveCorners = isDoubleBox ? doubleCorners : corners;
-  for (let x = from.x + 1; x < to.x; x++) box[x][from.y] = hChar;
-  for (let x = from.x + 1; x < to.x; x++) box[x][to.y] = hChar;
-  for (let y = from.y + 1; y < to.y; y++) box[from.x][y] = vChar;
-  for (let y = from.y + 1; y < to.y; y++) box[to.x][y] = vChar;
-  box[from.x][from.y] = effectiveCorners.tl;
-  box[to.x][from.y] = effectiveCorners.tr;
-  box[from.x][to.y] = effectiveCorners.bl;
-  box[to.x][to.y] = effectiveCorners.br;
+  for (let x = from.x + 1; x < to.x; x++) box2[x][from.y] = hChar;
+  for (let x = from.x + 1; x < to.x; x++) box2[x][to.y] = hChar;
+  for (let y = from.y + 1; y < to.y; y++) box2[from.x][y] = vChar;
+  for (let y = from.y + 1; y < to.y; y++) box2[to.x][y] = vChar;
+  box2[from.x][from.y] = effectiveCorners.tl;
+  box2[to.x][from.y] = effectiveCorners.tr;
+  box2[from.x][to.y] = effectiveCorners.bl;
+  box2[to.x][to.y] = effectiveCorners.br;
   const label = node.displayLabel;
   const lines = splitLines(label);
   const textCenterY = from.y + Math.floor(h / 2);
@@ -2534,12 +2534,12 @@ function drawBoxWithGridDimensions(node, graph) {
     const line = lines[i];
     const textX = from.x + Math.floor(w / 2) - Math.ceil(line.length / 2) + 1;
     for (let j = 0; j < line.length; j++) {
-      if (textX + j >= 0 && textX + j < box.length && startY + i >= 0 && startY + i < box[0].length) {
-        box[textX + j][startY + i] = line[j];
+      if (textX + j >= 0 && textX + j < box2.length && startY + i >= 0 && startY + i < box2[0].length) {
+        box2[textX + j][startY + i] = line[j];
       }
     }
   }
-  return box;
+  return box2;
 }
 function drawBox(node, graph) {
   return drawNode(node, graph);
@@ -3688,7 +3688,7 @@ function parseSequenceDiagram(lines) {
     if (noteMatch) {
       const posStr = noteMatch[1].toLowerCase();
       const actorsStr = noteMatch[2].trim();
-      const text2 = normalizeBrTags(noteMatch[3].trim());
+      const text3 = normalizeBrTags(noteMatch[3].trim());
       const noteActorIds = actorsStr.split(",").map((s) => s.trim());
       for (const aid of noteActorIds) {
         ensureActor(diagram, actorIds, aid);
@@ -3698,7 +3698,7 @@ function parseSequenceDiagram(lines) {
       else if (posStr === "right of") position = "right";
       diagram.notes.push({
         actorIds: noteActorIds,
-        text: text2,
+        text: text3,
         position,
         afterIndex: diagram.messages.length - 1
       });
@@ -3793,8 +3793,8 @@ function ensureActor(diagram, actorIds, id) {
 }
 
 // src/ascii/sequence.ts
-function renderSequenceAscii(text2, config, colorMode, theme) {
-  const lines = text2.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("%%"));
+function renderSequenceAscii(text3, config, colorMode, theme) {
+  const lines = text3.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("%%"));
   const diagram = parseSequenceDiagram(lines);
   if (diagram.actors.length === 0) return "";
   const useAscii = config.useAscii;
@@ -4373,8 +4373,8 @@ function getMarkerShape(type, useAscii, direction) {
       }
   }
 }
-function renderClassAscii(text2, config, colorMode, theme) {
-  const lines = text2.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("%%"));
+function renderClassAscii(text3, config, colorMode, theme) {
+  const lines = text3.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("%%"));
   const diagram = parseClassDiagram(lines);
   if (diagram.classes.length === 0) return "";
   const useAscii = config.useAscii;
@@ -4947,8 +4947,8 @@ function findConnectedComponents(diagram) {
   }
   return components;
 }
-function renderErAscii(text2, config, colorMode, theme) {
-  const lines = text2.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("%%"));
+function renderErAscii(text3, config, colorMode, theme) {
+  const lines = text3.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("%%"));
   const diagram = parseErDiagram(lines);
   if (diagram.entities.length === 0) return "";
   const useAscii = config.useAscii;
@@ -5237,34 +5237,34 @@ function hslToHex(h, s, l) {
   const c = (1 - Math.abs(2 * li - 1)) * si;
   const x = c * (1 - Math.abs(h / 60 % 2 - 1));
   const m = li - c / 2;
-  let r8, g, b;
+  let r9, g, b;
   if (h < 60) {
-    r8 = c;
+    r9 = c;
     g = x;
     b = 0;
   } else if (h < 120) {
-    r8 = x;
+    r9 = x;
     g = c;
     b = 0;
   } else if (h < 180) {
-    r8 = 0;
+    r9 = 0;
     g = c;
     b = x;
   } else if (h < 240) {
-    r8 = 0;
+    r9 = 0;
     g = x;
     b = c;
   } else if (h < 300) {
-    r8 = x;
+    r9 = x;
     g = 0;
     b = c;
   } else {
-    r8 = c;
+    r9 = c;
     g = 0;
     b = x;
   }
   const toHex = (v) => Math.round((v + m) * 255).toString(16).padStart(2, "0");
-  return `#${toHex(r8)}${toHex(g)}${toHex(b)}`;
+  return `#${toHex(r9)}${toHex(g)}${toHex(b)}`;
 }
 function isValidHex(color) {
   return /^#[0-9a-fA-F]{6}$/.test(color);
@@ -5343,8 +5343,8 @@ function roleToHex(role, theme) {
       return theme.fg;
   }
 }
-function renderXYChartAscii(text2, config, colorMode, theme) {
-  const lines = text2.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("%%"));
+function renderXYChartAscii(text3, config, colorMode, theme) {
+  const lines = text3.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("%%"));
   const chart = parseXYChart(lines);
   const ch = config.useAscii ? ASC : UNI;
   if (chart.horizontal) {
@@ -5502,8 +5502,8 @@ function renderHorizontal(chart, ch, colorMode, theme) {
     const legendRow = hasTitle ? 1 : 0;
     drawLegend(canvas, roles, hexColors, chart, legendRow, totalW, ch, seriesColors);
   }
-  for (let r8 = plotTop; r8 < plotTop + plotH; r8++) {
-    set(canvas, roles, r8, plotLeft - 1, ch.vLine, "border");
+  for (let r9 = plotTop; r9 < plotTop + plotH; r9++) {
+    set(canvas, roles, r9, plotLeft - 1, ch.vLine, "border");
   }
   set(canvas, roles, xAxisRow, plotLeft - 1, ch.origin, "border");
   for (let i = 0; i < dataCount; i++) {
@@ -5529,9 +5529,9 @@ function renderHorizontal(chart, ch, colorMode, theme) {
   for (const tick of valueTicks) {
     const cx = valueToCol(tick);
     if (cx < plotLeft || cx >= plotLeft + plotW) continue;
-    for (let r8 = plotTop; r8 < plotTop + plotH; r8++) {
-      if (get(canvas, r8, cx) === " ") {
-        set(canvas, roles, r8, cx, ch.grid, "line");
+    for (let r9 = plotTop; r9 < plotTop + plotH; r9++) {
+      if (get(canvas, r9, cx) === " ") {
+        set(canvas, roles, r9, cx, ch.grid, "line");
       }
     }
   }
@@ -5554,9 +5554,9 @@ function renderHorizontal(chart, ch, colorMode, theme) {
         const valCol = valueToCol(entry.data[i]);
         const fromCol = Math.min(baseCol, valCol);
         const toCol = Math.max(baseCol, valCol);
-        for (let r8 = by; r8 < by + singleBarH; r8++) {
+        for (let r9 = by; r9 < by + singleBarH; r9++) {
           for (let c = fromCol; c <= toCol; c++) {
-            set(canvas, roles, r8, c, ch.bar, "arrow", hexColors, hexColor);
+            set(canvas, roles, r9, c, ch.bar, "arrow", hexColors, hexColor);
           }
         }
       }
@@ -5654,15 +5654,15 @@ function drawHorizontalStaircaseLine(canvas, roles, data, bandMid, valueToCol, p
     const p1 = points[i];
     const p2 = points[i + 1];
     if (p1.col === p2.col) {
-      for (let r8 = p1.row; r8 <= p2.row; r8++) {
-        drawAt(r8, p1.col, ch.vLine);
+      for (let r9 = p1.row; r9 <= p2.row; r9++) {
+        drawAt(r9, p1.col, ch.vLine);
       }
       continue;
     }
     const midRow = Math.round((p1.row + p2.row) / 2);
     const goingRight = p2.col > p1.col;
-    for (let r8 = p1.row; r8 < midRow; r8++) {
-      drawAt(r8, p1.col, ch.vLine);
+    for (let r9 = p1.row; r9 < midRow; r9++) {
+      drawAt(r9, p1.col, ch.vLine);
     }
     if (goingRight) {
       drawAt(midRow, p1.col, ch.cornerBL);
@@ -5679,8 +5679,8 @@ function drawHorizontalStaircaseLine(canvas, roles, data, bandMid, valueToCol, p
     } else {
       drawAt(midRow, p2.col, ch.cornerTL);
     }
-    for (let r8 = midRow + 1; r8 <= p2.row; r8++) {
-      drawAt(r8, p2.col, ch.vLine);
+    for (let r9 = midRow + 1; r9 <= p2.row; r9++) {
+      drawAt(r9, p2.col, ch.vLine);
     }
   }
 }
@@ -5736,9 +5736,9 @@ function get(canvas, row, col) {
   }
   return " ";
 }
-function writeText(canvas, roles, row, startCol, text2, role) {
-  for (let i = 0; i < text2.length; i++) {
-    set(canvas, roles, row, startCol + i, text2[i], role);
+function writeText(canvas, roles, row, startCol, text3, role) {
+  for (let i = 0; i < text3.length; i++) {
+    set(canvas, roles, row, startCol + i, text3[i], role);
   }
 }
 function canvasToString2(canvas, roles, hexCanvas, colorMode, theme) {
@@ -5848,8 +5848,8 @@ function formatTickValue(v) {
 }
 
 // src/pie/parser.ts
-function stripQuotes(text2) {
-  return text2.length >= 2 && text2.startsWith('"') && text2.endsWith('"') ? text2.slice(1, -1) : text2;
+function stripQuotes(text3) {
+  return text3.length >= 2 && text3.startsWith('"') && text3.endsWith('"') ? text3.slice(1, -1) : text3;
 }
 function parsePieDiagram(lines) {
   const chart = { showData: false, slices: [] };
@@ -5888,8 +5888,8 @@ function parsePieDiagram(lines) {
 
 // src/ascii/pie.ts
 var BAR_WIDTH = 20;
-function renderPieAscii(text2, config, colorMode = "none", theme = { fg: "", border: "", line: "", arrow: "" }) {
-  const lines = text2.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("%%"));
+function renderPieAscii(text3, config, colorMode = "none", theme = { fg: "", border: "", line: "", arrow: "" }) {
+  const lines = text3.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("%%"));
   const chart = parsePieDiagram(lines);
   const total = chart.slices.reduce((sum, s) => sum + s.value, 0);
   if (total <= 0) return "";
@@ -5974,8 +5974,8 @@ function parseTimelineDiagram(lines) {
 }
 
 // src/ascii/timeline.ts
-function renderTimelineAscii(text2, config, colorMode = "none", theme = { fg: "", border: "", line: "", arrow: "" }) {
-  const lines = text2.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("%%"));
+function renderTimelineAscii(text3, config, colorMode = "none", theme = { fg: "", border: "", line: "", arrow: "" }) {
+  const lines = text3.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("%%"));
   const diagram = parseTimelineDiagram(lines);
   const H = config.useAscii ? "-" : "\u2500";
   const V = config.useAscii ? "|" : "\u2502";
@@ -5993,7 +5993,7 @@ function renderTimelineAscii(text2, config, colorMode = "none", theme = { fg: ""
       return period.events.map((event, i) => (i === 0 ? lead : indent) + event);
     })
   }));
-  const contentW = Math.max(1, ...boxes.flatMap((b) => b.periods.flat().map((r8) => r8.length)));
+  const contentW = Math.max(1, ...boxes.flatMap((b) => b.periods.flat().map((r9) => r9.length)));
   const accent = theme.accent ?? CHART_ACCENT_FALLBACK;
   const bg = theme.bg;
   const colored = (s, i) => {
@@ -6004,9 +6004,9 @@ function renderTimelineAscii(text2, config, colorMode = "none", theme = { fg: ""
   const out = [];
   if (diagram.title) out.push(diagram.title, "");
   let colorIdx = -1;
-  for (const box of boxes) {
-    if (box.heading) out.push(box.heading);
-    for (const rows of box.periods) {
+  for (const box2 of boxes) {
+    if (box2.heading) out.push(box2.heading);
+    for (const rows of box2.periods) {
       colorIdx++;
       out.push(`${TL}${H.repeat(contentW + 2)}${TR}`);
       for (const row of rows) out.push(`${V} ${colored(row.padEnd(contentW), colorIdx)} ${V}`);
@@ -6050,17 +6050,17 @@ function parseMindmapDiagram(lines) {
   const root = buildTree(nodes, unit);
   return { ...title ? { title } : {}, root };
 }
-function detectShape(text2) {
-  if (text2.startsWith("::")) return "default";
+function detectShape(text3) {
+  if (text3.startsWith("::")) return "default";
   for (const [shape, re] of SHAPE_RE) {
-    const m = text2.match(re);
+    const m = text3.match(re);
     if (m) return shape;
   }
   return "default";
 }
-function stripShape(text2) {
-  if (text2.startsWith("::")) return text2;
-  return text2.replace(/.*\(\((.+)\)\).*/, "$1").replace(/.*\{\{(.+)\}\}.*/, "$1").replace(/.*\[(.+)\].*/, "$1").replace(/.*\((.+)\).*/, "$1");
+function stripShape(text3) {
+  if (text3.startsWith("::")) return text3;
+  return text3.replace(/.*\(\((.+)\)\).*/, "$1").replace(/.*\{\{(.+)\}\}.*/, "$1").replace(/.*\[(.+)\].*/, "$1").replace(/.*\((.+)\).*/, "$1");
 }
 function buildTree(entries, unit) {
   const rootDepth = entries[0].depth;
@@ -6085,8 +6085,8 @@ function makeNode(entry) {
 }
 
 // src/ascii/mindmap.ts
-function renderMindmapAscii(text2, config, colorMode = "none", theme = { fg: "", border: "", line: "", arrow: "" }) {
-  const lines = text2.split("\n").map((l) => l.trimEnd()).filter((l) => l.trim().length > 0 && !l.trim().startsWith("%%"));
+function renderMindmapAscii(text3, config, colorMode = "none", theme = { fg: "", border: "", line: "", arrow: "" }) {
+  const lines = text3.split("\n").map((l) => l.trimEnd()).filter((l) => l.trim().length > 0 && !l.trim().startsWith("%%"));
   const mindmap = parseMindmapDiagram(lines);
   const branch = config.useAscii ? "+-" : "\u251C\u2500";
   const lastBranch = config.useAscii ? "`-" : "\u2514\u2500";
@@ -6129,16 +6129,16 @@ function renderMindmapAscii(text2, config, colorMode = "none", theme = { fg: "",
 
 // src/quadrant/parser.ts
 var COORDINATE = /^(?:1|0(?:\.\d+)?)$/;
-function unquote(text2) {
-  const trimmed = text2.trim();
+function unquote(text3) {
+  const trimmed = text3.trim();
   const md = /^"`([\s\S]*)`"$/.exec(trimmed);
   if (md) return md[1];
   const quoted = /^"([^"]*)"$/.exec(trimmed);
   return quoted ? quoted[1] : trimmed;
 }
-function parseStyles(text2) {
+function parseStyles(text3) {
   const style = {};
-  for (const part of text2.split(",")) {
+  for (const part of text3.split(",")) {
     const [key = "", value = ""] = part.trim().split(/\s*:\s*/);
     const hex = () => {
       if (!/^#?(?:[\dA-Fa-f]{6}|[\dA-Fa-f]{3})$/.test(value)) {
@@ -6171,9 +6171,9 @@ function pointStyle(chart, point) {
   const fromClass = point.className ? chart.classDefs[point.className] ?? {} : {};
   return { ...fromClass, ...point.style };
 }
-function readAxis(text2) {
-  const match = /^(.*?)\s*-->\s*(.*)$/.exec(text2);
-  if (!match) return { low: unquote(text2) || void 0, min: 0, max: 1 };
+function readAxis(text3) {
+  const match = /^(.*?)\s*-->\s*(.*)$/.exec(text3);
+  if (!match) return { low: unquote(text3) || void 0, min: 0, max: 1 };
   const low = unquote(match[1]);
   const high = unquote(match[2]);
   if (!high) return { low: low ? `${low} \u27F6 ` : void 0, min: 0, max: 1 };
@@ -6245,17 +6245,17 @@ function parseQuadrantDiagram(lines) {
 // src/ascii/quadrant.ts
 var HALF_W = 24;
 var HALF_H = 5;
-function wrap(text2, width) {
+function wrap(text3, width) {
   const lines = [];
-  for (const word of text2.split(/\s+/).filter(Boolean)) {
+  for (const word of text3.split(/\s+/).filter(Boolean)) {
     const last = lines[lines.length - 1];
     if (last !== void 0 && last.length + 1 + word.length <= width) lines[lines.length - 1] = `${last} ${word}`;
     else lines.push(word);
   }
   return lines;
 }
-function renderQuadrantAscii(text2, config, colorMode = "none", theme = { fg: "", border: "", line: "", arrow: "" }) {
-  const lines = text2.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("%%"));
+function renderQuadrantAscii(text3, config, colorMode = "none", theme = { fg: "", border: "", line: "", arrow: "" }) {
+  const lines = text3.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("%%"));
   const chart = parseQuadrantDiagram(lines);
   const ascii = config.useAscii;
   const ch = {
@@ -6434,7 +6434,7 @@ var NUMBER_TOKENS = {
 };
 var UNSUPPORTED = /* @__PURE__ */ new Set(["MMMM", "MMM", "DDDD", "DDD", "SSS", "SS", "S", "Do", "hh", "h", "ZZ", "Z", "Q", "A", "a"]);
 var escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-function parseDate(text2, format) {
+function parseDate(text3, format) {
   const tokens = format.trim().match(DAYJS_TOKEN) ?? [];
   const fields = [];
   let pattern = "";
@@ -6450,7 +6450,7 @@ function parseDate(text2, format) {
       pattern += escapeRegExp(token);
     }
   }
-  const match = new RegExp(`^${pattern}$`).exec(text2.trim());
+  const match = new RegExp(`^${pattern}$`).exec(text3.trim());
   if (!match) return void 0;
   let year = 1970;
   let month = 1;
@@ -6499,8 +6499,8 @@ function parseDate(text2, format) {
   if (new Date(ms).getUTCDate() !== day) return void 0;
   return ms;
 }
-function parseDuration(text2) {
-  const match = /^(\d+(?:\.\d+)?)(ms|[smhdwMy])$/.exec(text2.trim());
+function parseDuration(text3) {
+  const match = /^(\d+(?:\.\d+)?)(ms|[smhdwMy])$/.exec(text3.trim());
   if (!match) return void 0;
   return { value: Number(match[1]), unit: match[2] };
 }
@@ -6721,9 +6721,9 @@ function parseGanttDiagram(lines) {
   const byId = new Map(raw.map((task) => [task.id, task]));
   const resolved = /* @__PURE__ */ new Map();
   const resolving = /* @__PURE__ */ new Set();
-  const readDate = (text2) => {
-    const ms = parseDate(text2, dateFormat);
-    if (ms === void 0) throw new Error(`Gantt: cannot read the date "${text2}" as ${dateFormat}`);
+  const readDate = (text3) => {
+    const ms = parseDate(text3, dateFormat);
+    if (ms === void 0) throw new Error(`Gantt: cannot read the date "${text3}" as ${dateFormat}`);
     return ms;
   };
   const referenced = (ids, from) => ids.split(/\s+/).filter(Boolean).map((id) => {
@@ -6773,13 +6773,13 @@ function parseGanttDiagram(lines) {
 }
 
 // src/styles.ts
-function estimateTextWidth(text2, fontSize, fontWeight) {
-  return measureTextWidth(text2, fontSize, fontWeight);
+function estimateTextWidth(text3, fontSize, fontWeight) {
+  return measureTextWidth(text3, fontSize, fontWeight);
 }
-function estimateMonoTextWidth(text2, fontSize) {
-  const measured = measureWithActive(text2, { fontSize, fontWeight: 400, mono: true });
+function estimateMonoTextWidth(text3, fontSize) {
+  const measured = measureWithActive(text3, { fontSize, fontWeight: 400, mono: true });
   if (measured !== void 0) return measured;
-  return text2.length * fontSize * 0.6;
+  return text3.length * fontSize * 0.6;
 }
 var MONO_FONT = "'JetBrains Mono'";
 var MONO_FONT_STACK = `${MONO_FONT}, 'SF Mono', 'Fira Code', ui-monospace, monospace`;
@@ -6920,9 +6920,9 @@ function chartSpan(diagram) {
   return { from, to };
 }
 function layoutGanttDiagram(diagram, _options = {}) {
-  const labelW = (text2) => estimateTextWidth(text2, FONT_SIZES.nodeLabel, FONT_WEIGHTS.nodeLabel);
-  const headingW = (text2) => estimateTextWidth(text2, FONT_SIZES.groupHeader, FONT_WEIGHTS.groupHeader);
-  const tickW = (text2) => estimateTextWidth(text2, FONT_SIZES.edgeLabel, FONT_WEIGHTS.edgeLabel);
+  const labelW = (text3) => estimateTextWidth(text3, FONT_SIZES.nodeLabel, FONT_WEIGHTS.nodeLabel);
+  const headingW = (text3) => estimateTextWidth(text3, FONT_SIZES.groupHeader, FONT_WEIGHTS.groupHeader);
+  const tickW = (text3) => estimateTextWidth(text3, FONT_SIZES.edgeLabel, FONT_WEIGHTS.edgeLabel);
   const all = diagram.sections.flatMap((section) => section.tasks);
   const labelColumn = Math.max(
     0,
@@ -7132,8 +7132,8 @@ function barChar(task, useAscii) {
   if (task.tags.includes("active")) return useAscii ? "=" : "\u2593";
   return useAscii ? "#" : "\u2588";
 }
-function renderGanttAscii(text2, config, colorMode = "none", theme = { fg: "", border: "", line: "", arrow: "" }) {
-  const lines = text2.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("%%"));
+function renderGanttAscii(text3, config, colorMode = "none", theme = { fg: "", border: "", line: "", arrow: "" }) {
+  const lines = text3.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("%%"));
   const diagram = parseGanttDiagram(lines);
   const { useAscii } = config;
   const V = useAscii ? "|" : "\u2502";
@@ -7207,10 +7207,10 @@ function renderGanttAscii(text2, config, colorMode = "none", theme = { fg: "", b
 // src/gitgraph/parser.ts
 var MAIN = "main";
 var COMMIT_TYPES = /* @__PURE__ */ new Set(["NORMAL", "REVERSE", "HIGHLIGHT"]);
-function readAttributes(text2, allowed, line) {
+function readAttributes(text3, allowed, line) {
   const attributes = /* @__PURE__ */ new Map();
   const pattern = /([A-Za-z]+)\s*:\s*(?:"([^"]*)"|(\S+))\s*/y;
-  let rest = text2.trim();
+  let rest = text3.trim();
   while (rest.length > 0) {
     pattern.lastIndex = 0;
     const match = pattern.exec(rest);
@@ -7222,8 +7222,8 @@ function readAttributes(text2, allowed, line) {
   }
   return attributes;
 }
-function readName(text2, line) {
-  const match = /^(?:"([^"]+)"|([^\s"]+))(.*)$/.exec(text2.trim());
+function readName(text3, line) {
+  const match = /^(?:"([^"]+)"|([^\s"]+))(.*)$/.exec(text3.trim());
   if (!match) throw new Error(`Git graph: cannot read "${line}"`);
   return { name: match[1] ?? match[2], rest: match[3] };
 }
@@ -7432,8 +7432,8 @@ function lineChar(cell, useAscii) {
       return "\u253C";
   }
 }
-function renderGitGraphAscii(text2, config, colorMode = "none", theme = { fg: "", border: "", line: "", arrow: "" }) {
-  const lines = text2.split("\n");
+function renderGitGraphAscii(text3, config, colorMode = "none", theme = { fg: "", border: "", line: "", arrow: "" }) {
+  const lines = text3.split("\n");
   const graph = parseGitGraph(lines);
   const { useAscii } = config;
   const { commits } = graph;
@@ -7507,19 +7507,407 @@ function renderGitGraphAscii(text2, config, colorMode = "none", theme = { fg: ""
       return colorMode === "none" ? cell.mark : colorizeText(cell.mark, accent, colorMode);
     }).join("");
     const names = lastWithId.get(commit.id) === commit ? heads.get(commit.id) ?? [] : [];
-    const text3 = [
+    const text4 = [
       ...commit.hasLabel ? [commit.id] : [],
       ...names.length > 0 ? [`(${names.join(", ")})`] : [],
       ...commit.tags.map((tag) => `[${tag}]`)
     ].join(" ");
-    out.push(`${art}  ${text3}`.trimEnd());
+    out.push(`${art}  ${text4}`.trimEnd());
+  }
+  return out.join("\n");
+}
+
+// src/treemap/parser.ts
+var NAME = String.raw`"[^"]*"|'[^']*'`;
+var CLASS = String.raw`[A-Za-z_]\w*`;
+var LINE_END = String.raw`[\t ]*(?:%%.*)?$`;
+var SECTION = new RegExp(String.raw`^(${NAME})(?::::(${CLASS}))?${LINE_END}`);
+var LEAF = new RegExp(String.raw`^(${NAME})[\t ]*[:,][\t ]*([0-9.][0-9_.,]*)(?::::(${CLASS}))?${LINE_END}`);
+var CLASS_DEF = new RegExp(String.raw`^classDef[\t ]+([A-Za-z_]\w+)(?:[\t ]+((?:(?!%%)[^;])*?))?[\t ]*;?${LINE_END}`);
+var TITLE = new RegExp(String.raw`^title(?:[\t ]+(.*?))?${LINE_END}`);
+var HEADER = new RegExp(String.raw`^treemap(?:-beta)?${LINE_END}`);
+function nodeValue(node) {
+  if (!node.children) return node.value ?? 0;
+  return node.children.reduce((sum, child) => sum + nodeValue(child), 0);
+}
+function splitStyles(text3) {
+  return text3.replace(/\\,/g, "\0").split(",").map((style) => style.replace(/\u0000/g, ",").trim()).filter((style) => style.length > 0);
+}
+function parseTreemapDiagram(lines) {
+  const chart = { roots: [], classDefs: {} };
+  const stack = [];
+  let seenHeader = false;
+  let inAccDescr = false;
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (line.length === 0 || line.startsWith("%%")) continue;
+    if (inAccDescr) {
+      if (line.includes("}")) inAccDescr = false;
+      continue;
+    }
+    if (!seenHeader) {
+      if (!HEADER.test(line)) throw new Error(`Treemap: expected "treemap-beta" but found "${line}"`);
+      seenHeader = true;
+      continue;
+    }
+    if (/^accDescr[\t ]*\{/.test(line)) {
+      inAccDescr = !line.includes("}");
+      continue;
+    }
+    if (/^(?:accTitle|accDescr)[\t ]*:/.test(line)) continue;
+    const titleMatch = TITLE.exec(line);
+    if (titleMatch) {
+      chart.title = titleMatch[1] ?? "";
+      continue;
+    }
+    const classDefMatch = CLASS_DEF.exec(line);
+    if (classDefMatch) {
+      const [, className, styles] = classDefMatch;
+      chart.classDefs[className] = [...chart.classDefs[className] ?? [], ...splitStyles(styles ?? "")];
+      continue;
+    }
+    let node;
+    const leafMatch = LEAF.exec(line);
+    const sectionMatch = leafMatch ? null : SECTION.exec(line);
+    if (leafMatch) {
+      const [, name, valueText, className] = leafMatch;
+      const value = parseFloat(valueText.replace(/,/g, ""));
+      if (Number.isNaN(value)) throw new Error(`Treemap: "${valueText}" is not a number, in "${line}"`);
+      node = { name: name.slice(1, -1), value };
+      if (className) node.className = className;
+    } else if (sectionMatch) {
+      const [, name, className] = sectionMatch;
+      node = { name: name.slice(1, -1), children: [] };
+      if (className) node.className = className;
+    } else {
+      throw new Error(`Invalid treemap line: "${line}"`);
+    }
+    const indent = rawLine.length - rawLine.trimStart().length;
+    while (stack.length > 0 && stack[stack.length - 1].indent >= indent) stack.pop();
+    const parent = stack[stack.length - 1];
+    if (parent) parent.node.children.push(node);
+    else chart.roots.push(node);
+    if (node.children) stack.push({ node, indent });
+  }
+  if (!seenHeader) throw new Error("Treemap: the chart is empty");
+  return chart;
+}
+
+// src/treemap/layout.ts
+var TREEMAP = {
+  padding: 16,
+  /** The area the nodes are tiled into. */
+  width: 720,
+  height: 440,
+  titleSize: 18,
+  titleWeight: 600,
+  titlePad: 10,
+  /** A section's header band, and its margins on the other sides. */
+  headerHeight: 24,
+  sectionPad: 6,
+  /** The gap between the children of one section. */
+  gap: 6,
+  headerSize: 12,
+  /** The smallest size a name is shrunk to before it is shortened. */
+  minTextSize: 10,
+  /** The smallest size of a value under a shrunk name. */
+  minValueSize: 9,
+  headerWeight: 600,
+  headerValueSize: 11,
+  headerValueWeight: 400,
+  /** Space between a header's text and the section's sides. */
+  headerInset: 6,
+  labelSize: 13,
+  labelWeight: 500,
+  valueSize: 11,
+  valueWeight: 400,
+  /** Space kept between a leaf's text and its sides. */
+  leafInset: 4,
+  /** Space between a leaf's name and its value. */
+  labelGap: 2
+};
+var PHI = (1 + Math.sqrt(5)) / 2;
+function size(node) {
+  if (!node.children) return { node, value: node.value ?? 0 };
+  const children = node.children.map(size).sort((a, b) => b.value - a.value);
+  return { node, value: nodeValue(node), children };
+}
+function squarify(items, total, area) {
+  const out = [];
+  let { x0, y0, x1, y1 } = area;
+  let value = total;
+  let i0 = 0;
+  let i1 = 0;
+  const n = items.length;
+  while (i0 < n) {
+    const dx = x1 - x0;
+    const dy = y1 - y0;
+    let sumValue = 0;
+    do
+      sumValue = items[i1++].value;
+    while (!sumValue && i1 < n);
+    let minValue = sumValue;
+    let maxValue = sumValue;
+    const alpha = Math.max(dy / dx, dx / dy) / (value * PHI);
+    let beta = sumValue * sumValue * alpha;
+    let minRatio = Math.max(maxValue / beta, beta / minValue);
+    for (; i1 < n; ++i1) {
+      const itemValue = items[i1].value;
+      sumValue += itemValue;
+      if (itemValue < minValue) minValue = itemValue;
+      if (itemValue > maxValue) maxValue = itemValue;
+      beta = sumValue * sumValue * alpha;
+      const newRatio = Math.max(maxValue / beta, beta / minValue);
+      if (newRatio > minRatio) {
+        sumValue -= itemValue;
+        break;
+      }
+      minRatio = newRatio;
+    }
+    const row = items.slice(i0, i1);
+    if (dx < dy) {
+      const rowY1 = value ? y0 + dy * sumValue / value : y1;
+      let x = x0;
+      for (const item of row) {
+        const w = sumValue ? (x1 - x0) * item.value / sumValue : 0;
+        out.push({ x0: x, y0, x1: x + w, y1: rowY1 });
+        x += w;
+      }
+      y0 = rowY1;
+    } else {
+      const rowX1 = value ? x0 + dx * sumValue / value : x1;
+      let y = y0;
+      for (const item of row) {
+        const h = sumValue ? (y1 - y0) * item.value / sumValue : 0;
+        out.push({ x0, y0: y, x1: rowX1, y1: y + h });
+        y += h;
+      }
+      x0 = rowX1;
+    }
+    value -= sumValue;
+    i0 = i1;
+  }
+  return out;
+}
+function fit(text3, width, fontSize, fontWeight) {
+  if (measureTextWidth(text3, fontSize, fontWeight) <= width) return text3;
+  const letters = [...text3];
+  for (let n = letters.length - 1; n > 0; n--) {
+    const shortened = letters.slice(0, n).join("").trimEnd() + "\u2026";
+    if (measureTextWidth(shortened, fontSize, fontWeight) <= width) return shortened;
+  }
+  return "";
+}
+function fitSized(text3, width, size2, fontWeight) {
+  for (let s = size2; s >= TREEMAP.minTextSize; s--) {
+    if (measureTextWidth(text3, s, fontWeight) <= width) return { text: text3, size: s };
+  }
+  const shortened = fit(text3, width, TREEMAP.minTextSize, fontWeight);
+  return shortened ? { text: shortened, size: TREEMAP.minTextSize } : void 0;
+}
+function formatValue(value) {
+  return value.toLocaleString("en-US", { maximumSignificantDigits: 12 });
+}
+function styleOf(chart, node) {
+  const styles = node.className ? chart.classDefs[node.className] : void 0;
+  if (!styles) return void 0;
+  const style = {};
+  for (const entry of styles) {
+    const at = entry.indexOf(":");
+    if (at < 0) continue;
+    const key = entry.slice(0, at).trim();
+    const value = entry.slice(at + 1).trim();
+    if (key === "fill") style.fill = value;
+    else if (key === "stroke") style.stroke = value;
+    else if (key === "stroke-width") style.strokeWidth = value;
+    else if (key === "color") style.color = value;
+  }
+  return Object.keys(style).length > 0 ? style : void 0;
+}
+function layoutTreemapDiagram(chart, _options = {}) {
+  const T = TREEMAP;
+  const titleSpace = chart.title ? T.titleSize + T.titlePad * 2 : 0;
+  const area = {
+    x0: T.padding,
+    y0: T.padding + titleSpace,
+    x1: T.padding + T.width,
+    y1: T.padding + titleSpace + T.height
+  };
+  const roots = chart.roots.map(size).sort((a, b) => b.value - a.value);
+  const total = roots.reduce((sum, root) => sum + root.value, 0);
+  const nodes = [];
+  const place = (item, tile, depth, group) => {
+    const x0 = Math.round(tile.x0);
+    const y0 = Math.round(tile.y0);
+    const x1 = Math.round(tile.x1);
+    const y1 = Math.round(tile.y1);
+    const width2 = x1 - x0;
+    const height2 = y1 - y0;
+    if (width2 <= 0 || height2 <= 0) return;
+    const isSection = item.children !== void 0;
+    const positioned = {
+      name: item.node.name,
+      value: item.value,
+      depth,
+      group,
+      isSection,
+      x: x0,
+      y: y0,
+      width: width2,
+      height: height2
+    };
+    const style = styleOf(chart, item.node);
+    if (style) positioned.style = style;
+    const valueText = formatValue(item.value);
+    const valueSizeFor = (nameSize, usual) => Math.max(T.minValueSize, Math.min(usual, nameSize - 2));
+    if (isSection) {
+      const inner2 = width2 - T.headerInset * 2;
+      const headerY = y0 + T.headerHeight / 2;
+      const valueW = measureTextWidth(valueText, T.headerValueSize, T.headerValueWeight);
+      if (T.headerHeight <= height2) {
+        const withValue = fitSized(item.node.name, inner2 - valueW - T.headerInset, T.headerSize, T.headerWeight);
+        if (withValue && withValue.text === item.node.name) {
+          const size2 = withValue.size < T.headerSize ? { size: withValue.size } : {};
+          positioned.label = { text: withValue.text, x: x0 + T.headerInset, y: headerY, anchor: "start", ...size2 };
+          const valueSize = valueSizeFor(withValue.size, T.headerValueSize);
+          positioned.valueLabel = {
+            text: valueText,
+            x: x1 - T.headerInset,
+            y: headerY,
+            anchor: "end",
+            ...valueSize < T.headerValueSize ? { size: valueSize } : {}
+          };
+        } else {
+          const alone = fitSized(item.node.name, inner2, T.headerSize, T.headerWeight);
+          if (alone) {
+            positioned.label = {
+              text: alone.text,
+              x: x0 + T.headerInset,
+              y: headerY,
+              anchor: "start",
+              ...alone.size < T.headerSize ? { size: alone.size } : {}
+            };
+          }
+        }
+      }
+      nodes.push(positioned);
+      const half = T.gap / 2;
+      const childArea = {
+        x0: x0 + T.sectionPad - half,
+        y0: y0 + T.headerHeight - half,
+        x1: x1 - T.sectionPad + half,
+        y1: y1 - T.sectionPad + half
+      };
+      if (childArea.x1 <= childArea.x0 || childArea.y1 <= childArea.y0 || item.value <= 0) return;
+      const tiles = squarify(item.children, item.value, childArea);
+      const groupOf = (i) => group >= 0 ? group : item.children.length > 1 ? i : -1;
+      item.children.forEach((child, i) => {
+        const t = tiles[i];
+        place(child, { x0: t.x0 + half, y0: t.y0 + half, x1: t.x1 - half, y1: t.y1 - half }, depth + 1, groupOf(i));
+      });
+      return;
+    }
+    const inner = width2 - T.leafInset * 2;
+    const cx = x0 + width2 / 2;
+    const cy = y0 + height2 / 2;
+    const label = height2 >= T.minTextSize + T.leafInset * 2 ? fitSized(item.node.name, inner, T.labelSize, T.labelWeight) : void 0;
+    if (label && height2 >= label.size + T.leafInset * 2) {
+      const labelSize = label.size < T.labelSize ? { size: label.size } : {};
+      const valueSize = valueSizeFor(label.size, T.valueSize);
+      const bothH = label.size + T.labelGap + valueSize;
+      const valueFits = height2 >= bothH + T.leafInset * 2 && measureTextWidth(valueText, valueSize, T.valueWeight) <= inner;
+      if (valueFits) {
+        const top = cy - bothH / 2;
+        positioned.label = { text: label.text, x: cx, y: top + label.size / 2, anchor: "middle", ...labelSize };
+        positioned.valueLabel = {
+          text: valueText,
+          x: cx,
+          y: top + label.size + T.labelGap + valueSize / 2,
+          anchor: "middle",
+          ...valueSize < T.valueSize ? { size: valueSize } : {}
+        };
+      } else {
+        positioned.label = { text: label.text, x: cx, y: cy, anchor: "middle", ...labelSize };
+      }
+    }
+    nodes.push(positioned);
+  };
+  if (total > 0) {
+    const half = T.gap / 2;
+    const tiles = squarify(roots, total, { x0: area.x0 - half, y0: area.y0 - half, x1: area.x1 + half, y1: area.y1 + half });
+    roots.forEach((root, i) => {
+      const t = tiles[i];
+      place(root, { x0: t.x0 + half, y0: t.y0 + half, x1: t.x1 - half, y1: t.y1 - half }, 1, roots.length > 1 ? i : -1);
+    });
+  }
+  const width = T.padding * 2 + T.width;
+  const height = total > 0 ? area.y1 + T.padding : T.padding * 2 + titleSpace;
+  const title = chart.title ? { text: chart.title, x: width / 2, y: T.padding + T.titlePad + T.titleSize / 2, anchor: "middle" } : void 0;
+  return { width, height, ...title ? { title } : {}, nodes };
+}
+
+// src/ascii/treemap.ts
+var BAR_WIDTH2 = 20;
+var MIN_BAR_WIDTH = 10;
+var MAX_LINE_WIDTH = 80;
+function shown(nodes) {
+  return nodes.filter((node) => nodeValue(node) > 0).sort((a, b) => nodeValue(b) - nodeValue(a));
+}
+function percent(share) {
+  const rounded = Math.round(share * 100);
+  return rounded === 0 ? "<1%" : `${rounded}%`;
+}
+function renderTreemapAscii(text3, config, colorMode = "none", theme = { fg: "", border: "", line: "", arrow: "" }) {
+  const lines = text3.split("\n").filter((l) => l.trim().length > 0 && !l.trim().startsWith("%%"));
+  const chart = parseTreemapDiagram(lines);
+  const branch = config.useAscii ? "+-" : "\u251C\u2500";
+  const lastBranch = config.useAscii ? "`-" : "\u2514\u2500";
+  const pipe = config.useAscii ? "|  " : "\u2502  ";
+  const space = "   ";
+  const filled = config.useAscii ? "#" : "\u2588";
+  const empty = config.useAscii ? "." : "\u2591";
+  const rows = [];
+  const walk = (node, prefix, connector, childPrefix) => {
+    rows.push({ tree: `${prefix}${connector}${node.name}`, value: nodeValue(node) });
+    const children = shown(node.children ?? []);
+    children.forEach((child, i) => {
+      const isLast = i === children.length - 1;
+      walk(child, childPrefix, `${isLast ? lastBranch : branch} `, `${childPrefix}${isLast ? space : pipe}`);
+    });
+  };
+  const roots = shown(chart.roots);
+  for (const root of roots) walk(root, "", "", "");
+  const out = [];
+  if (chart.title) out.push(chart.title);
+  if (rows.length === 0) return out.join("\n");
+  if (chart.title) out.push("");
+  const total = roots.reduce((sum, root) => sum + nodeValue(root), 0);
+  const treeWidth = Math.max(...rows.map((row) => row.tree.length));
+  const valueWidth = Math.max(...rows.map((row) => formatValue(row.value).length));
+  const percentWidth = 4;
+  const fixedWidth = treeWidth + 2 + valueWidth + 2 + 1 + percentWidth;
+  const roomForBar = MAX_LINE_WIDTH - fixedWidth;
+  const barWidth = roomForBar < MIN_BAR_WIDTH ? 0 : Math.min(BAR_WIDTH2, roomForBar);
+  const accent = theme.accent ?? CHART_ACCENT_FALLBACK;
+  for (const row of rows) {
+    const share = row.value / total;
+    const value = formatValue(row.value).padStart(valueWidth);
+    const shareText = percent(share).padStart(percentWidth);
+    if (barWidth === 0) {
+      out.push(`${row.tree.padEnd(treeWidth)}  ${value}  ${shareText}`);
+      continue;
+    }
+    const cells = Math.max(1, Math.round(share * barWidth));
+    const done = filled.repeat(cells);
+    const bar = (colorMode === "none" ? done : colorizeText(done, accent, colorMode)) + empty.repeat(barWidth - cells);
+    out.push(`${row.tree.padEnd(treeWidth)}  ${value}  ${bar} ${shareText}`);
   }
   return out.join("\n");
 }
 
 // src/ascii/index.ts
-function detectDiagramType(text2) {
-  const firstLine = text2.trim().split("\n")[0]?.trim().toLowerCase() ?? "";
+function detectDiagramType(text3) {
+  const firstLine = text3.trim().split("\n")[0]?.trim().toLowerCase() ?? "";
   if (/^xychart(-beta)?\b/.test(firstLine)) return "xychart";
   if (/^sequencediagram\s*$/.test(firstLine)) return "sequence";
   if (/^classdiagram\s*$/.test(firstLine)) return "class";
@@ -7530,9 +7918,10 @@ function detectDiagramType(text2) {
   if (/^quadrantChart(?:\s|$)/i.test(firstLine)) return "quadrant";
   if (/^gantt(?:\s|$)/i.test(firstLine)) return "gantt";
   if (/^gitgraph(?:[\s:]|$)/.test(firstLine)) return "gitgraph";
+  if (/^treemap(?:-beta)?(?:\s|$)/.test(firstLine)) return "treemap";
   return "flowchart";
 }
-function renderMermaidASCII(text2, options = {}) {
+function renderMermaidASCII(text3, options = {}) {
   const config = {
     useAscii: options.useAscii ?? false,
     paddingX: options.paddingX ?? 5,
@@ -7543,31 +7932,33 @@ function renderMermaidASCII(text2, options = {}) {
   };
   const colorMode = options.colorMode === "auto" || options.colorMode === void 0 ? detectColorMode() : options.colorMode;
   const theme = { ...DEFAULT_ASCII_THEME, ...options.theme };
-  const diagramType = detectDiagramType(text2);
+  const diagramType = detectDiagramType(text3);
   switch (diagramType) {
     case "xychart":
-      return renderXYChartAscii(text2, config, colorMode, theme);
+      return renderXYChartAscii(text3, config, colorMode, theme);
     case "pie":
-      return renderPieAscii(text2, config, colorMode, theme);
+      return renderPieAscii(text3, config, colorMode, theme);
     case "sequence":
-      return renderSequenceAscii(text2, config, colorMode, theme);
+      return renderSequenceAscii(text3, config, colorMode, theme);
     case "class":
-      return renderClassAscii(text2, config, colorMode, theme);
+      return renderClassAscii(text3, config, colorMode, theme);
     case "er":
-      return renderErAscii(text2, config, colorMode, theme);
+      return renderErAscii(text3, config, colorMode, theme);
     case "timeline":
-      return renderTimelineAscii(text2, config, colorMode, theme);
+      return renderTimelineAscii(text3, config, colorMode, theme);
     case "mindmap":
-      return renderMindmapAscii(text2, config, colorMode, theme);
+      return renderMindmapAscii(text3, config, colorMode, theme);
     case "quadrant":
-      return renderQuadrantAscii(text2, config, colorMode, theme);
+      return renderQuadrantAscii(text3, config, colorMode, theme);
     case "gantt":
-      return renderGanttAscii(text2, config, colorMode, theme);
+      return renderGanttAscii(text3, config, colorMode, theme);
     case "gitgraph":
-      return renderGitGraphAscii(text2, config, colorMode, theme);
+      return renderGitGraphAscii(text3, config, colorMode, theme);
+    case "treemap":
+      return renderTreemapAscii(text3, config, colorMode, theme);
     case "flowchart":
     default: {
-      const parsed = parseMermaid(text2);
+      const parsed = parseMermaid(text3);
       if (parsed.direction === "LR" || parsed.direction === "RL") {
         config.graphDirection = "LR";
       } else {
@@ -7866,11 +8257,11 @@ function mermaidToElk(graph, opts) {
   }
   for (const [id, node] of graph.nodes) {
     if (!subgraphNodeIds.has(id) && !subgraphIds.has(id)) {
-      const size = estimateNodeSize(id, node.label, node.shape);
+      const size2 = estimateNodeSize(id, node.label, node.shape);
       elkGraph.children.push({
         id,
-        width: size.width,
-        height: size.height,
+        width: size2.width,
+        height: size2.height,
         labels: [{ text: node.label }]
       });
     }
@@ -7954,11 +8345,11 @@ function subgraphToElk(sg, graph, opts, edgesBySubgraph, subgraphPorts) {
   for (const nodeId of sg.nodeIds) {
     const node = graph.nodes.get(nodeId);
     if (node) {
-      const size = estimateNodeSize(nodeId, node.label, node.shape);
+      const size2 = estimateNodeSize(nodeId, node.label, node.shape);
       elkNode.children.push({
         id: nodeId,
-        width: size.width,
-        height: size.height,
+        width: size2.width,
+        height: size2.height,
         labels: [{ text: node.label }]
       });
     }
@@ -8801,14 +9192,14 @@ function renderRoundedRect(x, y, w, h, fill, stroke, sw) {
   return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ry="6" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />`;
 }
 function renderStadium(x, y, w, h, fill, stroke, sw) {
-  const r8 = h / 2;
-  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r8}" ry="${r8}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />`;
+  const r9 = h / 2;
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r9}" ry="${r9}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />`;
 }
 function renderCircle(x, y, w, h, fill, stroke, sw) {
   const cx = x + w / 2;
   const cy = y + h / 2;
-  const r8 = Math.min(w, h) / 2;
-  return `<circle cx="${cx}" cy="${cy}" r="${r8}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />`;
+  const r9 = Math.min(w, h) / 2;
+  return `<circle cx="${cx}" cy="${cy}" r="${r9}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />`;
 }
 function renderDiamond(x, y, w, h, fill, stroke, sw) {
   const cx = x + w / 2;
@@ -8920,8 +9311,8 @@ function renderTrapezoidAlt(x, y, w, h, fill, stroke, sw) {
 function renderStateStart(x, y, w, h) {
   const cx = x + w / 2;
   const cy = y + h / 2;
-  const r8 = Math.min(w, h) / 2 - 2;
-  return `<circle cx="${cx}" cy="${cy}" r="${r8}" fill="var(--_text)" stroke="none" />`;
+  const r9 = Math.min(w, h) / 2 - 2;
+  return `<circle cx="${cx}" cy="${cy}" r="${r9}" fill="var(--_text)" stroke="none" />`;
 }
 function renderStateEnd(x, y, w, h) {
   const cx = x + w / 2;
@@ -9483,8 +9874,8 @@ function buildClassElkGraph(diagram, _options) {
     edges: []
   };
   for (const cls of diagram.classes) {
-    const size = classSizes.get(cls.id);
-    elkGraph.children.push({ id: cls.id, width: size.width, height: size.height });
+    const size2 = classSizes.get(cls.id);
+    elkGraph.children.push({ id: cls.id, width: size2.width, height: size2.height });
   }
   for (let i = 0; i < diagram.relationships.length; i++) {
     const rel = diagram.relationships[i];
@@ -9504,7 +9895,7 @@ function extractClassLayout(result, diagram, classSizes) {
   for (const child of result.children ?? []) {
     const cls = classLookup.get(child.id);
     if (cls) {
-      const size = classSizes.get(cls.id);
+      const size2 = classSizes.get(cls.id);
       positionedClasses.push({
         id: cls.id,
         label: cls.label,
@@ -9513,11 +9904,11 @@ function extractClassLayout(result, diagram, classSizes) {
         methods: cls.methods,
         x: child.x ?? 0,
         y: child.y ?? 0,
-        width: child.width ?? size.width,
-        height: child.height ?? size.height,
-        headerHeight: size.headerHeight,
-        attrHeight: size.attrHeight,
-        methodHeight: size.methodHeight
+        width: child.width ?? size2.width,
+        height: child.height ?? size2.height,
+        headerHeight: size2.headerHeight,
+        attrHeight: size2.attrHeight,
+        methodHeight: size2.methodHeight
       });
     }
   }
@@ -9577,8 +9968,8 @@ function maxMemberWidth(members) {
   if (members.length === 0) return 0;
   let maxW = 0;
   for (const m of members) {
-    const text2 = memberToString(m);
-    const w = estimateMonoTextWidth(text2, CLS.memberFontSize);
+    const text3 = memberToString(m);
+    const w = estimateMonoTextWidth(text3, CLS.memberFontSize);
     if (w > maxW) maxW = w;
   }
   return maxW;
@@ -9854,8 +10245,8 @@ function buildErElkGraph(diagram, _options) {
     edges: []
   };
   for (const entity of diagram.entities) {
-    const size = entitySizes.get(entity.id);
-    elkGraph.children.push({ id: entity.id, width: size.width, height: size.height });
+    const size2 = entitySizes.get(entity.id);
+    elkGraph.children.push({ id: entity.id, width: size2.width, height: size2.height });
   }
   for (let i = 0; i < diagram.relationships.length; i++) {
     const rel = diagram.relationships[i];
@@ -10856,8 +11247,8 @@ function multiTooltipAbove(cx, topY, label, entries) {
   }
   return svg;
 }
-function tooltipAbove(cx, topY, text2) {
-  const textW3 = estimateTextWidth(text2, TIP.fontSize, TIP.fontWeight);
+function tooltipAbove(cx, topY, text3) {
+  const textW3 = estimateTextWidth(text3, TIP.fontSize, TIP.fontWeight);
   const bgW = textW3 + TIP.padX * 2;
   const bgH = TIP.height;
   const tipY = Math.max(TIP.minY, topY - TIP.offsetY - bgH - TIP.pointerSize);
@@ -10868,7 +11259,7 @@ function tooltipAbove(cx, topY, text2) {
   const ptrY = tipY + bgH;
   const ps = TIP.pointerSize;
   const pointer = `<polygon points="${r2(ptrX - ps)},${r2(ptrY)} ${r2(ptrX + ps)},${r2(ptrY)} ${r2(ptrX)},${r2(ptrY + ps)}" class="xychart-tip xychart-tip-ptr"/>`;
-  return `<rect x="${r2(bgX)}" y="${r2(tipY)}" width="${r2(bgW)}" height="${bgH}" rx="${TIP.rx}" class="xychart-tip xychart-tip-bg"/>` + pointer + `<text x="${r2(textX)}" y="${r2(textY)}" text-anchor="middle" dy="${TEXT_BASELINE_SHIFT}" class="xychart-tip xychart-tip-text">${escapeXml5(text2)}</text>`;
+  return `<rect x="${r2(bgX)}" y="${r2(tipY)}" width="${r2(bgW)}" height="${bgH}" rx="${TIP.rx}" class="xychart-tip xychart-tip-bg"/>` + pointer + `<text x="${r2(textX)}" y="${r2(textY)}" text-anchor="middle" dy="${TEXT_BASELINE_SHIFT}" class="xychart-tip xychart-tip-text">${escapeXml5(text3)}</text>`;
 }
 function formatTipValue(v) {
   if (Number.isInteger(v)) return v.toLocaleString("en-US");
@@ -10877,8 +11268,8 @@ function formatTipValue(v) {
 function r2(n) {
   return String(Math.round(n * 10) / 10);
 }
-function escapeXml5(text2) {
-  return text2.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+function escapeXml5(text3) {
+  return text3.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
 // src/pie/layout.ts
@@ -11522,14 +11913,14 @@ function layoutQuadrantDiagram(chart, _options = {}) {
   const xHigh = chart.xAxis?.high;
   const yLow = chart.yAxis?.low;
   const yHigh = chart.yAxis?.high;
-  const width = (text2, size, weight) => text2 ? measureTextWidth(text2, size, weight) : 0;
-  const axisW = (text2) => width(text2, Q.axisSize, Q.axisWeight);
+  const width = (text3, size2, weight) => text3 ? measureTextWidth(text3, size2, weight) : 0;
+  const axisW = (text3) => width(text3, Q.axisSize, Q.axisWeight);
   const titleSpace = chart.title ? Q.titleSize + Q.titlePad * 2 : 0;
   const xAxisSpace = xLow || xHigh ? Q.axisSize + Q.axisPad * 2 : 0;
   const yAxisSpace = yLow || yHigh ? Q.axisSize + Q.axisPad * 2 : 0;
   const xAxisOnTop = !hasPoints;
   const halfFor = (w) => w > 0 ? (w + Q.inset * 2) * 2 : 0;
-  const quadrantW = chart.quadrantLabels.map((text2) => width(text2, Q.quadrantSize, Q.quadrantWeight));
+  const quadrantW = chart.quadrantLabels.map((text3) => width(text3, Q.quadrantSize, Q.quadrantWeight));
   const pointW = chart.points.map((p) => width(p.label, Q.pointSize, Q.pointWeight));
   const plotW = Math.max(
     Q.plot,
@@ -11587,7 +11978,7 @@ function layoutQuadrantDiagram(chart, _options = {}) {
     const style = pointStyle(chart, p);
     return { p, style, radius: style.radius ?? Q.pointRadius, x: plot.x + p.x * plotW, y: plot.y + (1 - p.y) * plotH };
   });
-  const nameBoxes = quadrants.map((q, i) => q.label.text ? centered(q.label.x, q.label.y, quadrantW[i], Q.quadrantSize) : void 0).filter((box) => box !== void 0);
+  const nameBoxes = quadrants.map((q, i) => q.label.text ? centered(q.label.x, q.label.y, quadrantW[i], Q.quadrantSize) : void 0).filter((box2) => box2 !== void 0);
   const markBoxes = marks.map((m) => centered(m.x, m.y, m.radius * 2, m.radius * 2));
   const taken = [...nameBoxes, ...markBoxes];
   const inPlot = (x, y, w) => ({
@@ -11604,8 +11995,8 @@ function layoutQuadrantDiagram(chart, _options = {}) {
       inPlot(x - gap - w / 2, y, w)
     ];
     const own = markBoxes[i];
-    const others = taken.filter((box) => box !== own);
-    const cover = (c) => others.reduce((sum, box) => sum + overlap(centered(c.x, c.y, w, Q.pointSize), box), 0);
+    const others = taken.filter((box2) => box2 !== own);
+    const cover = (c) => others.reduce((sum, box2) => sum + overlap(centered(c.x, c.y, w, Q.pointSize), box2), 0);
     const best = candidates.find((c) => cover(c) === 0) ?? candidates.reduce((a, b) => cover(b) < cover(a) ? b : a);
     taken.push(centered(best.x, best.y, w, Q.pointSize));
     return best;
@@ -11635,9 +12026,9 @@ function layoutQuadrantDiagram(chart, _options = {}) {
 // src/quadrant/renderer.ts
 var QUADRANT_FILL = [22, 16, 11, 7];
 var r6 = (n) => String(Math.round(n * 10) / 10);
-function text(t, size, weight, cls) {
+function text(t, size2, weight, cls) {
   const turn = t.rotate ? ` transform="rotate(-90 ${r6(t.x)} ${r6(t.y)})"` : "";
-  return `<text x="${r6(t.x)}" y="${r6(t.y)}" text-anchor="${t.anchor}" font-size="${size}" font-weight="${weight}" dy="${TEXT_BASELINE_SHIFT}"${turn} class="${cls}">${escapeXml(t.text)}</text>`;
+  return `<text x="${r6(t.x)}" y="${r6(t.y)}" text-anchor="${t.anchor}" font-size="${size2}" font-weight="${weight}" dy="${TEXT_BASELINE_SHIFT}"${turn} class="${cls}">${escapeXml(t.text)}</text>`;
 }
 function renderQuadrantSvg(positioned, colors, font = "Inter", transparent = false) {
   const Q = QUADRANT;
@@ -11706,10 +12097,10 @@ var GIT = {
   /** Distance from a commit's center to its label. */
   labelOffset: 20
 };
-var textW2 = (text2) => estimateTextWidth(text2, FONT_SIZES.edgeLabel, FONT_WEIGHTS.edgeLabel);
-var nameW = (text2) => estimateTextWidth(text2, FONT_SIZES.groupHeader, FONT_WEIGHTS.groupHeader);
-var tagW = (text2) => textW2(text2) + GIT.tagPadX * 2;
-function roundedPath(points, r8) {
+var textW2 = (text3) => estimateTextWidth(text3, FONT_SIZES.edgeLabel, FONT_WEIGHTS.edgeLabel);
+var nameW = (text3) => estimateTextWidth(text3, FONT_SIZES.groupHeader, FONT_WEIGHTS.groupHeader);
+var tagW = (text3) => textW2(text3) + GIT.tagPadX * 2;
+function roundedPath(points, r9) {
   const f = (n) => String(Math.round(n * 10) / 10);
   const [first, ...rest] = points;
   if (!first) return "";
@@ -11724,7 +12115,7 @@ function roundedPath(points, r8) {
     }
     const inLen = Math.hypot(at.x - prev.x, at.y - prev.y);
     const outLen = Math.hypot(next.x - at.x, next.y - at.y);
-    const t = Math.min(r8, inLen / 2, outLen / 2);
+    const t = Math.min(r9, inLen / 2, outLen / 2);
     if (t === 0) continue;
     const before = { x: at.x - (at.x - prev.x) / inLen * t, y: at.y - (at.y - prev.y) / inLen * t };
     const after = { x: at.x + (next.x - at.x) / outLen * t, y: at.y + (next.y - at.y) / outLen * t };
@@ -11824,12 +12215,12 @@ function layoutGitGraph(graph, _options = {}) {
     const a = at(from, lane);
     const b = at(end, lane);
     const width2 = nameW(branch.name) + GIT.labelPadX * 2;
-    const box = isLR ? { x: start - GIT.labelGap - width2, y: lane - GIT.labelHeight / 2 } : direction === "TB" ? { x: lane - width2 / 2, y: GIT.padding } : { x: lane - width2 / 2, y: mainLength - GIT.padding - GIT.labelHeight };
+    const box2 = isLR ? { x: start - GIT.labelGap - width2, y: lane - GIT.labelHeight / 2 } : direction === "TB" ? { x: lane - width2 / 2, y: GIT.padding } : { x: lane - width2 / 2, y: mainLength - GIT.padding - GIT.labelHeight };
     return {
       name: branch.name,
       index,
       lane: { x1: a.x, y1: a.y, x2: b.x, y2: b.y },
-      label: { ...box, width: width2, height: GIT.labelHeight }
+      label: { ...box2, width: width2, height: GIT.labelHeight }
     };
   });
   const width = isLR ? end + GIT.padding : lastLane + Math.max(nameBox / 2, GIT.labelOffset + widest) + GIT.padding;
@@ -11887,10 +12278,10 @@ function renderGitGraphSvg(positioned, colors, font = "Inter", transparent = fal
   }
   for (const branch of positioned.branches) {
     parts.push(`<g class="git-branch" data-id="branch-${branch.index}">`);
-    const box = branch.label;
-    parts.push(`<rect x="${r7(box.x)}" y="${r7(box.y)}" width="${r7(box.width)}" height="${r7(box.height)}" rx="4" ${FILL} ${STROKE} stroke-width="1.5"/>`);
+    const box2 = branch.label;
+    parts.push(`<rect x="${r7(box2.x)}" y="${r7(box2.y)}" width="${r7(box2.width)}" height="${r7(box2.height)}" rx="4" ${FILL} ${STROKE} stroke-width="1.5"/>`);
     parts.push(
-      `<text x="${r7(box.x + box.width / 2)}" y="${r7(box.y + box.height / 2)}" text-anchor="middle" font-size="${FONT_SIZES.groupHeader}" font-weight="${FONT_WEIGHTS.groupHeader}" dy="${TEXT_BASELINE_SHIFT}" class="git-branch-name">${escapeXml(branch.name)}</text>`
+      `<text x="${r7(box2.x + box2.width / 2)}" y="${r7(box2.y + box2.height / 2)}" text-anchor="middle" font-size="${FONT_SIZES.groupHeader}" font-weight="${FONT_WEIGHTS.groupHeader}" dy="${TEXT_BASELINE_SHIFT}" class="git-branch-name">${escapeXml(branch.name)}</text>`
     );
     for (const commit of positioned.commits.filter((c) => c.branchIndex === branch.index)) {
       parts.push(`<g class="git-commit" data-commit="${escapeXml(commit.id)}">${mark(commit)}</g>`);
@@ -11913,27 +12304,75 @@ function renderGitGraphSvg(positioned, colors, font = "Inter", transparent = fal
     let across = commit.x + GIT.labelOffset + (labelText ? estimateWidth(labelText) + GIT.tagGap * 2 : 0);
     for (const [k, tag] of commit.tags.entries()) {
       const w = estimateWidth(tag) + GIT.tagPadX * 2;
-      const box = isLR ? {
+      const box2 = isLR ? {
         x: commit.x - w / 2,
         y: commit.y - GIT.commitRadius - GIT.tagGap * 2 - (k + 1) * GIT.tagHeight - k * GIT.tagGap
       } : { x: across, y: commit.y - GIT.tagHeight / 2 };
       across += w + GIT.tagGap * 2;
-      parts.push(`<rect x="${r7(box.x)}" y="${r7(box.y)}" width="${r7(w)}" height="${GIT.tagHeight}" rx="3" class="git-tag"/>`);
+      parts.push(`<rect x="${r7(box2.x)}" y="${r7(box2.y)}" width="${r7(w)}" height="${GIT.tagHeight}" rx="3" class="git-tag"/>`);
       parts.push(
-        `<text x="${r7(box.x + w / 2)}" y="${r7(box.y + GIT.tagHeight / 2)}" text-anchor="middle" ${textSize} dy="${TEXT_BASELINE_SHIFT}" class="git-tag-label">${escapeXml(tag)}</text>`
+        `<text x="${r7(box2.x + w / 2)}" y="${r7(box2.y + GIT.tagHeight / 2)}" text-anchor="middle" ${textSize} dy="${TEXT_BASELINE_SHIFT}" class="git-tag-label">${escapeXml(tag)}</text>`
       );
     }
   }
   parts.push("</svg>");
   return parts.join("\n");
 }
-function estimateWidth(text2) {
-  return estimateTextWidth(text2, FONT_SIZES.edgeLabel, FONT_WEIGHTS.edgeLabel);
+function estimateWidth(text3) {
+  return estimateTextWidth(text3, FONT_SIZES.edgeLabel, FONT_WEIGHTS.edgeLabel);
+}
+
+// src/treemap/renderer.ts
+var r8 = (n) => String(Math.round(n * 10) / 10);
+function text2(t, size2, weight, cls, color) {
+  const fill = color ? ` style="fill: ${escapeXml(color)}"` : "";
+  return `<text x="${r8(t.x)}" y="${r8(t.y)}" text-anchor="${t.anchor}" font-size="${t.size ?? size2}" font-weight="${weight}" dy="${TEXT_BASELINE_SHIFT}" class="${cls}"${fill}>${escapeXml(t.text)}</text>`;
+}
+function box(n, fill, stroke, strokeWidth, cls) {
+  const s = n.style;
+  const opacity = s?.fill ? ` fill-opacity="${n.isSection ? 0.6 : 0.3}"` : "";
+  return `<rect x="${r8(n.x)}" y="${r8(n.y)}" width="${r8(n.width)}" height="${r8(n.height)}" rx="2" fill="${escapeXml(s?.fill ?? fill)}"${opacity} stroke="${escapeXml(s?.stroke ?? stroke)}" stroke-width="${escapeXml(s?.strokeWidth ? String(parseFloat(s.strokeWidth)) : strokeWidth)}" class="${cls}"/>`;
+}
+function drawNode2(n, parts) {
+  const T = TREEMAP;
+  const color = n.style?.color;
+  if (n.isSection) {
+    parts.push(box(n, "none", "var(--_node-stroke)", "1", "treemap-section-box"));
+    if (n.label) parts.push(text2(n.label, T.headerSize, T.headerWeight, "treemap-header", color));
+    if (n.valueLabel) parts.push(text2(n.valueLabel, T.headerValueSize, T.headerValueWeight, "treemap-total", color));
+  } else {
+    parts.push(box(n, "var(--_node-fill)", "var(--_node-stroke)", "1", "treemap-leaf"));
+    if (n.label) parts.push(text2(n.label, T.labelSize, T.labelWeight, "treemap-label", color));
+    if (n.valueLabel) parts.push(text2(n.valueLabel, T.valueSize, T.valueWeight, "treemap-value", color));
+  }
+}
+function renderTreemapSvg(positioned, colors, font = "Inter", transparent = false) {
+  const T = TREEMAP;
+  const parts = [];
+  parts.push(svgOpenTag(positioned.width, positioned.height, colors, transparent));
+  parts.push(buildStyleBlock(font, false));
+  parts.push(`<style>
+  .treemap-title { fill: var(--_text); }
+  .treemap-header { fill: var(--_text); }
+  .treemap-total { fill: var(--_text-sec); }
+  .treemap-label { fill: var(--_text); }
+  .treemap-value { fill: var(--_text-sec); }
+</style>`);
+  if (positioned.title) parts.push(text2(positioned.title, T.titleSize, T.titleWeight, "treemap-title"));
+  for (const n of positioned.nodes.filter((node) => node.group < 0)) drawNode2(n, parts);
+  const groups = [...new Set(positioned.nodes.map((n) => n.group).filter((group) => group >= 0))];
+  for (const group of groups) {
+    parts.push(`<g class="treemap-section" data-id="section-${group}">`);
+    for (const n of positioned.nodes.filter((node) => node.group === group)) drawNode2(n, parts);
+    parts.push("</g>");
+  }
+  parts.push("</svg>");
+  return parts.join("\n");
 }
 
 // src/index.ts
-function detectDiagramType2(text2) {
-  const firstLine = text2.trim().split(/[\n;]/)[0]?.trim().toLowerCase() ?? "";
+function detectDiagramType2(text3) {
+  const firstLine = text3.trim().split(/[\n;]/)[0]?.trim().toLowerCase() ?? "";
   if (/^xychart(-beta)?\b/.test(firstLine)) return "xychart";
   if (/^pie(?:\s|$)/i.test(firstLine)) return "pie";
   if (/^sequencediagram\s*$/.test(firstLine)) return "sequence";
@@ -11944,6 +12383,7 @@ function detectDiagramType2(text2) {
   if (/^quadrantChart(?:\s|$)/i.test(firstLine)) return "quadrant";
   if (/^gantt(?:\s|$)/i.test(firstLine)) return "gantt";
   if (/^gitgraph(?:[\s:]|$)/.test(firstLine)) return "gitgraph";
+  if (/^treemap(?:-beta)?(?:\s|$)/.test(firstLine)) return "treemap";
   return "flowchart";
 }
 function buildColors(options) {
@@ -11957,16 +12397,16 @@ function buildColors(options) {
     border: options.border
   };
 }
-function renderMermaidSVG(text2, options = {}) {
-  return withTextMeasurer(options.measureText, () => drawSVG(text2, options));
+function renderMermaidSVG(text3, options = {}) {
+  return withTextMeasurer(options.measureText, () => drawSVG(text3, options));
 }
-function drawSVG(text2, options) {
-  text2 = decodeXML(text2);
+function drawSVG(text3, options) {
+  text3 = decodeXML(text3);
   const colors = buildColors(options);
   const font = options.font ?? "Inter";
   const transparent = options.transparent ?? false;
-  const diagramType = detectDiagramType2(text2);
-  const lines = text2.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("%%"));
+  const diagramType = detectDiagramType2(text3);
+  const lines = text3.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("%%"));
   switch (diagramType) {
     case "sequence": {
       const diagram = parseSequenceDiagram(lines);
@@ -11999,7 +12439,7 @@ function drawSVG(text2, options) {
       return renderTimelineSvg(positioned, colors, font, transparent);
     }
     case "mindmap": {
-      const rawLines = text2.split("\n").filter((l) => l.trim().length > 0 && !l.trim().startsWith("%%"));
+      const rawLines = text3.split("\n").filter((l) => l.trim().length > 0 && !l.trim().startsWith("%%"));
       const diagram = parseMindmapDiagram(rawLines);
       const positioned = layoutMindmapDiagram(diagram, options);
       return renderMindmapSvg(positioned, colors, font, transparent);
@@ -12019,16 +12459,22 @@ function drawSVG(text2, options) {
       const positioned = layoutGitGraph(graph, options);
       return renderGitGraphSvg(positioned, colors, font, transparent);
     }
+    case "treemap": {
+      const rawLines = text3.split("\n").filter((l) => l.trim().length > 0 && !l.trim().startsWith("%%"));
+      const chart = parseTreemapDiagram(rawLines);
+      const positioned = layoutTreemapDiagram(chart, options);
+      return renderTreemapSvg(positioned, colors, font, transparent);
+    }
     case "flowchart":
     default: {
-      const graph = parseMermaid(text2);
+      const graph = parseMermaid(text3);
       const positioned = layoutGraphSync(graph, options);
       return renderSvg(positioned, colors, font, transparent);
     }
   }
 }
-async function renderMermaidSVGAsync(text2, options = {}) {
-  return renderMermaidSVG(text2, options);
+async function renderMermaidSVGAsync(text3, options = {}) {
+  return renderMermaidSVG(text3, options);
 }
 var renderMermaidSync = renderMermaidSVG;
 var renderMermaid = renderMermaidSVGAsync;
