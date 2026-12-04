@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.1
+
+- In pictures, a kanban card's text no longer breaks early, leaving its last letter alone on a line (`上げ` / `る`), nor runs into the card's padding. A line's width was the sum of its words' and letters' widths, each measured to its last drawn pixel and given padding of its own; now each is its advance, the room it takes before the next one, so a line of Japanese, measured letter by letter, comes to its true width. Box drawing is unchanged.
+- Pictures drawn before are drawn again.
+- Updates the bundled beautiful-mermaid to commit `25166ff` of the fork, which makes this fix.
+
 ## 0.16.0
 
 Fixes places where a drawing said something other than the Mermaid code, as someone who sees only the drawing would read it, and reads syntax that was dropped before.

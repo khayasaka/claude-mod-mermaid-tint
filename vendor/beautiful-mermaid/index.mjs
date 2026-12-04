@@ -9172,7 +9172,9 @@ function fit2(text5, width, fontSize, fontWeight) {
   return "";
 }
 function wrapText(text5, width, fontSize, fontWeight) {
-  return wrapLines(text5, width, (s) => measureTextWidth(s, fontSize, fontWeight));
+  const measure = (s) => measureTextWidth(s, fontSize, fontWeight);
+  const advance = (s) => /^\s+$/.test(s) ? measure(`x${s}x`) - measure("xx") : measure(s + s) - measure(s);
+  return wrapLines(text5, width, advance);
 }
 function layoutCard(card, x, y, width) {
   const K = KANBAN;
