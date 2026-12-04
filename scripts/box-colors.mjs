@@ -3,7 +3,8 @@
 // A timeline's period and its events share one color, and so do a mindmap's nodes on one branch from the root
 // and a gantt chart's plain bars in one section (active, done and critical bars keep their own colors),
 // and a git graph's lines, name box and commits on one branch, a treemap's boxes under one top-level section,
-// and a kanban column and its cards (the column is tinted, the cards only outlined).
+// a kanban column and its cards (the column is tinted, the cards only outlined),
+// and a radar chart's curve, its line and its legend swatch.
 // The idea comes from NahumLitvin/prismantis, which colors each box of its text diagrams.
 //
 // beautiful-mermaid's SVG writes each box as a group such as <g class="node" data-id="…">,
@@ -17,12 +18,17 @@
 // gantt-task: a gantt chart's task, whose data-id names its section,
 // git-branch-lines and git-branch: a git graph branch's lines, and its name box and commits, sharing one data-id,
 // treemap-section: a treemap's top-level section with the boxes inside it; a lone outermost section is left out, so its sections are the top level,
-// kanban-column: a kanban column with its cards).
-// The timeline, mindmap, gantt, git graph, treemap and kanban groups come from the bundled fork of beautiful-mermaid (vendor/beautiful-mermaid)
+// kanban-column: a kanban column with its cards,
+// radar-curve: a radar chart curve's fill, line and legend swatch, each in a group of its own sharing one data-id).
+// The timeline, mindmap, gantt, git graph, treemap, kanban and radar groups come from the bundled fork of beautiful-mermaid (vendor/beautiful-mermaid)
 const BOX_CLASSES = new Set([
   'node', 'actor', 'class-node', 'entity', 'timeline-period', 'mindmap-node', 'gantt-task', 'git-branch-lines', 'git-branch',
-  'treemap-section', 'kanban-column',
+  'treemap-section', 'kanban-column', 'radar-curve',
 ])
+
+// The groups that are data series rather than boxes (radar-curve: a radar chart's curve with its legend swatch).
+// They are colored with box_colors set to false too, as a chart's series must be told apart, as the pie chart's slices are
+export const SERIES_CLASSES = new Set(['radar-curve'])
 
 // Where in the palette each class starts. The accent is often the palette's first color (blue in nord-light):
 // a mindmap's root is filled with it, and a gantt chart's active bars are tinted with it, so mindmap branches and
@@ -90,8 +96,9 @@ function recolor(body, color, share) {
 
 // Assigns colors to the boxes of a beautiful-mermaid SVG in the order they appear.
 // Boxes with the same data-id (such as a sequence diagram participant drawn at the top and the bottom) share a color.
-// `light` says whether the background is light, which sets the fill strength and the colors for themes not in the table
-export function colorBoxes(svg, { theme, light }) {
+// `light` says whether the background is light, which sets the fill strength and the colors for themes not in the table.
+// `classes`, where given, limits the groups colored to those classes (SERIES_CLASSES, with box_colors set to false)
+export function colorBoxes(svg, { theme, light, classes = BOX_CLASSES }) {
   const palette = PALETTES[theme] ?? (light ? FALLBACK.light : FALLBACK.dark)
   const share = light ? FILL_SHARE.light : FILL_SHARE.dark
   const assigned = new Map()
@@ -101,7 +108,7 @@ export function colorBoxes(svg, { theme, light }) {
   let m
   while ((m = open.exec(svg))) {
     // Groups that aren't boxes, such as subgraphs, are skipped, and the search goes on inside them
-    if (!BOX_CLASSES.has(m[1])) continue
+    if (!classes.has(m[1])) continue
     const start = open.lastIndex
     const end = groupEnd(svg, start)
     const body = svg.slice(start, end)

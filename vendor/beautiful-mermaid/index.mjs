@@ -199,8 +199,8 @@ function withTextMeasurer(measurer, draw) {
     activeMeasurer = previous;
   }
 }
-function measureWithActive(text4, style) {
-  return activeMeasurer?.(text4, style);
+function measureWithActive(text5, style) {
+  return activeMeasurer?.(text5, style);
 }
 var NARROW_CHARS = /* @__PURE__ */ new Set(["i", "l", "t", "f", "j", "I", "1", "!", "|", ".", ",", ":", ";", "'"]);
 var WIDE_CHARS = /* @__PURE__ */ new Set(["W", "M", "w", "m", "@", "%"]);
@@ -247,20 +247,20 @@ function getCharWidth(char) {
   if (code >= 48 && code <= 57) return 1;
   return 1;
 }
-function measureTextWidth(text4, fontSize, fontWeight) {
+function measureTextWidth(text5, fontSize, fontWeight) {
   const minPadding = fontSize * 0.15;
-  const measured = measureWithActive(text4, { fontSize, fontWeight, mono: false });
+  const measured = measureWithActive(text5, { fontSize, fontWeight, mono: false });
   if (measured !== void 0) return measured + minPadding;
   const baseRatio = fontWeight >= 600 ? 0.6 : fontWeight >= 500 ? 0.57 : 0.54;
   let totalWidth = 0;
-  for (const char of text4) {
+  for (const char of text5) {
     totalWidth += getCharWidth(char);
   }
   return totalWidth * fontSize * baseRatio + minPadding;
 }
 var LINE_HEIGHT_RATIO = 1.3;
-function measureMultilineText(text4, fontSize, fontWeight) {
-  const lines = text4.split("\n");
+function measureMultilineText(text5, fontSize, fontWeight) {
+  const lines = text5.split("\n");
   const lineHeight = fontSize * LINE_HEIGHT_RATIO;
   let maxWidth = 0;
   for (const line of lines) {
@@ -281,8 +281,8 @@ function normalizeBrTags(label) {
   const unquoted = label.startsWith('"') && label.endsWith('"') ? label.slice(1, -1) : label;
   return unquoted.replace(/<br\s*\/?>/gi, "\n").replace(/\\n/g, "\n").replace(/<\/?(?:sub|sup|small|mark)\s*>/gi, "").replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(?<!\*)\*([^\s*](?:[^*]*[^\s*])?)\*(?!\*)/g, "<i>$1</i>").replace(/~~(.+?)~~/g, "<s>$1</s>");
 }
-function escapeXml(text4) {
-  return text4.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+function escapeXml(text5) {
+  return text5.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 var FORMAT_TAG_REGEX = /<(\/)?(?:(b|strong)|(i|em)|(u)|(s|del))\s*>/gi;
 function parseInlineFormatting(line) {
@@ -327,11 +327,11 @@ function renderLineContent(line) {
     return `<tspan ${attrs.join(" ")}>${escaped}</tspan>`;
   }).join("");
 }
-function renderMultilineText(text4, cx, cy, fontSize, attrs, baselineShift = 0.35) {
-  const lines = text4.split("\n");
+function renderMultilineText(text5, cx, cy, fontSize, attrs, baselineShift = 0.35) {
+  const lines = text5.split("\n");
   if (lines.length === 1) {
     const dy = fontSize * baselineShift;
-    return `<text x="${cx}" y="${cy}" ${attrs} dy="${dy}">${renderLineContent(text4)}</text>`;
+    return `<text x="${cx}" y="${cy}" ${attrs} dy="${dy}">${renderLineContent(text5)}</text>`;
   }
   const lineHeight = fontSize * LINE_HEIGHT_RATIO;
   const firstDy = -((lines.length - 1) / 2) * lineHeight + fontSize * baselineShift;
@@ -341,18 +341,18 @@ function renderMultilineText(text4, cx, cy, fontSize, attrs, baselineShift = 0.3
   }).join("");
   return `<text x="${cx}" y="${cy}" ${attrs}>${tspans}</text>`;
 }
-function renderMultilineTextWithBackground(text4, cx, cy, textWidth, textHeight, fontSize, padding, textAttrs, bgAttrs) {
+function renderMultilineTextWithBackground(text5, cx, cy, textWidth, textHeight, fontSize, padding, textAttrs, bgAttrs) {
   const bgWidth = textWidth + padding * 2;
   const bgHeight = textHeight + padding * 2;
   const rect = `<rect x="${cx - bgWidth / 2}" y="${cy - bgHeight / 2}" width="${bgWidth}" height="${bgHeight}" ${bgAttrs} />`;
-  const textEl = renderMultilineText(text4, cx, cy, fontSize, textAttrs);
+  const textEl = renderMultilineText(text5, cx, cy, fontSize, textAttrs);
   return `${rect}
 ${textEl}`;
 }
 
 // src/parser.ts
-function parseMermaid(text4) {
-  const lines = text4.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("%%"));
+function parseMermaid(text5) {
+  const lines = text5.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("%%"));
   if (lines.length === 0) {
     throw new Error("Empty mermaid diagram");
   }
@@ -695,8 +695,8 @@ function parseEdgeLine(line, graph, subgraphStack) {
     prevGroupIds = nextGroup.ids;
   }
 }
-function consumeNodeGroup(text4, graph, subgraphStack) {
-  const first = consumeNode(text4, graph, subgraphStack);
+function consumeNodeGroup(text5, graph, subgraphStack) {
+  const first = consumeNode(text5, graph, subgraphStack);
   if (!first) return null;
   const ids = [first.id];
   let remaining = first.remaining.trim();
@@ -709,27 +709,27 @@ function consumeNodeGroup(text4, graph, subgraphStack) {
   }
   return { ids, remaining };
 }
-function consumeNode(text4, graph, subgraphStack) {
+function consumeNode(text5, graph, subgraphStack) {
   let id = null;
-  let remaining = text4;
+  let remaining = text5;
   for (const { regex, shape } of NODE_PATTERNS) {
-    const match = text4.match(regex);
+    const match = text5.match(regex);
     if (match) {
       id = match[1];
       const label = normalizeBrTags(match[2]);
       registerNode(graph, subgraphStack, { id, label, shape });
-      remaining = text4.slice(match[0].length);
+      remaining = text5.slice(match[0].length);
       break;
     }
   }
   if (id === null) {
-    const bareMatch = text4.match(BARE_NODE_REGEX);
+    const bareMatch = text5.match(BARE_NODE_REGEX);
     if (bareMatch) {
       id = bareMatch[1];
       if (!graph.nodes.has(id)) {
         registerNode(graph, subgraphStack, { id, label: id, shape: "rectangle" });
       }
-      remaining = text4.slice(bareMatch[0].length);
+      remaining = text5.slice(bareMatch[0].length);
     }
   }
   if (id === null) return null;
@@ -849,12 +849,12 @@ function parseHex(hex) {
 var ESC = "\x1B[";
 var RESET = `${ESC}0m`;
 function truecolorFg(hex) {
-  const { r: r10, g, b } = parseHex(hex);
-  return `${ESC}38;2;${r10};${g};${b}m`;
+  const { r: r11, g, b } = parseHex(hex);
+  return `${ESC}38;2;${r11};${g};${b}m`;
 }
-function rgbTo256(r10, g, b) {
-  const avg = (r10 + g + b) / 3;
-  const maxDiff = Math.max(Math.abs(r10 - avg), Math.abs(g - avg), Math.abs(b - avg));
+function rgbTo256(r11, g, b) {
+  const avg = (r11 + g + b) / 3;
+  const maxDiff = Math.max(Math.abs(r11 - avg), Math.abs(g - avg), Math.abs(b - avg));
   if (maxDiff < 10) {
     const gray = Math.round(avg / 255 * 23);
     return 232 + Math.min(23, Math.max(0, gray));
@@ -864,37 +864,37 @@ function rgbTo256(r10, g, b) {
     if (v < 115) return 1;
     return Math.min(5, Math.floor((v - 35) / 40));
   };
-  const ri = toIndex(r10);
+  const ri = toIndex(r11);
   const gi = toIndex(g);
   const bi = toIndex(b);
   return 16 + 36 * ri + 6 * gi + bi;
 }
 function ansi256Fg(hex) {
-  const { r: r10, g, b } = parseHex(hex);
-  const index = rgbTo256(r10, g, b);
+  const { r: r11, g, b } = parseHex(hex);
+  const index = rgbTo256(r11, g, b);
   return `${ESC}38;5;${index}m`;
 }
 function ansi16Fg(hex) {
-  const { r: r10, g, b } = parseHex(hex);
-  const luma = 0.299 * r10 + 0.587 * g + 0.114 * b;
+  const { r: r11, g, b } = parseHex(hex);
+  const luma = 0.299 * r11 + 0.587 * g + 0.114 * b;
   const bright = luma > 100 ? 0 : 60;
   let code;
-  if (r10 > 180 && g < 100 && b < 100) code = 31;
-  else if (g > 180 && r10 < 100 && b < 100) code = 32;
-  else if (r10 > 150 && g > 150 && b < 100) code = 33;
-  else if (b > 180 && r10 < 100 && g < 100) code = 34;
-  else if (r10 > 150 && b > 150 && g < 100) code = 35;
-  else if (g > 150 && b > 150 && r10 < 100) code = 36;
+  if (r11 > 180 && g < 100 && b < 100) code = 31;
+  else if (g > 180 && r11 < 100 && b < 100) code = 32;
+  else if (r11 > 150 && g > 150 && b < 100) code = 33;
+  else if (b > 180 && r11 < 100 && g < 100) code = 34;
+  else if (r11 > 150 && b > 150 && g < 100) code = 35;
+  else if (g > 150 && b > 150 && r11 < 100) code = 36;
   else if (luma > 200) code = 37;
   else if (luma < 50) code = 30;
   else code = 37;
   return `${ESC}${code + bright}m`;
 }
-function escapeHtml(text4) {
-  return text4.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+function escapeHtml(text5) {
+  return text5.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
-function htmlSpan(hex, text4) {
-  return `<span style="color:${hex}">${escapeHtml(text4)}</span>`;
+function htmlSpan(hex, text5) {
+  return `<span style="color:${hex}">${escapeHtml(text5)}</span>`;
 }
 function getRoleColor(role, theme) {
   switch (role) {
@@ -1008,9 +1008,9 @@ function colorizeLineHtml(chars, roles, theme) {
   flush();
   return result;
 }
-function colorizeText(text4, hex, mode) {
-  if (mode === "none" || text4.length === 0) return text4;
-  if (mode === "html") return htmlSpan(hex, text4);
+function colorizeText(text5, hex, mode) {
+  if (mode === "none" || text5.length === 0) return text5;
+  if (mode === "html") return htmlSpan(hex, text5);
   let code;
   switch (mode) {
     case "truecolor":
@@ -1023,9 +1023,9 @@ function colorizeText(text4, hex, mode) {
       code = ansi16Fg(hex);
       break;
     default:
-      return text4;
+      return text5;
   }
-  return `${code}${text4}${RESET}`;
+  return `${code}${text5}${RESET}`;
 }
 
 // src/ascii/canvas.ts
@@ -1236,13 +1236,13 @@ function flipRoleCanvasVertically(roleCanvas) {
   }
   return roleCanvas;
 }
-function drawText(canvas, start, text4, forceOverwrite = false) {
-  increaseSize(canvas, start.x + text4.length, start.y);
-  for (let i = 0; i < text4.length; i++) {
+function drawText(canvas, start, text5, forceOverwrite = false) {
+  increaseSize(canvas, start.x + text5.length, start.y);
+  for (let i = 0; i < text5.length; i++) {
     const x = start.x + i;
     const current = canvas[x][start.y];
     if (forceOverwrite || current === " ") {
-      canvas[x][start.y] = text4[i];
+      canvas[x][start.y] = text5[i];
     }
   }
 }
@@ -3688,7 +3688,7 @@ function parseSequenceDiagram(lines) {
     if (noteMatch) {
       const posStr = noteMatch[1].toLowerCase();
       const actorsStr = noteMatch[2].trim();
-      const text4 = normalizeBrTags(noteMatch[3].trim());
+      const text5 = normalizeBrTags(noteMatch[3].trim());
       const noteActorIds = actorsStr.split(",").map((s) => s.trim());
       for (const aid of noteActorIds) {
         ensureActor(diagram, actorIds, aid);
@@ -3698,7 +3698,7 @@ function parseSequenceDiagram(lines) {
       else if (posStr === "right of") position = "right";
       diagram.notes.push({
         actorIds: noteActorIds,
-        text: text4,
+        text: text5,
         position,
         afterIndex: diagram.messages.length - 1
       });
@@ -3793,8 +3793,8 @@ function ensureActor(diagram, actorIds, id) {
 }
 
 // src/ascii/sequence.ts
-function renderSequenceAscii(text4, config, colorMode, theme) {
-  const lines = text4.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("%%"));
+function renderSequenceAscii(text5, config, colorMode, theme) {
+  const lines = text5.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("%%"));
   const diagram = parseSequenceDiagram(lines);
   if (diagram.actors.length === 0) return "";
   const useAscii = config.useAscii;
@@ -4373,8 +4373,8 @@ function getMarkerShape(type, useAscii, direction) {
       }
   }
 }
-function renderClassAscii(text4, config, colorMode, theme) {
-  const lines = text4.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("%%"));
+function renderClassAscii(text5, config, colorMode, theme) {
+  const lines = text5.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("%%"));
   const diagram = parseClassDiagram(lines);
   if (diagram.classes.length === 0) return "";
   const useAscii = config.useAscii;
@@ -4947,8 +4947,8 @@ function findConnectedComponents(diagram) {
   }
   return components;
 }
-function renderErAscii(text4, config, colorMode, theme) {
-  const lines = text4.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("%%"));
+function renderErAscii(text5, config, colorMode, theme) {
+  const lines = text5.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("%%"));
   const diagram = parseErDiagram(lines);
   if (diagram.entities.length === 0) return "";
   const useAscii = config.useAscii;
@@ -5237,34 +5237,34 @@ function hslToHex(h, s, l) {
   const c = (1 - Math.abs(2 * li - 1)) * si;
   const x = c * (1 - Math.abs(h / 60 % 2 - 1));
   const m = li - c / 2;
-  let r10, g, b;
+  let r11, g, b;
   if (h < 60) {
-    r10 = c;
+    r11 = c;
     g = x;
     b = 0;
   } else if (h < 120) {
-    r10 = x;
+    r11 = x;
     g = c;
     b = 0;
   } else if (h < 180) {
-    r10 = 0;
+    r11 = 0;
     g = c;
     b = x;
   } else if (h < 240) {
-    r10 = 0;
+    r11 = 0;
     g = x;
     b = c;
   } else if (h < 300) {
-    r10 = x;
+    r11 = x;
     g = 0;
     b = c;
   } else {
-    r10 = c;
+    r11 = c;
     g = 0;
     b = x;
   }
   const toHex = (v) => Math.round((v + m) * 255).toString(16).padStart(2, "0");
-  return `#${toHex(r10)}${toHex(g)}${toHex(b)}`;
+  return `#${toHex(r11)}${toHex(g)}${toHex(b)}`;
 }
 function isValidHex(color) {
   return /^#[0-9a-fA-F]{6}$/.test(color);
@@ -5343,8 +5343,8 @@ function roleToHex(role, theme) {
       return theme.fg;
   }
 }
-function renderXYChartAscii(text4, config, colorMode, theme) {
-  const lines = text4.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("%%"));
+function renderXYChartAscii(text5, config, colorMode, theme) {
+  const lines = text5.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("%%"));
   const chart = parseXYChart(lines);
   const ch = config.useAscii ? ASC : UNI;
   if (chart.horizontal) {
@@ -5502,8 +5502,8 @@ function renderHorizontal(chart, ch, colorMode, theme) {
     const legendRow = hasTitle ? 1 : 0;
     drawLegend(canvas, roles, hexColors, chart, legendRow, totalW, ch, seriesColors);
   }
-  for (let r10 = plotTop; r10 < plotTop + plotH; r10++) {
-    set(canvas, roles, r10, plotLeft - 1, ch.vLine, "border");
+  for (let r11 = plotTop; r11 < plotTop + plotH; r11++) {
+    set(canvas, roles, r11, plotLeft - 1, ch.vLine, "border");
   }
   set(canvas, roles, xAxisRow, plotLeft - 1, ch.origin, "border");
   for (let i = 0; i < dataCount; i++) {
@@ -5529,9 +5529,9 @@ function renderHorizontal(chart, ch, colorMode, theme) {
   for (const tick of valueTicks) {
     const cx = valueToCol(tick);
     if (cx < plotLeft || cx >= plotLeft + plotW) continue;
-    for (let r10 = plotTop; r10 < plotTop + plotH; r10++) {
-      if (get(canvas, r10, cx) === " ") {
-        set(canvas, roles, r10, cx, ch.grid, "line");
+    for (let r11 = plotTop; r11 < plotTop + plotH; r11++) {
+      if (get(canvas, r11, cx) === " ") {
+        set(canvas, roles, r11, cx, ch.grid, "line");
       }
     }
   }
@@ -5554,9 +5554,9 @@ function renderHorizontal(chart, ch, colorMode, theme) {
         const valCol = valueToCol(entry.data[i]);
         const fromCol = Math.min(baseCol, valCol);
         const toCol = Math.max(baseCol, valCol);
-        for (let r10 = by; r10 < by + singleBarH; r10++) {
+        for (let r11 = by; r11 < by + singleBarH; r11++) {
           for (let c = fromCol; c <= toCol; c++) {
-            set(canvas, roles, r10, c, ch.bar, "arrow", hexColors, hexColor);
+            set(canvas, roles, r11, c, ch.bar, "arrow", hexColors, hexColor);
           }
         }
       }
@@ -5654,15 +5654,15 @@ function drawHorizontalStaircaseLine(canvas, roles, data, bandMid, valueToCol, p
     const p1 = points[i];
     const p2 = points[i + 1];
     if (p1.col === p2.col) {
-      for (let r10 = p1.row; r10 <= p2.row; r10++) {
-        drawAt(r10, p1.col, ch.vLine);
+      for (let r11 = p1.row; r11 <= p2.row; r11++) {
+        drawAt(r11, p1.col, ch.vLine);
       }
       continue;
     }
     const midRow = Math.round((p1.row + p2.row) / 2);
     const goingRight = p2.col > p1.col;
-    for (let r10 = p1.row; r10 < midRow; r10++) {
-      drawAt(r10, p1.col, ch.vLine);
+    for (let r11 = p1.row; r11 < midRow; r11++) {
+      drawAt(r11, p1.col, ch.vLine);
     }
     if (goingRight) {
       drawAt(midRow, p1.col, ch.cornerBL);
@@ -5679,8 +5679,8 @@ function drawHorizontalStaircaseLine(canvas, roles, data, bandMid, valueToCol, p
     } else {
       drawAt(midRow, p2.col, ch.cornerTL);
     }
-    for (let r10 = midRow + 1; r10 <= p2.row; r10++) {
-      drawAt(r10, p2.col, ch.vLine);
+    for (let r11 = midRow + 1; r11 <= p2.row; r11++) {
+      drawAt(r11, p2.col, ch.vLine);
     }
   }
 }
@@ -5736,9 +5736,9 @@ function get(canvas, row, col) {
   }
   return " ";
 }
-function writeText(canvas, roles, row, startCol, text4, role) {
-  for (let i = 0; i < text4.length; i++) {
-    set(canvas, roles, row, startCol + i, text4[i], role);
+function writeText(canvas, roles, row, startCol, text5, role) {
+  for (let i = 0; i < text5.length; i++) {
+    set(canvas, roles, row, startCol + i, text5[i], role);
   }
 }
 function canvasToString2(canvas, roles, hexCanvas, colorMode, theme) {
@@ -5848,8 +5848,8 @@ function formatTickValue(v) {
 }
 
 // src/pie/parser.ts
-function stripQuotes(text4) {
-  return text4.length >= 2 && text4.startsWith('"') && text4.endsWith('"') ? text4.slice(1, -1) : text4;
+function stripQuotes(text5) {
+  return text5.length >= 2 && text5.startsWith('"') && text5.endsWith('"') ? text5.slice(1, -1) : text5;
 }
 function parsePieDiagram(lines) {
   const chart = { showData: false, slices: [] };
@@ -5888,8 +5888,8 @@ function parsePieDiagram(lines) {
 
 // src/ascii/pie.ts
 var BAR_WIDTH = 20;
-function renderPieAscii(text4, config, colorMode = "none", theme = { fg: "", border: "", line: "", arrow: "" }) {
-  const lines = text4.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("%%"));
+function renderPieAscii(text5, config, colorMode = "none", theme = { fg: "", border: "", line: "", arrow: "" }) {
+  const lines = text5.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("%%"));
   const chart = parsePieDiagram(lines);
   const total = chart.slices.reduce((sum, s) => sum + s.value, 0);
   if (total <= 0) return "";
@@ -5974,8 +5974,8 @@ function parseTimelineDiagram(lines) {
 }
 
 // src/ascii/timeline.ts
-function renderTimelineAscii(text4, config, colorMode = "none", theme = { fg: "", border: "", line: "", arrow: "" }) {
-  const lines = text4.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("%%"));
+function renderTimelineAscii(text5, config, colorMode = "none", theme = { fg: "", border: "", line: "", arrow: "" }) {
+  const lines = text5.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("%%"));
   const diagram = parseTimelineDiagram(lines);
   const H = config.useAscii ? "-" : "\u2500";
   const V = config.useAscii ? "|" : "\u2502";
@@ -5993,7 +5993,7 @@ function renderTimelineAscii(text4, config, colorMode = "none", theme = { fg: ""
       return period.events.map((event, i) => (i === 0 ? lead : indent) + event);
     })
   }));
-  const contentW = Math.max(1, ...boxes.flatMap((b) => b.periods.flat().map((r10) => r10.length)));
+  const contentW = Math.max(1, ...boxes.flatMap((b) => b.periods.flat().map((r11) => r11.length)));
   const accent = theme.accent ?? CHART_ACCENT_FALLBACK;
   const bg = theme.bg;
   const colored = (s, i) => {
@@ -6050,17 +6050,17 @@ function parseMindmapDiagram(lines) {
   const root = buildTree(nodes, unit);
   return { ...title ? { title } : {}, root };
 }
-function detectShape(text4) {
-  if (text4.startsWith("::")) return "default";
+function detectShape(text5) {
+  if (text5.startsWith("::")) return "default";
   for (const [shape, re] of SHAPE_RE) {
-    const m = text4.match(re);
+    const m = text5.match(re);
     if (m) return shape;
   }
   return "default";
 }
-function stripShape(text4) {
-  if (text4.startsWith("::")) return text4;
-  return text4.replace(/.*\(\((.+)\)\).*/, "$1").replace(/.*\{\{(.+)\}\}.*/, "$1").replace(/.*\[(.+)\].*/, "$1").replace(/.*\((.+)\).*/, "$1");
+function stripShape(text5) {
+  if (text5.startsWith("::")) return text5;
+  return text5.replace(/.*\(\((.+)\)\).*/, "$1").replace(/.*\{\{(.+)\}\}.*/, "$1").replace(/.*\[(.+)\].*/, "$1").replace(/.*\((.+)\).*/, "$1");
 }
 function buildTree(entries, unit) {
   const rootDepth = entries[0].depth;
@@ -6085,8 +6085,8 @@ function makeNode(entry) {
 }
 
 // src/ascii/mindmap.ts
-function renderMindmapAscii(text4, config, colorMode = "none", theme = { fg: "", border: "", line: "", arrow: "" }) {
-  const lines = text4.split("\n").map((l) => l.trimEnd()).filter((l) => l.trim().length > 0 && !l.trim().startsWith("%%"));
+function renderMindmapAscii(text5, config, colorMode = "none", theme = { fg: "", border: "", line: "", arrow: "" }) {
+  const lines = text5.split("\n").map((l) => l.trimEnd()).filter((l) => l.trim().length > 0 && !l.trim().startsWith("%%"));
   const mindmap = parseMindmapDiagram(lines);
   const branch = config.useAscii ? "+-" : "\u251C\u2500";
   const lastBranch = config.useAscii ? "`-" : "\u2514\u2500";
@@ -6129,16 +6129,16 @@ function renderMindmapAscii(text4, config, colorMode = "none", theme = { fg: "",
 
 // src/quadrant/parser.ts
 var COORDINATE = /^(?:1|0(?:\.\d+)?)$/;
-function unquote(text4) {
-  const trimmed = text4.trim();
+function unquote(text5) {
+  const trimmed = text5.trim();
   const md = /^"`([\s\S]*)`"$/.exec(trimmed);
   if (md) return md[1];
   const quoted = /^"([^"]*)"$/.exec(trimmed);
   return quoted ? quoted[1] : trimmed;
 }
-function parseStyles(text4) {
+function parseStyles(text5) {
   const style = {};
-  for (const part of text4.split(",")) {
+  for (const part of text5.split(",")) {
     const [key = "", value = ""] = part.trim().split(/\s*:\s*/);
     const hex = () => {
       if (!/^#?(?:[\dA-Fa-f]{6}|[\dA-Fa-f]{3})$/.test(value)) {
@@ -6171,9 +6171,9 @@ function pointStyle(chart, point) {
   const fromClass = point.className ? chart.classDefs[point.className] ?? {} : {};
   return { ...fromClass, ...point.style };
 }
-function readAxis(text4) {
-  const match = /^(.*?)\s*-->\s*(.*)$/.exec(text4);
-  if (!match) return { low: unquote(text4) || void 0, min: 0, max: 1 };
+function readAxis(text5) {
+  const match = /^(.*?)\s*-->\s*(.*)$/.exec(text5);
+  if (!match) return { low: unquote(text5) || void 0, min: 0, max: 1 };
   const low = unquote(match[1]);
   const high = unquote(match[2]);
   if (!high) return { low: low ? `${low} \u27F6 ` : void 0, min: 0, max: 1 };
@@ -6245,17 +6245,17 @@ function parseQuadrantDiagram(lines) {
 // src/ascii/quadrant.ts
 var HALF_W = 24;
 var HALF_H = 5;
-function wrap(text4, width) {
+function wrap(text5, width) {
   const lines = [];
-  for (const word of text4.split(/\s+/).filter(Boolean)) {
+  for (const word of text5.split(/\s+/).filter(Boolean)) {
     const last = lines[lines.length - 1];
     if (last !== void 0 && last.length + 1 + word.length <= width) lines[lines.length - 1] = `${last} ${word}`;
     else lines.push(word);
   }
   return lines;
 }
-function renderQuadrantAscii(text4, config, colorMode = "none", theme = { fg: "", border: "", line: "", arrow: "" }) {
-  const lines = text4.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("%%"));
+function renderQuadrantAscii(text5, config, colorMode = "none", theme = { fg: "", border: "", line: "", arrow: "" }) {
+  const lines = text5.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("%%"));
   const chart = parseQuadrantDiagram(lines);
   const ascii = config.useAscii;
   const ch = {
@@ -6434,7 +6434,7 @@ var NUMBER_TOKENS = {
 };
 var UNSUPPORTED = /* @__PURE__ */ new Set(["MMMM", "MMM", "DDDD", "DDD", "SSS", "SS", "S", "Do", "hh", "h", "ZZ", "Z", "Q", "A", "a"]);
 var escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-function parseDate(text4, format) {
+function parseDate(text5, format) {
   const tokens = format.trim().match(DAYJS_TOKEN) ?? [];
   const fields = [];
   let pattern = "";
@@ -6450,7 +6450,7 @@ function parseDate(text4, format) {
       pattern += escapeRegExp(token);
     }
   }
-  const match = new RegExp(`^${pattern}$`).exec(text4.trim());
+  const match = new RegExp(`^${pattern}$`).exec(text5.trim());
   if (!match) return void 0;
   let year = 1970;
   let month = 1;
@@ -6499,8 +6499,8 @@ function parseDate(text4, format) {
   if (new Date(ms).getUTCDate() !== day) return void 0;
   return ms;
 }
-function parseDuration(text4) {
-  const match = /^(\d+(?:\.\d+)?)(ms|[smhdwMy])$/.exec(text4.trim());
+function parseDuration(text5) {
+  const match = /^(\d+(?:\.\d+)?)(ms|[smhdwMy])$/.exec(text5.trim());
   if (!match) return void 0;
   return { value: Number(match[1]), unit: match[2] };
 }
@@ -6721,9 +6721,9 @@ function parseGanttDiagram(lines) {
   const byId = new Map(raw.map((task) => [task.id, task]));
   const resolved = /* @__PURE__ */ new Map();
   const resolving = /* @__PURE__ */ new Set();
-  const readDate = (text4) => {
-    const ms = parseDate(text4, dateFormat);
-    if (ms === void 0) throw new Error(`Gantt: cannot read the date "${text4}" as ${dateFormat}`);
+  const readDate = (text5) => {
+    const ms = parseDate(text5, dateFormat);
+    if (ms === void 0) throw new Error(`Gantt: cannot read the date "${text5}" as ${dateFormat}`);
     return ms;
   };
   const referenced = (ids, from) => ids.split(/\s+/).filter(Boolean).map((id) => {
@@ -6773,13 +6773,13 @@ function parseGanttDiagram(lines) {
 }
 
 // src/styles.ts
-function estimateTextWidth(text4, fontSize, fontWeight) {
-  return measureTextWidth(text4, fontSize, fontWeight);
+function estimateTextWidth(text5, fontSize, fontWeight) {
+  return measureTextWidth(text5, fontSize, fontWeight);
 }
-function estimateMonoTextWidth(text4, fontSize) {
-  const measured = measureWithActive(text4, { fontSize, fontWeight: 400, mono: true });
+function estimateMonoTextWidth(text5, fontSize) {
+  const measured = measureWithActive(text5, { fontSize, fontWeight: 400, mono: true });
   if (measured !== void 0) return measured;
-  return text4.length * fontSize * 0.6;
+  return text5.length * fontSize * 0.6;
 }
 var MONO_FONT = "'JetBrains Mono'";
 var MONO_FONT_STACK = `${MONO_FONT}, 'SF Mono', 'Fira Code', ui-monospace, monospace`;
@@ -6920,9 +6920,9 @@ function chartSpan(diagram) {
   return { from, to };
 }
 function layoutGanttDiagram(diagram, _options = {}) {
-  const labelW = (text4) => estimateTextWidth(text4, FONT_SIZES.nodeLabel, FONT_WEIGHTS.nodeLabel);
-  const headingW = (text4) => estimateTextWidth(text4, FONT_SIZES.groupHeader, FONT_WEIGHTS.groupHeader);
-  const tickW = (text4) => estimateTextWidth(text4, FONT_SIZES.edgeLabel, FONT_WEIGHTS.edgeLabel);
+  const labelW = (text5) => estimateTextWidth(text5, FONT_SIZES.nodeLabel, FONT_WEIGHTS.nodeLabel);
+  const headingW = (text5) => estimateTextWidth(text5, FONT_SIZES.groupHeader, FONT_WEIGHTS.groupHeader);
+  const tickW = (text5) => estimateTextWidth(text5, FONT_SIZES.edgeLabel, FONT_WEIGHTS.edgeLabel);
   const all = diagram.sections.flatMap((section) => section.tasks);
   const labelColumn = Math.max(
     0,
@@ -7132,8 +7132,8 @@ function barChar(task, useAscii) {
   if (task.tags.includes("active")) return useAscii ? "=" : "\u2593";
   return useAscii ? "#" : "\u2588";
 }
-function renderGanttAscii(text4, config, colorMode = "none", theme = { fg: "", border: "", line: "", arrow: "" }) {
-  const lines = text4.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("%%"));
+function renderGanttAscii(text5, config, colorMode = "none", theme = { fg: "", border: "", line: "", arrow: "" }) {
+  const lines = text5.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("%%"));
   const diagram = parseGanttDiagram(lines);
   const { useAscii } = config;
   const V = useAscii ? "|" : "\u2502";
@@ -7207,10 +7207,10 @@ function renderGanttAscii(text4, config, colorMode = "none", theme = { fg: "", b
 // src/gitgraph/parser.ts
 var MAIN = "main";
 var COMMIT_TYPES = /* @__PURE__ */ new Set(["NORMAL", "REVERSE", "HIGHLIGHT"]);
-function readAttributes(text4, allowed, line) {
+function readAttributes(text5, allowed, line) {
   const attributes = /* @__PURE__ */ new Map();
   const pattern = /([A-Za-z]+)\s*:\s*(?:"([^"]*)"|(\S+))\s*/y;
-  let rest = text4.trim();
+  let rest = text5.trim();
   while (rest.length > 0) {
     pattern.lastIndex = 0;
     const match = pattern.exec(rest);
@@ -7222,8 +7222,8 @@ function readAttributes(text4, allowed, line) {
   }
   return attributes;
 }
-function readName(text4, line) {
-  const match = /^(?:"([^"]+)"|([^\s"]+))(.*)$/.exec(text4.trim());
+function readName(text5, line) {
+  const match = /^(?:"([^"]+)"|([^\s"]+))(.*)$/.exec(text5.trim());
   if (!match) throw new Error(`Git graph: cannot read "${line}"`);
   return { name: match[1] ?? match[2], rest: match[3] };
 }
@@ -7432,8 +7432,8 @@ function lineChar(cell, useAscii) {
       return "\u253C";
   }
 }
-function renderGitGraphAscii(text4, config, colorMode = "none", theme = { fg: "", border: "", line: "", arrow: "" }) {
-  const lines = text4.split("\n");
+function renderGitGraphAscii(text5, config, colorMode = "none", theme = { fg: "", border: "", line: "", arrow: "" }) {
+  const lines = text5.split("\n");
   const graph = parseGitGraph(lines);
   const { useAscii } = config;
   const { commits } = graph;
@@ -7507,12 +7507,12 @@ function renderGitGraphAscii(text4, config, colorMode = "none", theme = { fg: ""
       return colorMode === "none" ? cell.mark : colorizeText(cell.mark, accent, colorMode);
     }).join("");
     const names = lastWithId.get(commit.id) === commit ? heads.get(commit.id) ?? [] : [];
-    const text5 = [
+    const text6 = [
       ...commit.hasLabel ? [commit.id] : [],
       ...names.length > 0 ? [`(${names.join(", ")})`] : [],
       ...commit.tags.map((tag) => `[${tag}]`)
     ].join(" ");
-    out.push(`${art}  ${text5}`.trimEnd());
+    out.push(`${art}  ${text6}`.trimEnd());
   }
   return out.join("\n");
 }
@@ -7530,8 +7530,8 @@ function nodeValue(node) {
   if (!node.children) return node.value ?? 0;
   return node.children.reduce((sum, child) => sum + nodeValue(child), 0);
 }
-function splitStyles(text4) {
-  return text4.replace(/\\,/g, "\0").split(",").map((style) => style.replace(/\u0000/g, ",").trim()).filter((style) => style.length > 0);
+function splitStyles(text5) {
+  return text5.replace(/\\,/g, "\0").split(",").map((style) => style.replace(/\u0000/g, ",").trim()).filter((style) => style.length > 0);
 }
 function parseTreemapDiagram(lines) {
   const chart = { roots: [], classDefs: {} };
@@ -7689,20 +7689,20 @@ function squarify(items, total, area) {
   }
   return out;
 }
-function fit(text4, width, fontSize, fontWeight) {
-  if (measureTextWidth(text4, fontSize, fontWeight) <= width) return text4;
-  const letters = [...text4];
+function fit(text5, width, fontSize, fontWeight) {
+  if (measureTextWidth(text5, fontSize, fontWeight) <= width) return text5;
+  const letters = [...text5];
   for (let n = letters.length - 1; n > 0; n--) {
     const shortened = letters.slice(0, n).join("").trimEnd() + "\u2026";
     if (measureTextWidth(shortened, fontSize, fontWeight) <= width) return shortened;
   }
   return "";
 }
-function fitSized(text4, width, size2, fontWeight) {
+function fitSized(text5, width, size2, fontWeight) {
   for (let s = size2; s >= TREEMAP.minTextSize; s--) {
-    if (measureTextWidth(text4, s, fontWeight) <= width) return { text: text4, size: s };
+    if (measureTextWidth(text5, s, fontWeight) <= width) return { text: text5, size: s };
   }
-  const shortened = fit(text4, width, TREEMAP.minTextSize, fontWeight);
+  const shortened = fit(text5, width, TREEMAP.minTextSize, fontWeight);
   return shortened ? { text: shortened, size: TREEMAP.minTextSize } : void 0;
 }
 function formatValue(value) {
@@ -7857,8 +7857,8 @@ function percent(share) {
   const rounded = Math.round(share * 100);
   return rounded === 0 ? "<1%" : `${rounded}%`;
 }
-function renderTreemapAscii(text4, config, colorMode = "none", theme = { fg: "", border: "", line: "", arrow: "" }) {
-  const lines = text4.split("\n").filter((l) => l.trim().length > 0 && !l.trim().startsWith("%%"));
+function renderTreemapAscii(text5, config, colorMode = "none", theme = { fg: "", border: "", line: "", arrow: "" }) {
+  const lines = text5.split("\n").filter((l) => l.trim().length > 0 && !l.trim().startsWith("%%"));
   const chart = parseTreemapDiagram(lines);
   const branch = config.useAscii ? "+-" : "\u251C\u2500";
   const lastBranch = config.useAscii ? "`-" : "\u2514\u2500";
@@ -7912,22 +7912,22 @@ var TRAILING_COMMENT = /\s*(?:%%.*)?$/;
 function fail(message, line) {
   throw new Error(`Kanban: ${message}, in "${line.trim()}"`);
 }
-function unquote2(text4) {
-  if (text4.startsWith("'")) return text4.slice(1, -1).replace(/''/g, "'");
-  return text4.slice(1, -1).replace(/\\(["\\/])/g, "$1").replace(/\\n/g, "\n").replace(/\\t/g, "	");
+function unquote2(text5) {
+  if (text5.startsWith("'")) return text5.slice(1, -1).replace(/''/g, "'");
+  return text5.slice(1, -1).replace(/\\(["\\/])/g, "$1").replace(/\\n/g, "\n").replace(/\\t/g, "	");
 }
-function splitOutsideQuotes(text4, separator, line) {
+function splitOutsideQuotes(text5, separator, line) {
   const parts = [];
   let current = "";
   let quote;
-  for (let i = 0; i < text4.length; i++) {
-    const ch = text4[i];
+  for (let i = 0; i < text5.length; i++) {
+    const ch = text5[i];
     if (quote) {
       current += ch;
       if (ch === "\\" && quote === '"') {
-        current += text4[++i] ?? "";
+        current += text5[++i] ?? "";
       } else if (ch === quote) {
-        if (quote === "'" && text4[i + 1] === "'") current += text4[++i];
+        if (quote === "'" && text5[i + 1] === "'") current += text5[++i];
         else quote = void 0;
       }
       continue;
@@ -7945,14 +7945,14 @@ function splitOutsideQuotes(text4, separator, line) {
   return parts;
 }
 function scalar(raw) {
-  const text4 = raw.trim();
-  if (text4.startsWith('"') || text4.startsWith("'")) return unquote2(text4) || void 0;
-  if (text4 === "" || text4 === "null" || text4 === "false") return void 0;
-  if (/^-?(?:0|[1-9][0-9]*)(?:\.[0-9]*)?(?:[eE][-+]?[0-9]+)?$/.test(text4)) {
-    const n = Number(text4);
+  const text5 = raw.trim();
+  if (text5.startsWith('"') || text5.startsWith("'")) return unquote2(text5) || void 0;
+  if (text5 === "" || text5 === "null" || text5 === "false") return void 0;
+  if (/^-?(?:0|[1-9][0-9]*)(?:\.[0-9]*)?(?:[eE][-+]?[0-9]+)?$/.test(text5)) {
+    const n = Number(text5);
     return n === 0 ? void 0 : String(n);
   }
-  return text4;
+  return text5;
 }
 function readMetadata(raw, line) {
   const entries = raw.includes("\n") ? raw.split("\n").map((entry) => splitOutsideQuotes(entry, "#", line)[0]) : splitOutsideQuotes(raw, ",", line);
@@ -7967,10 +7967,10 @@ function readMetadata(raw, line) {
   }
   return data;
 }
-function readBrackets(text4, line) {
-  const opener = OPENERS.find((o) => text4.startsWith(o));
+function readBrackets(text5, line) {
+  const opener = OPENERS.find((o) => text5.startsWith(o));
   if (!opener) return void 0;
-  let rest = text4.slice(opener.length);
+  let rest = text5.slice(opener.length);
   let body;
   if (rest.startsWith('"`')) {
     const end = rest.indexOf('`"', 2);
@@ -8014,11 +8014,11 @@ function parseKanbanDiagram(lines) {
     if (/^kanban/i.test(idText)) fail('an id may not start with "kanban"', rawLine);
     let rest = trimmed.slice(idText.length);
     let id = idText.replace(TRAILING_COMMENT, "").trim();
-    let text4 = id;
+    let text5 = id;
     const brackets = readBrackets(rest, rawLine);
     if (brackets) {
-      text4 = brackets.text;
-      if (id === "") id = text4;
+      text5 = brackets.text;
+      if (id === "") id = text5;
       rest = brackets.rest;
     } else if (id === "") {
       fail("a line is not a node", rawLine);
@@ -8049,15 +8049,15 @@ function parseKanbanDiagram(lines) {
       }
     }
     if (rest.replace(TRAILING_COMMENT, "") !== "") fail("text follows a node", rawLine);
-    if (metadata.label) text4 = metadata.label;
+    if (metadata.label) text5 = metadata.label;
     columnIndent ??= indent;
     if (indent < columnIndent) fail("a node is indented less than the columns", rawLine);
     if (indent === columnIndent) {
-      const column = { id, text: text4, cards: [] };
+      const column = { id, text: text5, cards: [] };
       chart.columns.push(column);
       lastNode = column;
     } else {
-      const card = { id, text: text4 };
+      const card = { id, text: text5 };
       if (metadata.assigned) card.assigned = metadata.assigned;
       if (metadata.ticket) card.ticket = metadata.ticket;
       if (metadata.priority) card.priority = metadata.priority;
@@ -8075,9 +8075,9 @@ var NO_LINE_END = /* @__PURE__ */ new Set([..."\uFF08(\uFF3B[\uFF5B{\u3014\u3008
 var SPACELESS = String.raw`⺀-鿿가-힯豈-﫿＀-￯`;
 var TOKENS = new RegExp(String.raw`[${SPACELESS}]|[^\s${SPACELESS}]+|\s+`, "gu");
 var COMBINING = /[̀-ͯ᪰-᫿᷀-᷿⃐-⃿︠-︯]/;
-function cellWidth(text4) {
+function cellWidth(text5) {
   let width = 0;
-  for (const ch of text4) {
+  for (const ch of text5) {
     const c = ch.codePointAt(0) ?? 0;
     if (COMBINING.test(ch) || c >= 8203 && c <= 8207) continue;
     const wide = c >= 4352 && c <= 4447 || c >= 11904 && c <= 42191 || c >= 44032 && c <= 55203 || c >= 63744 && c <= 64255 || c >= 65072 && c <= 65103 || c >= 65280 && c <= 65376 || c >= 65504 && c <= 65510 || c >= 127744 && c <= 129791 || c >= 131072 && c <= 262141;
@@ -8091,10 +8091,10 @@ function lineWidth(tokens, space) {
 function lineText(tokens) {
   return tokens.map((t, i) => (i > 0 && t.spaced ? " " : "") + t.text).join("");
 }
-function wrapLines(text4, width, measure) {
+function wrapLines(text5, width, measure) {
   const space = measure(" ");
   const lines = [];
-  for (const paragraph of text4.split("\n")) {
+  for (const paragraph of text5.split("\n")) {
     const tokens = [];
     let spaced = false;
     for (const piece of paragraph.match(TOKENS) ?? []) {
@@ -8164,20 +8164,20 @@ var PRIORITY_COLORS = {
   Low: "#3e63dd",
   "Very Low": "#8da4ef"
 };
-function plainText(text4) {
-  return text4.replace(/<br\s*\/?>/gi, "\n").replace(/\*\*(.+?)\*\*/g, "$1").replace(/__(.+?)__/g, "$1").replace(/(?<!\*)\*([^\s*](?:[^*]*[^\s*])?)\*(?!\*)/g, "$1").replace(/~~(.+?)~~/g, "$1");
+function plainText(text5) {
+  return text5.replace(/<br\s*\/?>/gi, "\n").replace(/\*\*(.+?)\*\*/g, "$1").replace(/__(.+?)__/g, "$1").replace(/(?<!\*)\*([^\s*](?:[^*]*[^\s*])?)\*(?!\*)/g, "$1").replace(/~~(.+?)~~/g, "$1");
 }
-function fit2(text4, width, fontSize, fontWeight) {
-  if (measureTextWidth(text4, fontSize, fontWeight) <= width) return text4;
-  const letters = [...text4];
+function fit2(text5, width, fontSize, fontWeight) {
+  if (measureTextWidth(text5, fontSize, fontWeight) <= width) return text5;
+  const letters = [...text5];
   for (let n = letters.length - 1; n > 0; n--) {
     const shortened = letters.slice(0, n).join("").trimEnd() + "\u2026";
     if (measureTextWidth(shortened, fontSize, fontWeight) <= width) return shortened;
   }
   return "";
 }
-function wrapText(text4, width, fontSize, fontWeight) {
-  return wrapLines(text4, width, (s) => measureTextWidth(s, fontSize, fontWeight));
+function wrapText(text5, width, fontSize, fontWeight) {
+  return wrapLines(text5, width, (s) => measureTextWidth(s, fontSize, fontWeight));
 }
 function layoutCard(card, x, y, width) {
   const K = KANBAN;
@@ -8250,8 +8250,8 @@ function details(card) {
   if (card.assigned) parts.push(`@${card.assigned}`);
   return parts.join(" ");
 }
-function renderKanbanAscii(text4, config, colorMode = "none", theme = { fg: "", border: "", line: "", arrow: "" }) {
-  const chart = parseKanbanDiagram(text4.split("\n"));
+function renderKanbanAscii(text5, config, colorMode = "none", theme = { fg: "", border: "", line: "", arrow: "" }) {
+  const chart = parseKanbanDiagram(text5.split("\n"));
   const branch = config.useAscii ? "+- " : "\u251C\u2500 ";
   const lastBranch = config.useAscii ? "`- " : "\u2514\u2500 ";
   const pipe = config.useAscii ? "|  " : "\u2502  ";
@@ -8280,9 +8280,257 @@ function renderKanbanAscii(text4, config, colorMode = "none", theme = { fg: "", 
   return rows.join("\n");
 }
 
+// src/radar/parser.ts
+var KEYWORDS = ["radar-beta:", "radar-beta", "showLegend", "graticule", "curve", "ticks", "axis", "max", "min", ":", ",", "[", "]", "{", "}"];
+var ID = /[\w](?:[-\w]*\w)?/y;
+var TERMINALS = [
+  ["graticule", /circle|polygon/y],
+  ["boolean", /true|false/y],
+  ["accDescr", /[\t ]*accDescr(?:[\t ]*:(?:[^\n\r]*?(?=%%)|[^\n\r]*)|\s*\{[^}]*\})/y],
+  ["accTitle", /[\t ]*accTitle[\t ]*:(?:[^\n\r]*?(?=%%)|[^\n\r]*)/y],
+  ["title", /[\t ]*title(?:[\t ][^\n\r]*?(?=%%)|[\t ][^\n\r]*|)/y],
+  ["number", /[0-9]+\.[0-9]+(?!\.)|0|[1-9][0-9]*(?!\.)/y],
+  ["string", /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/y],
+  ["id", ID],
+  ["newline", /\r?\n/y]
+];
+var HIDDEN = [/[\t ]+/y, /[\t ]*%%\{[\S\s]*?\}%%(?:\r?\n|(?!\S))/y, /[\t ]*%%[^\n\r]*/y];
+function stickyMatch(re, text5, at) {
+  re.lastIndex = at;
+  return re.exec(text5)?.[0];
+}
+function tokenize(text5) {
+  const tokens = [];
+  let at = 0;
+  let line = 1;
+  while (at < text5.length) {
+    let hidden;
+    for (const re of HIDDEN) {
+      hidden = stickyMatch(re, text5, at);
+      if (hidden) break;
+    }
+    if (hidden) {
+      line += hidden.split("\n").length - 1;
+      at += hidden.length;
+      continue;
+    }
+    let token;
+    const keyword = KEYWORDS.filter((k) => text5.startsWith(k, at)).sort((a, b) => b.length - a.length)[0];
+    if (keyword) {
+      const asId = stickyMatch(ID, text5, at);
+      token = asId && asId.length > keyword.length ? { type: "id", text: asId, line } : { type: "keyword", text: keyword, line };
+    } else {
+      for (const [type, re] of TERMINALS) {
+        const matched = stickyMatch(re, text5, at);
+        if (matched) {
+          token = { type, text: matched, line };
+          break;
+        }
+      }
+    }
+    if (!token) throw new Error(`Radar: unexpected character "${text5[at]}" on line ${line}`);
+    tokens.push(token);
+    line += token.text.split("\n").length - 1;
+    at += token.text.length;
+  }
+  tokens.push({ type: "eof", text: "", line });
+  return tokens;
+}
+function unquote3(text5) {
+  const escapes = { b: "\b", f: "\f", n: "\n", r: "\r", t: "	", v: "\v", 0: "\0" };
+  return text5.slice(1, -1).replace(/\\(.)/g, (_, ch) => escapes[ch] ?? ch);
+}
+function parseRadarDiagram(text5) {
+  const tokens = tokenize(text5);
+  let pos = 0;
+  const peek = () => tokens[pos];
+  const fail2 = (expected) => {
+    const t = peek();
+    throw new Error(`Radar: expected ${expected} but found "${t.text.trim() || t.type}" on line ${t.line}`);
+  };
+  const isKeyword = (k) => peek().type === "keyword" && peek().text === k;
+  const take = (type, what) => peek().type === type ? tokens[pos++] : fail2(what);
+  const takeKeyword = (k) => {
+    if (!isKeyword(k)) fail2(`"${k}"`);
+    pos++;
+  };
+  const skipNewlines = () => {
+    while (peek().type === "newline") pos++;
+  };
+  const takeComma = () => {
+    if (!isKeyword(",")) return false;
+    pos++;
+    return true;
+  };
+  skipNewlines();
+  if (isKeyword("radar-beta:")) pos++;
+  else {
+    takeKeyword("radar-beta");
+    if (isKeyword(":")) pos++;
+  }
+  let title;
+  const axes = [];
+  const curves = [];
+  const options = /* @__PURE__ */ new Map();
+  const label = () => {
+    if (!isKeyword("[")) return void 0;
+    pos++;
+    const value = unquote3(take("string", "a quoted label").text);
+    takeKeyword("]");
+    return value;
+  };
+  const number = () => parseFloat(take("number", "a number").text);
+  const readCurve = () => {
+    const id = take("id", "a curve id").text;
+    const curveLabel = label();
+    takeKeyword("{");
+    skipNewlines();
+    const byAxis = peek().type === "id";
+    const entries = [];
+    for (; ; ) {
+      if (byAxis) {
+        const axis = take("id", "an axis id").text;
+        if (isKeyword(":")) pos++;
+        entries.push({ axis, value: number() });
+      } else {
+        entries.push({ value: number() });
+      }
+      if (!takeComma()) break;
+      skipNewlines();
+    }
+    skipNewlines();
+    takeKeyword("}");
+    return { id, ...curveLabel !== void 0 ? { label: curveLabel } : {}, entries };
+  };
+  const OPTION_NAMES = ["showLegend", "ticks", "max", "min", "graticule"];
+  const readOption = () => {
+    if (!OPTION_NAMES.some(isKeyword)) fail2("an option");
+    const name = peek().text;
+    pos++;
+    if (name === "showLegend") options.set(name, take("boolean", '"true" or "false"').text);
+    else if (name === "graticule") options.set(name, take("graticule", '"circle" or "polygon"').text);
+    else options.set(name, take("number", "a number").text);
+  };
+  for (; ; ) {
+    const t = peek();
+    if (t.type === "eof") break;
+    if (t.type === "newline") {
+      pos++;
+      continue;
+    }
+    if (t.type === "title" || t.type === "accTitle" || t.type === "accDescr") {
+      pos++;
+      if (t.type === "title") title = t.text.trim().replace(/^title/, "").trim();
+      if (peek().type !== "eof") take("newline", "the end of the line");
+      continue;
+    }
+    if (isKeyword("axis")) {
+      pos++;
+      do {
+        const id = take("id", "an axis id").text;
+        const axisLabel = label();
+        axes.push({ id, label: axisLabel ?? id });
+      } while (takeComma());
+      continue;
+    }
+    if (isKeyword("curve")) {
+      pos++;
+      do
+        curves.push(readCurve());
+      while (takeComma());
+      continue;
+    }
+    if (OPTION_NAMES.some(isKeyword)) {
+      do
+        readOption();
+      while (takeComma());
+      continue;
+    }
+    fail2('"axis", "curve", "title" or an option');
+  }
+  const radarCurves = curves.map((curve) => {
+    let values;
+    if (curve.entries[0].axis === void 0) {
+      values = curve.entries.map((e) => e.value);
+    } else {
+      if (axes.length === 0) throw new Error("Radar: axes must be given for values given by axis");
+      values = axes.map((axis) => {
+        const entry = curve.entries.find((e) => e.axis === axis.id);
+        if (!entry) throw new Error(`Radar: curve "${curve.id}" has no value for axis "${axis.label}"`);
+        return entry.value;
+      });
+    }
+    return { id: curve.id, label: curve.label ?? curve.id, values };
+  });
+  const radarOptions = {
+    showLegend: (options.get("showLegend") ?? "true") === "true",
+    ticks: Math.min(32, parseFloat(options.get("ticks") ?? "5")),
+    min: parseFloat(options.get("min") ?? "0"),
+    graticule: options.get("graticule") === "polygon" ? "polygon" : "circle"
+  };
+  const max = options.get("max");
+  if (max !== void 0) radarOptions.max = parseFloat(max);
+  return { ...title !== void 0 ? { title } : {}, axes, curves: radarCurves, options: radarOptions };
+}
+
+// src/ascii/radar.ts
+var BAR_WIDTH3 = 20;
+var MIN_BAR_WIDTH2 = 10;
+var MAX_LINE_WIDTH3 = 80;
+var INDENT = "  ";
+function renderRadarAscii(text5, config, colorMode = "none", theme = { fg: "", border: "", line: "", arrow: "" }) {
+  const chart = parseRadarDiagram(text5);
+  const { axes, options } = chart;
+  const curves = chart.curves.filter((curve) => curve.values.length === axes.length);
+  const out = [];
+  if (chart.title) out.push(chart.title);
+  if (curves.length === 0) {
+    if (chart.title) out.push("");
+    out.push(...axes.map((axis) => axis.label));
+    return out.join("\n");
+  }
+  const allValues = chart.curves.flatMap((curve) => curve.values);
+  const max = options.max ?? Math.max(...allValues);
+  const min = options.min;
+  const maxText = formatValue(max);
+  const filled = config.useAscii ? "#" : "\u2588";
+  const empty = config.useAscii ? "." : "\u2591";
+  const accent = theme.accent ?? CHART_ACCENT_FALLBACK;
+  const colors = curves.map((_, i) => curves.length === 1 ? accent : getSeriesColor(i, accent, theme.bg));
+  const labelWidth = Math.max(...curves.map((curve) => curve.label.length));
+  const valueWidth = Math.max(...curves.flatMap((curve) => curve.values.map((value) => formatValue(value).length)));
+  const fixedWidth = INDENT.length + labelWidth + 2 + 2 + valueWidth + ` / ${maxText}`.length;
+  const roomForBar = MAX_LINE_WIDTH3 - fixedWidth;
+  const barWidth = roomForBar < MIN_BAR_WIDTH2 ? 0 : Math.min(BAR_WIDTH3, roomForBar);
+  const cellsOf = (value) => {
+    if (max <= min) return 0;
+    const clipped = Math.min(Math.max(value, min), max);
+    const cells = Math.round((clipped - min) / (max - min) * barWidth);
+    return clipped > min ? Math.max(1, cells) : cells;
+  };
+  axes.forEach((axis, a) => {
+    if (out.length > 0) out.push("");
+    out.push(axis.label);
+    curves.forEach((curve, c) => {
+      const value = curve.values[a];
+      const label = curve.label.padEnd(labelWidth);
+      const valueText = `${formatValue(value).padStart(valueWidth)} / ${maxText}`;
+      if (barWidth === 0) {
+        out.push(`${INDENT}${label}  ${valueText}`);
+        return;
+      }
+      const cells = cellsOf(value);
+      const done = filled.repeat(cells);
+      const bar = (colorMode === "none" || cells === 0 ? done : colorizeText(done, colors[c], colorMode)) + empty.repeat(barWidth - cells);
+      out.push(`${INDENT}${label}  ${bar}  ${valueText}`);
+    });
+  });
+  return out.join("\n");
+}
+
 // src/ascii/index.ts
-function detectDiagramType(text4) {
-  const firstLine = text4.trim().split("\n")[0]?.trim().toLowerCase() ?? "";
+function detectDiagramType(text5) {
+  const firstLine = text5.trim().split("\n")[0]?.trim().toLowerCase() ?? "";
   if (/^xychart(-beta)?\b/.test(firstLine)) return "xychart";
   if (/^sequencediagram\s*$/.test(firstLine)) return "sequence";
   if (/^classdiagram\s*$/.test(firstLine)) return "class";
@@ -8295,9 +8543,10 @@ function detectDiagramType(text4) {
   if (/^gitgraph(?:[\s:]|$)/.test(firstLine)) return "gitgraph";
   if (/^treemap(?:-beta)?(?:\s|$)/.test(firstLine)) return "treemap";
   if (/^kanban(?:\s|$)/.test(firstLine)) return "kanban";
+  if (/^radar-beta(?:[\s:]|$)/.test(firstLine)) return "radar";
   return "flowchart";
 }
-function renderMermaidASCII(text4, options = {}) {
+function renderMermaidASCII(text5, options = {}) {
   const config = {
     useAscii: options.useAscii ?? false,
     paddingX: options.paddingX ?? 5,
@@ -8308,35 +8557,37 @@ function renderMermaidASCII(text4, options = {}) {
   };
   const colorMode = options.colorMode === "auto" || options.colorMode === void 0 ? detectColorMode() : options.colorMode;
   const theme = { ...DEFAULT_ASCII_THEME, ...options.theme };
-  const diagramType = detectDiagramType(text4);
+  const diagramType = detectDiagramType(text5);
   switch (diagramType) {
     case "xychart":
-      return renderXYChartAscii(text4, config, colorMode, theme);
+      return renderXYChartAscii(text5, config, colorMode, theme);
     case "pie":
-      return renderPieAscii(text4, config, colorMode, theme);
+      return renderPieAscii(text5, config, colorMode, theme);
     case "sequence":
-      return renderSequenceAscii(text4, config, colorMode, theme);
+      return renderSequenceAscii(text5, config, colorMode, theme);
     case "class":
-      return renderClassAscii(text4, config, colorMode, theme);
+      return renderClassAscii(text5, config, colorMode, theme);
     case "er":
-      return renderErAscii(text4, config, colorMode, theme);
+      return renderErAscii(text5, config, colorMode, theme);
     case "timeline":
-      return renderTimelineAscii(text4, config, colorMode, theme);
+      return renderTimelineAscii(text5, config, colorMode, theme);
     case "mindmap":
-      return renderMindmapAscii(text4, config, colorMode, theme);
+      return renderMindmapAscii(text5, config, colorMode, theme);
     case "quadrant":
-      return renderQuadrantAscii(text4, config, colorMode, theme);
+      return renderQuadrantAscii(text5, config, colorMode, theme);
     case "gantt":
-      return renderGanttAscii(text4, config, colorMode, theme);
+      return renderGanttAscii(text5, config, colorMode, theme);
     case "gitgraph":
-      return renderGitGraphAscii(text4, config, colorMode, theme);
+      return renderGitGraphAscii(text5, config, colorMode, theme);
     case "treemap":
-      return renderTreemapAscii(text4, config, colorMode, theme);
+      return renderTreemapAscii(text5, config, colorMode, theme);
     case "kanban":
-      return renderKanbanAscii(text4, config, colorMode, theme);
+      return renderKanbanAscii(text5, config, colorMode, theme);
+    case "radar":
+      return renderRadarAscii(text5, config, colorMode, theme);
     case "flowchart":
     default: {
-      const parsed = parseMermaid(text4);
+      const parsed = parseMermaid(text5);
       if (parsed.direction === "LR" || parsed.direction === "RL") {
         config.graphDirection = "LR";
       } else {
@@ -9570,14 +9821,14 @@ function renderRoundedRect(x, y, w, h, fill, stroke, sw) {
   return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ry="6" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />`;
 }
 function renderStadium(x, y, w, h, fill, stroke, sw) {
-  const r10 = h / 2;
-  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r10}" ry="${r10}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />`;
+  const r11 = h / 2;
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r11}" ry="${r11}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />`;
 }
 function renderCircle(x, y, w, h, fill, stroke, sw) {
   const cx = x + w / 2;
   const cy = y + h / 2;
-  const r10 = Math.min(w, h) / 2;
-  return `<circle cx="${cx}" cy="${cy}" r="${r10}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />`;
+  const r11 = Math.min(w, h) / 2;
+  return `<circle cx="${cx}" cy="${cy}" r="${r11}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />`;
 }
 function renderDiamond(x, y, w, h, fill, stroke, sw) {
   const cx = x + w / 2;
@@ -9689,8 +9940,8 @@ function renderTrapezoidAlt(x, y, w, h, fill, stroke, sw) {
 function renderStateStart(x, y, w, h) {
   const cx = x + w / 2;
   const cy = y + h / 2;
-  const r10 = Math.min(w, h) / 2 - 2;
-  return `<circle cx="${cx}" cy="${cy}" r="${r10}" fill="var(--_text)" stroke="none" />`;
+  const r11 = Math.min(w, h) / 2 - 2;
+  return `<circle cx="${cx}" cy="${cy}" r="${r11}" fill="var(--_text)" stroke="none" />`;
 }
 function renderStateEnd(x, y, w, h) {
   const cx = x + w / 2;
@@ -10346,8 +10597,8 @@ function maxMemberWidth(members) {
   if (members.length === 0) return 0;
   let maxW = 0;
   for (const m of members) {
-    const text4 = memberToString(m);
-    const w = estimateMonoTextWidth(text4, CLS.memberFontSize);
+    const text5 = memberToString(m);
+    const w = estimateMonoTextWidth(text5, CLS.memberFontSize);
     if (w > maxW) maxW = w;
   }
   return maxW;
@@ -11625,8 +11876,8 @@ function multiTooltipAbove(cx, topY, label, entries) {
   }
   return svg;
 }
-function tooltipAbove(cx, topY, text4) {
-  const textW3 = estimateTextWidth(text4, TIP.fontSize, TIP.fontWeight);
+function tooltipAbove(cx, topY, text5) {
+  const textW3 = estimateTextWidth(text5, TIP.fontSize, TIP.fontWeight);
   const bgW = textW3 + TIP.padX * 2;
   const bgH = TIP.height;
   const tipY = Math.max(TIP.minY, topY - TIP.offsetY - bgH - TIP.pointerSize);
@@ -11637,7 +11888,7 @@ function tooltipAbove(cx, topY, text4) {
   const ptrY = tipY + bgH;
   const ps = TIP.pointerSize;
   const pointer = `<polygon points="${r2(ptrX - ps)},${r2(ptrY)} ${r2(ptrX + ps)},${r2(ptrY)} ${r2(ptrX)},${r2(ptrY + ps)}" class="xychart-tip xychart-tip-ptr"/>`;
-  return `<rect x="${r2(bgX)}" y="${r2(tipY)}" width="${r2(bgW)}" height="${bgH}" rx="${TIP.rx}" class="xychart-tip xychart-tip-bg"/>` + pointer + `<text x="${r2(textX)}" y="${r2(textY)}" text-anchor="middle" dy="${TEXT_BASELINE_SHIFT}" class="xychart-tip xychart-tip-text">${escapeXml5(text4)}</text>`;
+  return `<rect x="${r2(bgX)}" y="${r2(tipY)}" width="${r2(bgW)}" height="${bgH}" rx="${TIP.rx}" class="xychart-tip xychart-tip-bg"/>` + pointer + `<text x="${r2(textX)}" y="${r2(textY)}" text-anchor="middle" dy="${TEXT_BASELINE_SHIFT}" class="xychart-tip xychart-tip-text">${escapeXml5(text5)}</text>`;
 }
 function formatTipValue(v) {
   if (Number.isInteger(v)) return v.toLocaleString("en-US");
@@ -11646,8 +11897,8 @@ function formatTipValue(v) {
 function r2(n) {
   return String(Math.round(n * 10) / 10);
 }
-function escapeXml5(text4) {
-  return text4.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+function escapeXml5(text5) {
+  return text5.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
 // src/pie/layout.ts
@@ -12291,14 +12542,14 @@ function layoutQuadrantDiagram(chart, _options = {}) {
   const xHigh = chart.xAxis?.high;
   const yLow = chart.yAxis?.low;
   const yHigh = chart.yAxis?.high;
-  const width = (text4, size2, weight) => text4 ? measureTextWidth(text4, size2, weight) : 0;
-  const axisW = (text4) => width(text4, Q.axisSize, Q.axisWeight);
+  const width = (text5, size2, weight) => text5 ? measureTextWidth(text5, size2, weight) : 0;
+  const axisW = (text5) => width(text5, Q.axisSize, Q.axisWeight);
   const titleSpace = chart.title ? Q.titleSize + Q.titlePad * 2 : 0;
   const xAxisSpace = xLow || xHigh ? Q.axisSize + Q.axisPad * 2 : 0;
   const yAxisSpace = yLow || yHigh ? Q.axisSize + Q.axisPad * 2 : 0;
   const xAxisOnTop = !hasPoints;
   const halfFor = (w) => w > 0 ? (w + Q.inset * 2) * 2 : 0;
-  const quadrantW = chart.quadrantLabels.map((text4) => width(text4, Q.quadrantSize, Q.quadrantWeight));
+  const quadrantW = chart.quadrantLabels.map((text5) => width(text5, Q.quadrantSize, Q.quadrantWeight));
   const pointW = chart.points.map((p) => width(p.label, Q.pointSize, Q.pointWeight));
   const plotW = Math.max(
     Q.plot,
@@ -12475,10 +12726,10 @@ var GIT = {
   /** Distance from a commit's center to its label. */
   labelOffset: 20
 };
-var textW2 = (text4) => estimateTextWidth(text4, FONT_SIZES.edgeLabel, FONT_WEIGHTS.edgeLabel);
-var nameW = (text4) => estimateTextWidth(text4, FONT_SIZES.groupHeader, FONT_WEIGHTS.groupHeader);
-var tagW = (text4) => textW2(text4) + GIT.tagPadX * 2;
-function roundedPath(points, r10) {
+var textW2 = (text5) => estimateTextWidth(text5, FONT_SIZES.edgeLabel, FONT_WEIGHTS.edgeLabel);
+var nameW = (text5) => estimateTextWidth(text5, FONT_SIZES.groupHeader, FONT_WEIGHTS.groupHeader);
+var tagW = (text5) => textW2(text5) + GIT.tagPadX * 2;
+function roundedPath(points, r11) {
   const f = (n) => String(Math.round(n * 10) / 10);
   const [first, ...rest] = points;
   if (!first) return "";
@@ -12493,7 +12744,7 @@ function roundedPath(points, r10) {
     }
     const inLen = Math.hypot(at.x - prev.x, at.y - prev.y);
     const outLen = Math.hypot(next.x - at.x, next.y - at.y);
-    const t = Math.min(r10, inLen / 2, outLen / 2);
+    const t = Math.min(r11, inLen / 2, outLen / 2);
     if (t === 0) continue;
     const before = { x: at.x - (at.x - prev.x) / inLen * t, y: at.y - (at.y - prev.y) / inLen * t };
     const after = { x: at.x + (next.x - at.x) / outLen * t, y: at.y + (next.y - at.y) / outLen * t };
@@ -12696,8 +12947,8 @@ function renderGitGraphSvg(positioned, colors, font = "Inter", transparent = fal
   parts.push("</svg>");
   return parts.join("\n");
 }
-function estimateWidth(text4) {
-  return estimateTextWidth(text4, FONT_SIZES.edgeLabel, FONT_WEIGHTS.edgeLabel);
+function estimateWidth(text5) {
+  return estimateTextWidth(text5, FONT_SIZES.edgeLabel, FONT_WEIGHTS.edgeLabel);
 }
 
 // src/treemap/renderer.ts
@@ -12788,9 +13039,182 @@ function renderKanbanSvg(positioned, colors, font = "Inter", transparent = false
   return parts.join("\n");
 }
 
+// src/radar/layout.ts
+var RADAR = {
+  padding: 16,
+  radius: 150,
+  titleSize: 18,
+  titleWeight: 600,
+  titlePad: 10,
+  labelSize: 13,
+  labelWeight: 500,
+  /** The labels' distance from the center, as a share of the radius, and a little more (Mermaid's axisLabelFactor and pad). */
+  labelFactor: 1.05,
+  labelPad: 4,
+  legendGap: 24,
+  legendRow: 20,
+  legendSwatch: 12,
+  legendSwatchGap: 6,
+  legendSize: 13,
+  legendWeight: 400
+};
+function angleOf(index, count) {
+  return 2 * Math.PI * index / count - Math.PI / 2;
+}
+function layoutRadarDiagram(chart, _options = {}) {
+  const R = RADAR;
+  const { axes, curves, options } = chart;
+  const n = axes.length;
+  const radius = R.radius;
+  const lineHeight = R.labelSize;
+  const ringRadii = Array.from({ length: Math.max(0, Math.ceil(options.ticks)) }, (_, i) => radius * (i + 1) / options.ticks);
+  const rings = options.graticule === "polygon" ? ringRadii.map((r11) => axes.map((_, j) => ({ x: r11 * Math.cos(angleOf(j, n)), y: r11 * Math.sin(angleOf(j, n)) }))) : ringRadii;
+  let minX = -radius;
+  let maxX2 = radius;
+  let minY2 = -radius;
+  let maxY2 = radius;
+  const axisLines = axes.map((axis, i) => {
+    const a = angleOf(i, n);
+    const cos = Math.cos(a);
+    const sin = Math.sin(a);
+    const end = { x: radius * cos, y: radius * sin };
+    const at = radius * R.labelFactor + R.labelPad;
+    const x = at * cos;
+    const y = at * sin + (sin > 0.01 ? lineHeight / 2 : sin < -0.01 ? -lineHeight / 2 : 0);
+    const anchor = cos > 0.01 ? "start" : cos < -0.01 ? "end" : "middle";
+    const width2 = measureTextWidth(axis.label, R.labelSize, R.labelWeight);
+    const left = anchor === "start" ? x : anchor === "end" ? x - width2 : x - width2 / 2;
+    minX = Math.min(minX, left);
+    maxX2 = Math.max(maxX2, left + width2);
+    minY2 = Math.min(minY2, y - lineHeight / 2);
+    maxY2 = Math.max(maxY2, y + lineHeight / 2);
+    return { end, label: { text: axis.label, x, y, anchor } };
+  });
+  const allValues = curves.flatMap((c) => c.values);
+  const max = options.max ?? (allValues.length > 0 ? Math.max(...allValues) : options.min);
+  const min = options.min;
+  const scale = (value) => {
+    if (max <= min) return 0;
+    const clipped = Math.min(Math.max(value, min), max);
+    return radius * (clipped - min) / (max - min);
+  };
+  const positionedCurves = [];
+  curves.forEach((curve, index) => {
+    if (n === 0 || curve.values.length !== n) return;
+    const points = curve.values.map((v, i) => {
+      const r11 = scale(v);
+      return { x: r11 * Math.cos(angleOf(i, n)), y: r11 * Math.sin(angleOf(i, n)) };
+    });
+    positionedCurves.push({ index, label: curve.label, points });
+  });
+  const legendRows = options.showLegend ? curves : [];
+  const legendX = maxX2 + R.legendGap;
+  const legendTop = minY2;
+  const legendWidth = legendRows.length > 0 ? R.legendSwatch + R.legendSwatchGap + Math.max(...legendRows.map((c) => measureTextWidth(c.label, R.legendSize, R.legendWeight))) : 0;
+  if (legendRows.length > 0) {
+    maxX2 = legendX + legendWidth;
+    maxY2 = Math.max(maxY2, legendTop + legendRows.length * R.legendRow);
+  }
+  const titleSpace = chart.title ? R.titleSize + R.titlePad * 2 : 0;
+  const dx = R.padding - minX;
+  const dy = R.padding + titleSpace - minY2;
+  const move = (p) => ({ x: p.x + dx, y: p.y + dy });
+  const width = maxX2 - minX + R.padding * 2;
+  const height = maxY2 - minY2 + R.padding * 2 + titleSpace;
+  return {
+    width,
+    height,
+    center: { x: dx, y: dy },
+    graticule: options.graticule,
+    rings: options.graticule === "polygon" ? rings.map((ring) => ring.map(move)) : rings,
+    axes: axisLines.map((a) => ({ end: move(a.end), label: { ...a.label, x: a.label.x + dx, y: a.label.y + dy } })),
+    curves: positionedCurves.map((c) => ({ ...c, points: c.points.map(move) })),
+    legend: legendRows.map((curve, index) => ({
+      index,
+      label: curve.label,
+      x: legendX + dx,
+      y: legendTop + dy + index * R.legendRow + R.legendRow / 2
+    })),
+    ...chart.title ? { title: { text: chart.title, x: width / 2, y: R.padding + R.titlePad + R.titleSize / 2, anchor: "middle" } } : {}
+  };
+}
+
+// src/radar/renderer.ts
+var CURVE_FILL_OPACITY = 0.5;
+var r10 = (n) => String(Math.round(n * 10) / 10);
+function closedRoundCurve(points, tension = 0.17) {
+  const n = points.length;
+  let d = `M${r10(points[0].x)},${r10(points[0].y)}`;
+  for (let i = 0; i < n; i++) {
+    const p0 = points[(i - 1 + n) % n];
+    const p1 = points[i];
+    const p2 = points[(i + 1) % n];
+    const p3 = points[(i + 2) % n];
+    const c1 = { x: p1.x + (p2.x - p0.x) * tension, y: p1.y + (p2.y - p0.y) * tension };
+    const c2 = { x: p2.x - (p3.x - p1.x) * tension, y: p2.y - (p3.y - p1.y) * tension };
+    d += ` C${r10(c1.x)},${r10(c1.y)} ${r10(c2.x)},${r10(c2.y)} ${r10(p2.x)},${r10(p2.y)}`;
+  }
+  return `${d} Z`;
+}
+var pointList = (points) => points.map((p) => `${r10(p.x)},${r10(p.y)}`).join(" ");
+function text4(t, size2, weight, cls) {
+  return `<text x="${r10(t.x)}" y="${r10(t.y)}" text-anchor="${t.anchor}" font-size="${size2}" font-weight="${weight}" dy="${TEXT_BASELINE_SHIFT}" class="${cls}">${escapeXml(t.text)}</text>`;
+}
+function renderRadarSvg(positioned, colors, font = "Inter", transparent = false) {
+  const R = RADAR;
+  const parts = [];
+  const { center } = positioned;
+  parts.push(svgOpenTag(positioned.width, positioned.height, colors, transparent));
+  parts.push(buildStyleBlock(font, false));
+  parts.push(`<style>
+  .radar-ring { fill: none; stroke: var(--_inner-stroke); stroke-width: 1; }
+  .radar-axis { stroke: var(--_line); stroke-width: 1; }
+  .radar-label { fill: var(--_text); }
+  .radar-legend { fill: var(--_text); }
+  .radar-title { fill: var(--_text); }
+</style>`);
+  if (positioned.title) parts.push(text4(positioned.title, R.titleSize, R.titleWeight, "radar-title"));
+  for (const ring of positioned.rings) {
+    if (typeof ring === "number") {
+      parts.push(`<circle cx="${r10(center.x)}" cy="${r10(center.y)}" r="${r10(ring)}" class="radar-ring"/>`);
+    } else if (ring.length > 0) {
+      parts.push(`<polygon points="${pointList(ring)}" class="radar-ring"/>`);
+    }
+  }
+  for (const axis of positioned.axes) {
+    parts.push(`<line x1="${r10(center.x)}" y1="${r10(center.y)}" x2="${r10(axis.end.x)}" y2="${r10(axis.end.y)}" class="radar-axis"/>`);
+  }
+  const paint = 'fill="var(--_node-fill)" stroke="var(--_node-stroke)"';
+  const shapeOf = (curve) => positioned.graticule === "polygon" ? `<polygon points="${pointList(curve.points)}"` : `<path d="${closedRoundCurve(curve.points)}"`;
+  for (const curve of positioned.curves) {
+    parts.push(`<g class="radar-curve" data-id="curve-${curve.index}">`);
+    parts.push(`${shapeOf(curve)} fill="var(--_node-fill)" fill-opacity="${CURVE_FILL_OPACITY}" stroke="none" class="radar-fill"/>`);
+    parts.push("</g>");
+  }
+  for (const curve of positioned.curves) {
+    parts.push(`<g class="radar-curve" data-id="curve-${curve.index}">`);
+    parts.push(`${shapeOf(curve)} fill="none" stroke="var(--_node-stroke)" stroke-width="2" stroke-linejoin="round" class="radar-line"/>`);
+    parts.push("</g>");
+  }
+  for (const axis of positioned.axes) parts.push(text4(axis.label, R.labelSize, R.labelWeight, "radar-label"));
+  for (const item of positioned.legend) {
+    parts.push(`<g class="radar-curve" data-id="curve-${item.index}">`);
+    parts.push(`<rect x="${r10(item.x)}" y="${r10(item.y - R.legendSwatch / 2)}" width="${R.legendSwatch}" height="${R.legendSwatch}" rx="2" ${paint} stroke-width="2" class="radar-swatch"/>`);
+    parts.push("</g>");
+    parts.push(text4(
+      { text: item.label, x: item.x + R.legendSwatch + R.legendSwatchGap, y: item.y, anchor: "start" },
+      R.legendSize,
+      R.legendWeight,
+      "radar-legend"
+    ));
+  }
+  parts.push("</svg>");
+  return parts.join("\n");
+}
+
 // src/index.ts
-function detectDiagramType2(text4) {
-  const firstLine = text4.trim().split(/[\n;]/)[0]?.trim().toLowerCase() ?? "";
+function detectDiagramType2(text5) {
+  const firstLine = text5.trim().split(/[\n;]/)[0]?.trim().toLowerCase() ?? "";
   if (/^xychart(-beta)?\b/.test(firstLine)) return "xychart";
   if (/^pie(?:\s|$)/i.test(firstLine)) return "pie";
   if (/^sequencediagram\s*$/.test(firstLine)) return "sequence";
@@ -12803,6 +13227,7 @@ function detectDiagramType2(text4) {
   if (/^gitgraph(?:[\s:]|$)/.test(firstLine)) return "gitgraph";
   if (/^treemap(?:-beta)?(?:\s|$)/.test(firstLine)) return "treemap";
   if (/^kanban(?:\s|$)/.test(firstLine)) return "kanban";
+  if (/^radar-beta(?:[\s:]|$)/.test(firstLine)) return "radar";
   return "flowchart";
 }
 function buildColors(options) {
@@ -12816,16 +13241,16 @@ function buildColors(options) {
     border: options.border
   };
 }
-function renderMermaidSVG(text4, options = {}) {
-  return withTextMeasurer(options.measureText, () => drawSVG(text4, options));
+function renderMermaidSVG(text5, options = {}) {
+  return withTextMeasurer(options.measureText, () => drawSVG(text5, options));
 }
-function drawSVG(text4, options) {
-  text4 = decodeXML(text4);
+function drawSVG(text5, options) {
+  text5 = decodeXML(text5);
   const colors = buildColors(options);
   const font = options.font ?? "Inter";
   const transparent = options.transparent ?? false;
-  const diagramType = detectDiagramType2(text4);
-  const lines = text4.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("%%"));
+  const diagramType = detectDiagramType2(text5);
+  const lines = text5.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("%%"));
   switch (diagramType) {
     case "sequence": {
       const diagram = parseSequenceDiagram(lines);
@@ -12858,7 +13283,7 @@ function drawSVG(text4, options) {
       return renderTimelineSvg(positioned, colors, font, transparent);
     }
     case "mindmap": {
-      const rawLines = text4.split("\n").filter((l) => l.trim().length > 0 && !l.trim().startsWith("%%"));
+      const rawLines = text5.split("\n").filter((l) => l.trim().length > 0 && !l.trim().startsWith("%%"));
       const diagram = parseMindmapDiagram(rawLines);
       const positioned = layoutMindmapDiagram(diagram, options);
       return renderMindmapSvg(positioned, colors, font, transparent);
@@ -12879,26 +13304,31 @@ function drawSVG(text4, options) {
       return renderGitGraphSvg(positioned, colors, font, transparent);
     }
     case "treemap": {
-      const rawLines = text4.split("\n").filter((l) => l.trim().length > 0 && !l.trim().startsWith("%%"));
+      const rawLines = text5.split("\n").filter((l) => l.trim().length > 0 && !l.trim().startsWith("%%"));
       const chart = parseTreemapDiagram(rawLines);
       const positioned = layoutTreemapDiagram(chart, options);
       return renderTreemapSvg(positioned, colors, font, transparent);
     }
     case "kanban": {
-      const chart = parseKanbanDiagram(text4.split("\n"));
+      const chart = parseKanbanDiagram(text5.split("\n"));
       const positioned = layoutKanbanDiagram(chart, options);
       return renderKanbanSvg(positioned, colors, font, transparent);
     }
+    case "radar": {
+      const chart = parseRadarDiagram(text5);
+      const positioned = layoutRadarDiagram(chart, options);
+      return renderRadarSvg(positioned, colors, font, transparent);
+    }
     case "flowchart":
     default: {
-      const graph = parseMermaid(text4);
+      const graph = parseMermaid(text5);
       const positioned = layoutGraphSync(graph, options);
       return renderSvg(positioned, colors, font, transparent);
     }
   }
 }
-async function renderMermaidSVGAsync(text4, options = {}) {
-  return renderMermaidSVG(text4, options);
+async function renderMermaidSVGAsync(text5, options = {}) {
+  return renderMermaidSVG(text5, options);
 }
 var renderMermaidSync = renderMermaidSVG;
 var renderMermaid = renderMermaidSVGAsync;

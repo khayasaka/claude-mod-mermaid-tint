@@ -272,6 +272,32 @@ test('a treemap is drawn as a picture and in box drawing, its values in one colu
   fs.rmSync(outDir, { recursive: true, force: true })
 })
 
+test('a radar chart is drawn as a picture, with box_colors on or off, and in box drawing, its bars in one column after two-cell names', () => {
+  const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mermaid-tint-'))
+  const request = { ...JETBRAINS, outDir, theme: 'auto', overrides: {}, terminal: {}, prefersDark: true, font: 'auto' }
+  const source = [
+    'radar-beta',
+    '  title 案の比べ合い',
+    '  axis speed["速さ"], cost["手間の少なさ"]',
+    '  curve a["案A"]{4, 1}',
+    '  curve b["案B：ライブラリ"]{2, 3}',
+    '  max 5',
+  ].join('\n')
+  for (const boxColors of [true, false]) {
+    const picture = renderPicture({ key: `rd-${boxColors}`, source, maxColumns: 80, maxRows: 40 }, { ...request, boxColors })
+    assert.equal(fs.readFileSync(picture.file).subarray(1, 4).toString(), 'PNG')
+  }
+  const art = renderText({ key: 'rd', source, kind: 'text', maxColumns: 80 }).text.split('\n')
+  assert.deepEqual(art.filter(line => !line.includes('█')), ['案の比べ合い', '', '速さ', '', '手間の少なさ'])
+  // Every bar starts in the same column, past the two-cell names, and ends with the value over max
+  const rows = art.filter(line => line.includes('█'))
+  const barAt = row => cellWidth(row.slice(0, row.indexOf('█')))
+  assert.equal(rows.length, 4, art.join('\n'))
+  assert.deepEqual(rows.map(barAt), rows.map(() => barAt(rows[0])), art.join('\n'))
+  assert.ok(rows[0].startsWith('  案A ') && rows[0].endsWith('4 / 5'), art.join('\n'))
+  fs.rmSync(outDir, { recursive: true, force: true })
+})
+
 test('a kanban is drawn as a picture and in box drawing, its Japanese text wrapped by kinsoku within 80 columns', () => {
   const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mermaid-tint-'))
   const request = { ...JETBRAINS, outDir, theme: 'auto', overrides: {}, terminal: {}, prefersDark: true, font: 'auto' }

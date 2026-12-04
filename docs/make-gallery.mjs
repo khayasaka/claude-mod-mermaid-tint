@@ -1,4 +1,4 @@
-// Draws docs/kinds.png, the gallery of diagram kinds in the README: fourteen
+// Draws docs/kinds.png, the gallery of diagram kinds in the README: fifteen
 // diagrams about an online shop, each drawn by renderPicture in the
 // github-light theme and set on a card of its own, three to a row. A diagram
 // given { wide: true } takes a card the width of a row instead; none does now.
@@ -141,6 +141,13 @@ title Sales by category
     c[Checkout redesign]@{ assigned: 'Ana', priority: 'High' }
   done[Done]
     d[Search filters]@{ ticket: SHOP-12 }`],
+  ['radar', `radar-beta
+  title Couriers compared
+  axis speed["Speed"], price["Price"], tracking["Tracking"]
+  axis reach["Reach"], care["Care"]
+  curve a["Courier A"]{5, 2, 4, 3, 4}
+  curve b["Courier B"]{3, 5, 2, 4, 3}
+  max 5`],
 ]
 
 const THEME = 'github-light'

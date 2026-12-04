@@ -17,7 +17,7 @@ import path from 'node:path'
 
 import { THEMES, parseMermaid, renderMermaidASCII, renderMermaidSVG } from '../vendor/beautiful-mermaid/index.mjs'
 
-import { colorBoxes } from './box-colors.mjs'
+import { SERIES_CLASSES, colorBoxes } from './box-colors.mjs'
 import { resolveCss } from './css.mjs'
 import { pickFonts } from './fonts.mjs'
 import { fixMarkerOrient } from './markers.mjs'
@@ -216,9 +216,12 @@ export function renderPicture(item, request) {
   const widths = measureTexts(asked, fonts, font, Resvg)
   const drawn = renderMermaidSVG(source, { ...options, measureText: (text, style) => widths.get(textKey(text, style)) })
   // Turn arrow heads so resvg can read them, remove small steps in edges, and give each box its own color.
-  // With box_colors set to false, boxes keep beautiful-mermaid's colors
+  // With box_colors set to false, boxes keep beautiful-mermaid's colors, but a chart's series are still told apart by color
   const straight = straightenEdges(fixMarkerOrient(drawn))
-  const raw = request.boxColors === false ? straight : colorBoxes(straight, { theme, light: isLight(colors.bg) })
+  const light = isLight(colors.bg)
+  const raw = request.boxColors === false
+    ? colorBoxes(straight, { theme, light, classes: SERIES_CLASSES })
+    : colorBoxes(straight, { theme, light })
   const viewBox = /viewBox="([^"]+)"/.exec(raw)
   const [, , width, height] = (viewBox?.[1] ?? '0 0 0 0').split(/\s+/).map(Number)
   if (!(width > 0 && height > 0)) throw new Error('nothing to draw')

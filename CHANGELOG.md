@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.15.0
+
+- Draws `radar-beta`, as pictures and in box drawing; it was left as code before. Axes, curves with their values in the axes' order or by axis name, `title`, `max`, `min`, `ticks`, `graticule` and `showLegend` are read; `accTitle`, `accDescr` and comments are skipped. As in Mermaid, statements need no line breaks between them, and a chart without axes, a curve without values, values that mix both forms or a value missing for an axis leaves the chart as code. The options in a frontmatter block (`axisScaleFactor`, `curveTension` and the like) and the theme variables are not read, and a chart that starts with a frontmatter block stays code.
+- In pictures, the axes run from the center, the first straight up and the rest clockwise, with the graticule as circles or polygons and each curve's values from `min` at the center to `max` at the rim, as in Mermaid; `max` is the largest value where not given. Each curve is drawn in a color of its own from the theme's box colors, with a translucent fill, and its lines over all the fills, so no curve hides another's line. Unlike Mermaid, the chart grows to fit its axis names rather than cutting them, and the legend stands to the right of the chart rather than over its corner. A curve with a different number of values than axes is left out of the chart, as in Mermaid.
+- A radar chart's curves are colored with `box_colors` set to `false` too, as a chart's series must be told apart, as a pie chart's slices are.
+- In box drawing, each axis is a heading, with a bar from `min` to `max` for each curve under it and the curve's value over `max`, so the curves can be compared along each axis. A chart fits 80 columns: long names take columns from the bars, and are never cut.
+- Tells Claude that `radar-beta` is drawn, where `teach_claude` is on. Pictures drawn before are drawn again.
+- Updates the bundled beautiful-mermaid to commit `e92aa74` of the fork, which adds the radar charts.
+
 ## 0.14.0
 
 - Draws `kanban`, as pictures and in box drawing; it was left as code before. Columns and cards are told apart by indentation, as in Mermaid, and a card's `@{ … }` gives its `assigned`, `ticket`, `priority` and `label`. Node shapes, `:::class` and `::icon()` are read but not drawn, as in Mermaid's kanban. As in Mermaid, a card indented less than the columns, text after a node or a shape name in capitals leaves the chart as code. Stray spaces and a `%%` comment after a node are ignored. The options in a frontmatter block (`ticketBaseUrl` and the like) are not read.

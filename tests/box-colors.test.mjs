@@ -5,7 +5,7 @@ import { test } from 'node:test'
 
 import { renderMermaidSVG } from '../vendor/beautiful-mermaid/index.mjs'
 
-import { PALETTES, colorBoxes } from '../scripts/box-colors.mjs'
+import { PALETTES, SERIES_CLASSES, colorBoxes } from '../scripts/box-colors.mjs'
 import { resolveCss } from '../scripts/css.mjs'
 
 // For each box group in the SVG (class and data-id), the attributes of the first shape inside
@@ -143,4 +143,37 @@ test('each kanban column is tinted in a color of its own, its cards outlined in 
     assert.ok(body.includes(`fill="color-mix(in srgb, ${color} 14%, var(--bg))" stroke="${color}"`), body)
     assert.ok(body.includes(`fill="var(--bg)" stroke="${color}"`), body)
   })
+})
+
+// For each radar-curve group in the SVG, its data-id and the fill and stroke of its shape
+function radarParts(svg) {
+  return [...svg.matchAll(/<g class="radar-curve" data-id="([^"]*)">\s*<(?:path|rect)\b([^>]*)>/g)].map(m => ({
+    id: m[1],
+    fill: /fill="([^"]*)"/.exec(m[2])?.[1],
+    stroke: /stroke="([^"]*)"/.exec(m[2])?.[1],
+  }))
+}
+
+const RADAR = 'radar-beta\n  axis a, b, c\n  curve x{1, 2, 3}\n  curve y{3, 2, 1}'
+
+test("each radar curve's fill, line and legend swatch share a color of its own", () => {
+  const parts = radarParts(colorBoxes(renderMermaidSVG(RADAR, {}), { theme: 'nord-light', light: true }))
+  // A fill, a line and a swatch for each of the two curves
+  assert.equal(parts.length, 6)
+  for (const part of parts) {
+    const color = PALETTES['nord-light'][Number(part.id.replace('curve-', ''))]
+    const tint = `color-mix(in srgb, ${color} 14%, var(--bg))`
+    assert.ok(part.fill === tint || part.stroke === color, JSON.stringify(part))
+    assert.ok(part.fill !== 'var(--_node-fill)' && part.stroke !== 'var(--_node-stroke)', JSON.stringify(part))
+  }
+})
+
+test('with SERIES_CLASSES alone (box_colors set to false), radar curves are colored but boxes keep the theme color', () => {
+  const parts = radarParts(colorBoxes(renderMermaidSVG(RADAR, {}), { theme: 'nord-light', light: true, classes: SERIES_CLASSES }))
+  assert.deepEqual(new Set(parts.map(p => p.stroke === 'none' ? p.fill : p.stroke)).size, 4)
+  const flow = colorBoxes(renderMermaidSVG('graph TD\n  A --> B', {}), { theme: 'nord-light', light: true, classes: SERIES_CLASSES })
+  for (const box of boxes(flow)) {
+    assert.equal(box.stroke, 'var(--_node-stroke)')
+    assert.equal(box.fill, 'var(--_node-fill)')
+  }
 })
