@@ -133,3 +133,14 @@ test('resolveCss turns the fill into a plain color mixed into the background', (
   assert.equal(a.fill, '#e8edf3')
   assert.ok(!out.includes('color-mix('), 'color-mix() left in the SVG')
 })
+
+test('each kanban column is tinted in a color of its own, its cards outlined in it and left in the background color', () => {
+  const svg = colorBoxes(renderMermaidSVG('kanban\n  todo[Todo]\n    a[A]\n  done[Done]\n    b[B]', {}), { theme: 'nord-light', light: true })
+  const columns = [...svg.matchAll(/<g class="kanban-column" data-id="[^"]*">([\s\S]*?)<\/g>/g)].map(m => m[1])
+  assert.equal(columns.length, 2)
+  columns.forEach((body, i) => {
+    const color = PALETTES['nord-light'][i]
+    assert.ok(body.includes(`fill="color-mix(in srgb, ${color} 14%, var(--bg))" stroke="${color}"`), body)
+    assert.ok(body.includes(`fill="var(--bg)" stroke="${color}"`), body)
+  })
+})

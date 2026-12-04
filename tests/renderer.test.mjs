@@ -272,6 +272,29 @@ test('a treemap is drawn as a picture and in box drawing, its values in one colu
   fs.rmSync(outDir, { recursive: true, force: true })
 })
 
+test('a kanban is drawn as a picture and in box drawing, its Japanese text wrapped by kinsoku within 80 columns', () => {
+  const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mermaid-tint-'))
+  const request = { ...JETBRAINS, outDir, theme: 'auto', overrides: {}, terminal: {}, prefersDark: true, font: 'auto' }
+  // A comma falls where the 78th column would start a line, so the letter before it goes along
+  const source = [
+    'kanban',
+    '  todo[やること]',
+    `    a[${'あ'.repeat(38)}、いうえお]@{ assigned: 'まゆ', priority: 'High' }`,
+    '  done[完了]',
+  ].join('\n')
+  const picture = renderPicture({ key: 'kb', source, maxColumns: 80, maxRows: 40 }, request)
+  assert.equal(fs.readFileSync(picture.file).subarray(1, 4).toString(), 'PNG')
+  const art = renderText({ key: 'kb', source, kind: 'text', maxColumns: 80 }).text.split('\n')
+  assert.deepEqual(art, [
+    'やること (1)',
+    `└─ ${'あ'.repeat(37)}`,
+    '   あ、いうえお  [High] @まゆ',
+    '完了 (0)',
+  ])
+  assert.ok(Math.max(...art.map(cellWidth)) <= 80, art.join('\n'))
+  fs.rmSync(outDir, { recursive: true, force: true })
+})
+
 test("a formula that turns into a colon is left as TeX in a timeline, where a colon divides events", () => {
   const source = 'timeline\n  2026 : f $\\colon$ g'
   const tex = '$\\colon$'

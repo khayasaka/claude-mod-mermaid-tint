@@ -1,4 +1,4 @@
-// Draws docs/kinds.png, the gallery of diagram kinds in the README: thirteen
+// Draws docs/kinds.png, the gallery of diagram kinds in the README: fourteen
 // diagrams about an online shop, each drawn by renderPicture in the
 // github-light theme and set on a card of its own, three to a row. A diagram
 // given { wide: true } takes a card the width of a row instead; none does now.
@@ -133,6 +133,14 @@ title Sales by category
     "Phones": 35
     "Audio": 15
 "Books": 20`],
+  ['kanban', `kanban
+  todo[To do]
+    a[Gift wrapping]@{ priority: 'Low' }
+    b[Size guide]
+  doing[In progress]
+    c[Checkout redesign]@{ assigned: 'Ana', priority: 'High' }
+  done[Done]
+    d[Search filters]@{ ticket: SHOP-12 }`],
 ]
 
 const THEME = 'github-light'

@@ -306,7 +306,12 @@ function restoreWide(art, stand) {
   return out
 }
 
+// Kinds whose box drawing counts two-cell letters itself, and wraps text by
+// Japanese line breaking rules, which need the letters as they are.
+const COUNTS_WIDE = new Set(['kanban'])
+
 function boxDrawing(source) {
+  if (COUNTS_WIDE.has(kindOf(source).toLowerCase())) return renderMermaidASCII(source, { colorMode: 'none' })
   const held = holdWide(source)
   if (held !== undefined && held.stand.size > 0) {
     const art = restoreWide(renderMermaidASCII(held.source, { colorMode: 'none' }), held.stand)

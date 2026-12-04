@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.14.0
+
+- Draws `kanban`, as pictures and in box drawing; it was left as code before. Columns and cards are told apart by indentation, as in Mermaid, and a card's `@{ … }` gives its `assigned`, `ticket`, `priority` and `label`. Node shapes, `:::class` and `::icon()` are read but not drawn, as in Mermaid's kanban. As in Mermaid, a card indented less than the columns, text after a node or a shape name in capitals leaves the chart as code. Stray spaces and a `%%` comment after a node are ignored. The options in a frontmatter block (`ticketBaseUrl` and the like) are not read.
+- In pictures, the columns stand side by side with their names at the top and their cards stacked under them, each card with its text wrapped at the left, its ticket and person assigned below, and a bar along its left in its priority's color (`Very High`, `High`, `Low` and `Very Low`, as in Mermaid). With `box_colors` on, each column is tinted, and its cards outlined, in a color of its own.
+- In box drawing, each column is a heading with its number of cards, its cards listed under it on tree lines, each followed by its priority, ticket and person assigned. A chart fits 80 columns.
+- A card's text wraps by Japanese line breaking rules (kinsoku) in both: a punctuation mark, a closing bracket or a small kana does not start a line, and an opening bracket does not end one. Box drawing of a `kanban` gets two-cell letters as they are, rather than the stand-ins other kinds get, so the rules can see them. Markdown markers in a text are dropped, and `<br>` breaks the line.
+- Tells Claude that `kanban` is drawn, where `teach_claude` is on. Pictures drawn before are drawn again.
+- Updates the bundled beautiful-mermaid to commit `3d9a59b` of the fork, which adds the kanban boards.
+
 ## 0.13.0
 
 - Draws `treemap-beta` (and `treemap`), as pictures and in box drawing; it was left as code before. Sections, leaves with their values (written with `:` or `,`), nesting by indentation, `title`, and `:::class` with `classDef` are read; `accTitle`, `accDescr` and comments are skipped. As in Mermaid, a negative value or a line that is neither a section nor a leaf leaves the chart as code. Stray spaces Mermaid trips on, such as at the end of a line or before a comment, are ignored. The options in a frontmatter block (`valueFormat` and the like) and the theme variables are not read.

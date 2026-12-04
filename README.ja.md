@@ -32,6 +32,7 @@ Claude が ` ```mermaid ` のコードブロックを書くと、その場所に
   ガントチャートは、タグの付いていない棒が section ごとに同じ色になります。
   gitGraph は、ブランチごとに線とコミットが同じ色になります。
   treemap は、一番上の section ごとに、その中の箱が同じ色になります。
+  kanban は、列ごとに、列の塗りとその中のカードの枠が同じ色になります。
   設定の `box_colors` を `false` にすると、元と同じテーマの1色に戻ります。
 - **図が残り続けない**：描いた図は、セッションの scratchpad に置きます。
   Claude Code が古いセッションを片付けるときに、図も一緒に消えます。
@@ -42,7 +43,7 @@ Claude が ` ```mermaid ` のコードブロックを書くと、その場所に
     元は、矢印の手前で線が少し折れて見えることがありました。
   - 矢印の向きを、resvg が読める形に書き直します。
     元は、クラス図の矢印が下向きの線でも右を向き、継承の三角・集約とコンポジションのひし形・`<-->` の始点の矢印が出ず、シーケンス図の左向きの矢印が右を向いていました。
-- **描ける図が多い**：`pie`・`timeline`・`mindmap`・`gantt`・`gitGraph`・`quadrantChart`・`treemap-beta` も、画像と罫線の両方で描きます。
+- **描ける図が多い**：`pie`・`timeline`・`mindmap`・`gantt`・`gitGraph`・`quadrantChart`・`treemap-beta`・`kanban` も、画像と罫線の両方で描きます。
   元はコードのまま残していました。
 - **日本語などのラベルでも罫線の図がずれない**：中国語・日本語・韓国語の文字や幅の広い絵文字のように、ターミナルで2マスになる文字を2マスとして配置します。
   元は、その後ろの罫線が1マス左にずれていました。
@@ -111,7 +112,7 @@ mod が自分で自分を更新することはありません。
 
 ## 描ける図
 
-フローチャート（`graph`・`flowchart`、向きはどれでも）、`sequenceDiagram`、`stateDiagram-v2`、`classDiagram`、`erDiagram`、`xychart-beta`（棒グラフと折れ線グラフ）、`pie`、`timeline`、`mindmap`、`gantt`、`gitGraph`、`quadrantChart`、`treemap-beta` です。
+フローチャート（`graph`・`flowchart`、向きはどれでも）、`sequenceDiagram`、`stateDiagram-v2`、`classDiagram`、`erDiagram`、`xychart-beta`（棒グラフと折れ線グラフ）、`pie`、`timeline`、`mindmap`、`gantt`、`gitGraph`、`quadrantChart`、`treemap-beta`、`kanban` です。
 ほかの種類（`journey`・`sankey-beta` など）や、読み取れない図は、Claude が書いたままのコードブロックで残ります。
 `gantt` は、`todayMarker`・`click`・`displayMode` の行を読み飛ばして描き、日付は UTC で計算します。
 週の目盛りは、`weekday` の指定が無ければ月曜から始めます（Mermaid は日曜からです）。
@@ -129,9 +130,13 @@ frontmatter の設定とテーマの変数は読みません。
 値 0 の葉と、子の無い section は描きません。
 名前は途中で切りません。
 frontmatter の設定（`valueFormat` など）とテーマの変数は読みません。
+`kanban` は、Mermaid と同じく列を横に並べてカードを積み、カードにチケット番号と担当者、priority の色の線を描きます。
+罫線では、列ごとの見出しの下にカードを並べ、カードの後ろに priority・チケット番号・担当者を書きます。
+どちらも、カードの本文は禁則処理をして折り返し、markdown の記号は外します。
+Mermaid の kanban と同じく、ノードの形・`:::class`・`::icon()` は描かず、frontmatter の設定（`ticketBaseUrl` など）も読みません。
 どの種類も、画像と罫線の両方で描きます。
 
-![オンラインショップを題材にした13の小さな図を、白いカードに3枚ずつ並べたもの。フローチャート・シーケンス図・状態遷移図・クラス図・ER 図・マインドマップ・棒グラフ・円グラフ・タイムライン・ガントチャート・gitGraph・quadrantChart・treemap](docs/kinds.png)
+![オンラインショップを題材にした14の小さな図を、白いカードに3枚ずつ並べたもの。フローチャート・シーケンス図・状態遷移図・クラス図・ER 図・マインドマップ・棒グラフ・円グラフ・タイムライン・ガントチャート・gitGraph・quadrantChart・treemap・kanban](docs/kinds.png)
 
 *どの種類も `github-light` のテーマで、ラベルのフォントは Segoe UI。画像を開くとラベルが読めます。*
 
@@ -179,7 +184,7 @@ beautiful-mermaid のテーマを選ぶと、そのテーマの背景の上に�
 | `teach_claude` | `true` | 画像を描くセッションで、システムプロンプトに図の節を足します。 |
 | `theme` | `auto` | `auto` か、`zinc-light`・`zinc-dark`・`tokyo-night`・`tokyo-night-storm`・`tokyo-night-light`・`catppuccin-mocha`・`catppuccin-latte`・`nord`・`nord-light`・`dracula`・`github-light`・`github-dark`・`solarized-light`・`solarized-dark`・`one-dark` のどれかです。 |
 | `colors` | なし | テーマより優先する色を、`キー=#rrggbb` の組を空白で区切って書きます。キーは `bg`（背景）・`fg`（文字）・`line`（線）・`accent`（矢印の先・強調・グラフの系列）・`muted`（補助の文字）・`surface`（箱の塗り）・`border`（箱の枠）です。例：`accent=#7aa2f7 line=#5c6370` |
-| `box_colors` | `true` | 箱ごとに、テーマの配色から違う色の枠と薄い塗りを付けます。タイムラインは時期ごと、マインドマップは中心から出た枝ごと、ガントチャートのタグの付いていない棒は section ごと、gitGraph はブランチごと、treemap は一番上の section ごとに1色です。`false` にすると、テーマの1色になります。図の中で `style` を書いた箱は、その色のままです。 |
+| `box_colors` | `true` | 箱ごとに、テーマの配色から違う色の枠と薄い塗りを付けます。タイムラインは時期ごと、マインドマップは中心から出た枝ごと、ガントチャートのタグの付いていない棒は section ごと、gitGraph はブランチごと、treemap は一番上の section ごと、kanban は列ごとに1色です。`false` にすると、テーマの1色になります。図の中で `style` を書いた箱は、その色のままです。 |
 | `font` | `auto` | ラベルのフォントです。`auto` は、macOS では Helvetica Neue、Linux では DejaVu Sans・Noto Sans・Liberation Sans、Windows では Segoe UI です。またはインストール済みのフォントの名前を書きます。ハングルなどの CJK の文字は、その文字を持つシステムのフォントで描きます。フォントに無い文字を含むラベルは、ラベル全体をその代わりのフォントで描きます。 |
 | `text_scale` | `1` | ターミナルの文字に対するラベルの大きさです。 |
 | `node_path` | `node` | 描画に使う Node.js の実行ファイルです。 |
