@@ -3,6 +3,11 @@
 // github-light theme and set on a card of its own, three to a row. A diagram
 // given { wide: true } takes a card the width of a row instead; none does now.
 //
+// It also draws each diagram alone as docs/kinds/<kind>.png, and writes each
+// kind's picture and its box drawing (renderText) between the
+// <!-- kinds:start --> and <!-- kinds:end --> markers of README.md and
+// README.ja.md, so a kind's two drawings stand side by side in the READMEs.
+//
 // Run with `node docs/make-gallery.mjs` after a change that draws diagrams
 // differently (one that raises LOCAL_REVISION), on a machine with Segoe UI.
 import fs from 'node:fs'
@@ -11,7 +16,7 @@ import path from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 
-import { diagramColors, renderPicture } from '../scripts/diagram.mjs'
+import { diagramColors, renderPicture, renderText } from '../scripts/diagram.mjs'
 import { pickFonts } from '../scripts/fonts.mjs'
 
 const require = createRequire(import.meta.url)
@@ -19,6 +24,7 @@ const { Resvg } = require('@resvg/resvg-js')
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const outFile = path.join(here, 'kinds.png')
+const kindDir = path.join(here, 'kinds')
 
 // One row each for flows, structures and data. Flowcharts and state diagrams
 // run left to right to suit the wide cards; the ER diagram has two entities,
@@ -123,7 +129,7 @@ const DIAGRAMS = [
   Gift cards: [0.75, 0.7]
   Dark mode: [0.2, 0.35]
   Live chat: [0.8, 0.25]`],
-  ['treemap', `treemap-beta
+  ['treemap-beta', `treemap-beta
 title Sales by category
 "Clothing"
     "Shirts": 40
@@ -141,7 +147,7 @@ title Sales by category
     c[Checkout redesign]@{ assigned: 'Ana', priority: 'High' }
   done[Done]
     d[Search filters]@{ ticket: SHOP-12 }`],
-  ['radar', `radar-beta
+  ['radar-beta', `radar-beta
   title Couriers compared
   axis speed["Speed"], price["Price"], tracking["Tracking"]
   axis reach["Reach"], care["Care"]
@@ -165,6 +171,44 @@ const RADIUS = 18
 // come out about as big as in themes.png.
 const MAX_SCALE = 0.5
 
+// Each kind's own picture: drawn at this scale from renderPicture's (labels
+// about 24 px) and shown at half its width, so it stays sharp on high-density
+// screens. A picture wider than KIND_MAX_W is scaled down to it.
+const KIND_SCALE = 2 / 3
+const KIND_MAX_W = 1440
+const KIND_PAD = 24
+
+// The README files and how each names a kind's picture for screen readers.
+const READMES = [
+  { file: 'README.md', alt: kind => `The ${kind} example drawn as a picture` },
+  { file: 'README.ja.md', alt: kind => `${kind} の例を画像で描いたもの` },
+]
+const START = '<!-- kinds:start -->'
+const END = '<!-- kinds:end -->'
+
+/** A PNG of an SVG, with the labels' fonts. */
+function toPng(svg, fonts) {
+  return new Resvg(svg, { fitTo: { mode: 'original' }, font: { loadSystemFonts: false, fontFiles: fonts.files, defaultFontFamily: FONT } })
+    .render()
+    .asPng()
+}
+
+/** A kind's picture and its box drawing, folded under the kind's name. */
+function kindSection(tile, alt) {
+  return [
+    '<details>',
+    `<summary><code>${tile.kind}</code></summary>`,
+    '',
+    `<img src="docs/kinds/${tile.file}" alt="${alt(tile.kind)}" width="${tile.shownWidth}">`,
+    '',
+    '```text',
+    tile.text,
+    '```',
+    '',
+    '</details>',
+  ].join('\n')
+}
+
 const tileDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mermaid-tint-gallery-'))
 try {
   // The values the mod draws with in a terminal: ROW_PX and the cell's shape before it is measured.
@@ -173,7 +217,10 @@ try {
     const { file } = renderPicture({ key: `tile-${i}`, source, math: [], maxColumns: 255, maxRows: 255 }, request)
     const png = fs.readFileSync(file)
     // The width and the height from the PNG's IHDR chunk.
-    return { kind, wide, png, width: png.readUInt32BE(16), height: png.readUInt32BE(20) }
+    // Box drawing as the mod draws it where pictures can't be shown. A few run past 80 columns
+    // (the flowchart running left to right), which a terminal of 120 columns holds.
+    const { text } = renderText({ key: `text-${i}`, source, math: [], maxColumns: 120 })
+    return { kind, wide, png, text, width: png.readUInt32BE(16), height: png.readUInt32BE(20) }
   })
 
   // Each card's place: three to a row, a wide card alone on a row of its own.
@@ -218,11 +265,38 @@ try {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="${page.bg}"/>${cards.join('')}</svg>`
 
   const fonts = pickFonts({ font: FONT })
-  const png = new Resvg(svg, { fitTo: { mode: 'original' }, font: { loadSystemFonts: false, fontFiles: fonts.files, defaultFontFamily: FONT } })
-    .render()
-    .asPng()
-  fs.writeFileSync(outFile, png)
+  fs.writeFileSync(outFile, toPng(svg, fonts))
   console.log(`${outFile}: ${width}x${height}, scale ${scale.toFixed(3)}`)
+
+  // Each kind alone, on the card's background with a margin
+  fs.mkdirSync(kindDir, { recursive: true })
+  for (const tile of tiles) {
+    const kindScale = Math.min(KIND_SCALE, (KIND_MAX_W - KIND_PAD * 2) / tile.width)
+    const w = Math.round(tile.width * kindScale + KIND_PAD * 2)
+    const h = Math.round(tile.height * kindScale + KIND_PAD * 2)
+    const kindSvg = [
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">`,
+      `<rect width="100%" height="100%" fill="${card.bg}"/>`,
+      `<image x="${KIND_PAD}" y="${KIND_PAD}" width="${tile.width * kindScale}" height="${tile.height * kindScale}" href="data:image/png;base64,${tile.png.toString('base64')}"/>`,
+      '</svg>',
+    ].join('')
+    tile.file = `${tile.kind}.png`
+    tile.shownWidth = Math.round(w / 2)
+    fs.writeFileSync(path.join(kindDir, tile.file), toPng(kindSvg, fonts))
+    console.log(`${path.join(kindDir, tile.file)}: ${w}x${h}`)
+  }
+
+  // The kinds' sections between the markers of each README; the rest of the file is left as it is
+  for (const readme of READMES) {
+    const file = path.join(here, '..', readme.file)
+    const old = fs.readFileSync(file, 'utf8')
+    const start = old.indexOf(START)
+    const end = old.indexOf(END)
+    if (start < 0 || end < start) throw new Error(`${readme.file}: the ${START} and ${END} markers are missing`)
+    const sections = tiles.map(tile => kindSection(tile, readme.alt)).join('\n\n')
+    fs.writeFileSync(file, `${old.slice(0, start + START.length)}\n\n${sections}\n\n${old.slice(end)}`)
+    console.log(`${file}: ${tiles.length} kinds`)
+  }
 } finally {
   fs.rmSync(tileDir, { recursive: true, force: true })
 }

@@ -78,11 +78,31 @@ Then restart Claude Code. The mod does not update itself.
 
 ## Diagrams it draws
 
-Flowcharts (`graph` and `flowchart`, in any direction), `sequenceDiagram`, `stateDiagram-v2`, `classDiagram`, `erDiagram`, `xychart-beta` (bar and line charts), `pie`, `timeline`, `mindmap`, `gantt`, `gitGraph`, `quadrantChart`, `treemap-beta`, `kanban` and `radar-beta`. A block of another kind, such as `journey` or `sankey-beta`, or one that doesn't parse, stays a code block, as Claude wrote it. A `gantt` chart is drawn without its `todayMarker`, `click` and `displayMode` lines, its week ticks start on Mondays unless `weekday` says otherwise (Mermaid starts them on Sundays), and dates are worked out in UTC; one that refers to a task it doesn't define, or has a date its `dateFormat` doesn't read, stays code, where Mermaid would put the task at today's date. A `gitGraph` labels only the commits given an `id`, as Mermaid's made-up ids change with every drawing; in box drawing its commits run one to a row, the newest on top, as `git log --graph` shows them. Its options in a frontmatter block (`showBranches`, `mainBranchName` and the like) and its theme variables are not read, and a `gitGraph` that starts with a frontmatter block stays code. A `quadrantChart` draws its points' styles too (`radius`, `color`, `stroke-color` and `stroke-width`, `:::class` and `classDef`), and puts each point's name where it covers no other name or point, where Mermaid leaves it below the point; in box drawing its points are numbers, with each number's name and coordinates listed below the chart. Its frontmatter options and theme variables are not read. A `treemap-beta` (or `treemap`) is drawn as nested boxes, as in Mermaid, with `classDef` styles; in box drawing its nesting is a tree, each item with its value, a bar of its share of the whole and that share in percent, largest first. A leaf of 0 and a section without leaves are left out, names are never cut, and its frontmatter options (`valueFormat` and the like) and theme variables are not read. A `kanban` is drawn as columns of cards side by side, as in Mermaid, each card with its ticket and person assigned, and a bar in its priority's color; in box drawing each column is a heading with its cards listed under it, each followed by its priority, ticket and person assigned. A card's text wraps by Japanese line breaking rules (kinsoku) in both, its markdown markers dropped. Node shapes, `:::class` and `::icon()` are not drawn, as in Mermaid's kanban, and its frontmatter options (`ticketBaseUrl` and the like) are not read. A `radar-beta` is drawn as curves around a center, as in Mermaid, each in a color of its own, with the chart grown to fit its axis names and the legend to its right; in box drawing each axis is a heading with a bar from `min` to `max` for each curve under it and the curve's value over `max`. Its frontmatter options (`axisScaleFactor`, `curveTension` and the like) and theme variables are not read, and a `radar-beta` that starts with a frontmatter block stays code. Every kind is drawn both as a picture and in box drawing.
+These kinds are drawn, each both as a picture and in box drawing. A block of another kind, such as `journey` or `sankey-beta`, or one that doesn't parse, stays a code block, as Claude wrote it.
+
+| Kind | In box drawing | Notes |
+|---|---|---|
+| Flowcharts (`graph`, `flowchart`) | Boxes joined by arrows | Any direction. |
+| `sequenceDiagram` | Participants over their lifelines, with the messages between them | |
+| `stateDiagram-v2` | Boxes joined by arrows, as a flowchart | |
+| `classDiagram` | Classes as boxes with their members, joined by their relations | |
+| `erDiagram` | Entities as boxes with their attributes, joined by their relations | |
+| `mindmap` | A tree from the root | |
+| `xychart-beta` | The bars or lines on the axes | Bar and line charts. |
+| `pie` | A bar for each slice, with its share | |
+| `timeline` | A box for each period, with its events beside it | |
+| `gantt` | A bar for each task on a date axis | `todayMarker`, `click` and `displayMode` lines are skipped, and dates are worked out in UTC. Week ticks start on Mondays unless `weekday` says otherwise (Mermaid starts them on Sundays). A chart that refers to a task it doesn't define, or has a date its `dateFormat` doesn't read, stays code, where Mermaid would put the task at today's date. |
+| `gitGraph` | One commit to a row, the newest on top, as `git log --graph` shows them | Only the commits given an `id` are labeled, as Mermaid's made-up ids change with every drawing. |
+| `quadrantChart` | The quadrants with the points as numbers, and each number's name and coordinates listed below | The points' styles are drawn too (`radius`, `color`, `stroke-color` and `stroke-width`, `:::class` and `classDef`). Each point's name is put where it covers no other name or point, where Mermaid leaves it below the point. |
+| `treemap-beta` (or `treemap`) | A tree, each item with its value, a bar of its share of the whole and that share in percent, largest first | Drawn as nested boxes, as in Mermaid, with `classDef` styles. A leaf of 0 and a section without leaves are left out, and names are never cut. |
+| `kanban` | Each column as a heading, with its cards listed under it, each followed by its priority, ticket and person assigned | Drawn as columns of cards side by side, as in Mermaid, each card with its ticket, person assigned and a bar in its priority's color. A card's text wraps by Japanese line breaking rules (kinsoku), its markdown markers dropped. Node shapes, `:::class` and `::icon()` are not drawn, as in Mermaid's kanban. |
+| `radar-beta` | Each axis as a heading, with a bar from `min` to `max` for each curve under it and the curve's value over `max` | Drawn as curves around a center, as in Mermaid, each in a color of its own, with the chart grown to fit its axis names and the legend to its right. |
+
+The options in a frontmatter block (such as `showBranches`, `valueFormat`, `ticketBaseUrl` or `curveTension`) and the theme variables of `gitGraph`, `quadrantChart`, `treemap-beta`, `kanban` and `radar-beta` are not read. A `gitGraph` or `radar-beta` that starts with a frontmatter block stays code.
 
 ![Fifteen small diagrams about an online shop, each on a white card, three to a row: a flowchart, a sequence diagram, a state diagram, a class diagram, an ER diagram, a mind map, a bar chart, a pie chart, a timeline, a gantt chart, a git graph, a quadrant chart, a treemap, a kanban board and a radar chart](docs/kinds.png)
 
-*Each kind in the `github-light` theme, with Segoe UI for labels. Open the picture to read the labels.*
+*Each kind in the `github-light` theme, with Segoe UI for labels. Each one's picture and box drawing are side by side under [Each kind, as a picture and in box drawing](#each-kind-as-a-picture-and-in-box-drawing).*
 
 A diagram is drawn when its code block is closed and stands at the top level of the reply or in a list item. One in a list item is drawn at the item's indent. One inside a block quote stays code, and so does one still streaming in, until its closing fence arrives. A diagram wider than the terminal is shrunk to fit, and one taller than the screen is shrunk toward the screen's height, its labels no smaller than 60% of their size.
 
@@ -91,6 +111,366 @@ Math in a label, written between `$` signs as in LaTeX (or `$$`, `\(…\)`, `\[�
 The mod adds a short section to Claude's system prompt, only in sessions where it draws pictures, that says Mermaid blocks are shown as diagrams, which kinds are drawn, and to keep diagrams small with short labels. Set `teach_claude` to `false` to leave the system prompt alone; Claude then draws diagrams only when it writes them on its own or you ask for one.
 
 It works beside [LaTeX Inline](https://github.com/dazebug/latex-inline): in a reply that holds both diagrams and math, each mod draws its own part, whichever runs first. Use LaTeX Inline 0.3.3 or later with it, so the two leave the same blank rows between their parts.
+
+### Each kind, as a picture and in box drawing
+
+Open a kind to see the gallery's diagram drawn alone as a picture, and in box drawing as the mod draws it where pictures can't be shown.
+
+<!-- kinds:start -->
+
+<details>
+<summary><code>flowchart</code></summary>
+
+<img src="docs/kinds/flowchart.png" alt="The flowchart example drawn as a picture" width="627">
+
+```text
+┌──────┐     ┌──────────┐     ◇───────◇        ┌───────────────┐
+│      │     │          │     │       │        │               │
+│ Cart ├────►│ Checkout ├────►│ Paid? │ ├─Yes─►│   Ship order  │
+│      │     │          │     │       │        │               │
+└──────┘     └──────────┘     ◇───┬───◇        └───────────────┘
+                                  │
+                                  │
+                                  │
+                                  │
+                                  │
+                                  │            ┌───────────────┐
+                                  │            │               │
+                                  └────No─────►│ Retry payment │
+                                               │               │
+                                               └───────────────┘
+```
+
+</details>
+
+<details>
+<summary><code>sequenceDiagram</code></summary>
+
+<img src="docs/kinds/sequenceDiagram.png" alt="The sequenceDiagram example drawn as a picture" width="431">
+
+```text
+┌──────┐          ┌──────┐       ┌──────────┐
+│ User │          │ Shop │       │ Payments │
+└───┬──┘          └───┬──┘       └─────┬────┘
+    │                 │                │
+    │   Place order   │                │
+    │─────────────────▶                │
+    │                 │                │
+    │                 │  Charge card   │
+    │                 │────────────────▶
+    │                 │                │
+    │                 │   Approved     │
+    │                 ◀╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌│
+    │                 │                │
+    │  Confirmation   │                │
+    ◀╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌│                │
+    │                 │                │
+┌───┴──┐          ┌───┴──┐       ┌─────┴────┐
+│ User │          │ Shop │       │ Payments │
+└──────┘          └──────┘       └──────────┘
+```
+
+</details>
+
+<details>
+<summary><code>stateDiagram-v2</code></summary>
+
+<img src="docs/kinds/stateDiagram-v2.png" alt="The stateDiagram-v2 example drawn as a picture" width="664">
+
+```text
+●───●     ╭─────────╮     ╭───────────╮     ╭─────────╮     ╭───────────╮     ╔═══╗
+│   │     │         │     │           │     │         │     │           │     ║   ║
+│   │────►│ Pending ├────►│    Paid   ├────►│ Shipped ├────►│ Delivered ├────►║   ║
+│   │     │         │     │           │     │         │     │           │     ║   ║
+●───●     ╰────┬────╯     ╰───────────╯     ╰─────────╯     ╰───────────╯     ╚═══╝
+               │
+               │
+               │
+               │
+               │
+               │          ╭───────────╮
+               │          │           │
+               └─────────►│ Cancelled │
+                          │           │
+                          ╰───────────╯
+```
+
+</details>
+
+<details>
+<summary><code>classDiagram</code></summary>
+
+<img src="docs/kinds/classDiagram.png" alt="The classDiagram example drawn as a picture" width="514">
+
+```text
+┌──────────┐
+│ Customer │
+└──────────┘
+      │
+      └─┐──────────────────────────────┐
+        ▼                 │            │
+┌───────────────┐    ┌────────┐    ┌───────┐
+│ Order         │    │ Member │    │ Guest │
+├───────────────┤    └────────┘    └───────┘
+│ +id: int      │
+├───────────────┤
+│ +total: Money │
+└───────────────┘
+        ◇
+      ┌─┘
+      │
+┌──────────┐
+│ LineItem │
+└──────────┘
+```
+
+</details>
+
+<details>
+<summary><code>erDiagram</code></summary>
+
+<img src="docs/kinds/erDiagram.png" alt="The erDiagram example drawn as a picture" width="574">
+
+```text
+┌────────────────┐      ┌────────────────┐
+│ CUSTOMER       │      │ ORDER          │
+├────────────────┤      ├────────────────┤
+│ PK int id      ││───○╟│ PK int id      │
+│    string name │places│    date placed │
+└────────────────┘      └────────────────┘
+```
+
+</details>
+
+<details>
+<summary><code>mindmap</code></summary>
+
+<img src="docs/kinds/mindmap.png" alt="The mindmap example drawn as a picture" width="378">
+
+```text
+Shop
+├─ Catalog
+│  └─ Search
+├─ Checkout
+│  └─ Payments
+└─ Support
+```
+
+</details>
+
+<details>
+<summary><code>xychart-beta</code></summary>
+
+<img src="docs/kinds/xychart-beta.png" alt="The xychart-beta example drawn as a picture" width="720">
+
+```text
+                         Orders per month
+
+ 500┤····························································
+    │
+    │
+    │                                                  ████████
+ 400┤··················································████████··
+    │                                                  ████████
+    │                                                  ████████
+    │                          ████████                ████████
+ 300┤··························████████····████████····████████··
+    │                          ████████    ████████    ████████
+    │              ████████    ████████    ████████    ████████
+ 200┤··············████████····████████····████████····████████··
+    │  ████████    ████████    ████████    ████████    ████████
+    │  ████████    ████████    ████████    ████████    ████████
+    │  ████████    ████████    ████████    ████████    ████████
+ 100┤··████████····████████····████████····████████····████████··
+    │  ████████    ████████    ████████    ████████    ████████
+    │  ████████    ████████    ████████    ████████    ████████
+    │  ████████    ████████    ████████    ████████    ████████
+   0┼··████████····████████····████████····████████····████████··
+    ┼──────┬───────────┬───────────┬───────────┬───────────┬─────
+          Jan         Feb         Mar         Apr         May
+```
+
+</details>
+
+<details>
+<summary><code>pie</code></summary>
+
+<img src="docs/kinds/pie.png" alt="The pie example drawn as a picture" width="657">
+
+```text
+Payment methods
+
+Card           ████████████          58%
+Wallet         █████                 27%
+Bank transfer  ███                   15%
+```
+
+</details>
+
+<details>
+<summary><code>timeline</code></summary>
+
+<img src="docs/kinds/timeline.png" alt="The timeline example drawn as a picture" width="454">
+
+```text
+Launch plan
+
+┌────────────────┐
+│ Q1 ─ Design    │
+│      Prototype │
+└────────────────┘
+
+┌────────────────┐
+│ Q2 ─ Beta      │
+└────────────────┘
+
+┌────────────────┐
+│ Q3 ─ Launch    │
+│      Marketing │
+└────────────────┘
+```
+
+</details>
+
+<details>
+<summary><code>gantt</code></summary>
+
+<img src="docs/kinds/gantt.png" alt="The gantt example drawn as a picture" width="720">
+
+```text
+Store launch
+
+Build
+  Catalog      │░░░░░░░░░░░░ done
+  Checkout     │            ▓▓▓▓▓▓▓▓▓▓▓▓▓▓ active
+Launch
+  Load testing │                          ██████ crit
+  Go live      │                                ◆
+  Marketing    │                                ████████████████
+               └┬───────┬───────┬────────┬───────┬───────┬───────
+                Jan 05  Jan 12  Jan 19   Jan 26  Feb 02  Feb 09
+```
+
+</details>
+
+<details>
+<summary><code>gitGraph</code></summary>
+
+<img src="docs/kinds/gitGraph.png" alt="The gitGraph example drawn as a picture" width="582">
+
+```text
+◎───╮  release (main) [v1.0]
+│   ■  receipts (feature/checkout)
+◎─╮ │  merge cart
+│ │ ●  payment
+●─┼─╯  fix prices
+│ ●    cart page (feature/cart)
+│ ●    cart model
+●─╯    init
+```
+
+</details>
+
+<details>
+<summary><code>quadrantChart</code></summary>
+
+<img src="docs/kinds/quadrantChart.png" alt="The quadrantChart example drawn as a picture" width="484">
+
+```text
+                           Product priorities
+
+           ┌──────── Do now ────────┬───────── Plan ─────────┐
+           │                        │                        │
+           │                        │                        │
+High value │              1         │                        │
+           │                        │           2            │
+           │                        │                        │
+           ├───── Maybe later ──────┼───────── Skip ─────────┤
+           │                        │                        │
+           │          3             │                        │
+ Low value │                        │             4          │
+           │                        │                        │
+           │                        │                        │
+           └────────────────────────┴────────────────────────┘
+                   Low effort              High effort
+
+1 Wishlist (0.3, 0.8)
+2 Gift cards (0.75, 0.7)
+3 Dark mode (0.2, 0.35)
+4 Live chat (0.8, 0.25)
+```
+
+</details>
+
+<details>
+<summary><code>treemap-beta</code></summary>
+
+<img src="docs/kinds/treemap-beta.png" alt="The treemap-beta example drawn as a picture" width="720">
+
+```text
+Sales by category
+
+Clothing     75  ██████████░░░░░░░░░░  52%
+├─ Shirts    40  ██████░░░░░░░░░░░░░░  28%
+├─ Shoes     25  ███░░░░░░░░░░░░░░░░░  17%
+└─ Bags      10  █░░░░░░░░░░░░░░░░░░░   7%
+Electronics  50  ███████░░░░░░░░░░░░░  34%
+├─ Phones    35  █████░░░░░░░░░░░░░░░  24%
+└─ Audio     15  ██░░░░░░░░░░░░░░░░░░  10%
+Books        20  ███░░░░░░░░░░░░░░░░░  14%
+```
+
+</details>
+
+<details>
+<summary><code>kanban</code></summary>
+
+<img src="docs/kinds/kanban.png" alt="The kanban example drawn as a picture" width="642">
+
+```text
+To do (2)
+├─ Gift wrapping  [Low]
+└─ Size guide
+In progress (1)
+└─ Checkout redesign  [High] @Ana
+Done (1)
+└─ Search filters  SHOP-12
+```
+
+</details>
+
+<details>
+<summary><code>radar-beta</code></summary>
+
+<img src="docs/kinds/radar-beta.png" alt="The radar-beta example drawn as a picture" width="491">
+
+```text
+Couriers compared
+
+Speed
+  Courier A  ████████████████████  5 / 5
+  Courier B  ████████████░░░░░░░░  3 / 5
+
+Price
+  Courier A  ████████░░░░░░░░░░░░  2 / 5
+  Courier B  ████████████████████  5 / 5
+
+Tracking
+  Courier A  ████████████████░░░░  4 / 5
+  Courier B  ████████░░░░░░░░░░░░  2 / 5
+
+Reach
+  Courier A  ████████████░░░░░░░░  3 / 5
+  Courier B  ████████████████░░░░  4 / 5
+
+Care
+  Courier A  ████████████████░░░░  4 / 5
+  Courier B  ████████████░░░░░░░░  3 / 5
+```
+
+</details>
+
+<!-- kinds:end -->
 
 ## Design
 
@@ -153,6 +533,8 @@ Where pictures can't be shown, each diagram is drawn with Unicode box drawing, b
 │ Storefront │    │ Orders API │    │ Payments │
 └────────────┘    └────────────┘    └──────────┘
 ```
+
+Every kind's box drawing is under [Each kind, as a picture and in box drawing](#each-kind-as-a-picture-and-in-box-drawing).
 
 A drawing wider than the terminal can't be shrunk, so that diagram stays a code block. Box colors are not drawn in box drawing.
 

@@ -114,38 +114,33 @@ mod が自分で自分を更新することはありません。
 
 ## 描ける図
 
-フローチャート（`graph`・`flowchart`、向きはどれでも）、`sequenceDiagram`、`stateDiagram-v2`、`classDiagram`、`erDiagram`、`xychart-beta`（棒グラフと折れ線グラフ）、`pie`、`timeline`、`mindmap`、`gantt`、`gitGraph`、`quadrantChart`、`treemap-beta`、`kanban`、`radar-beta` です。
+次の種類を、どれも画像と罫線の両方で描きます。
 ほかの種類（`journey`・`sankey-beta` など）や、読み取れない図は、Claude が書いたままのコードブロックで残ります。
-`gantt` は、`todayMarker`・`click`・`displayMode` の行を読み飛ばして描き、日付は UTC で計算します。
-週の目盛りは、`weekday` の指定が無ければ月曜から始めます（Mermaid は日曜からです）。
-定義していないタスクを参照する図や、`dateFormat` で読めない日付がある図は、コードのまま残します（Mermaid は、そのタスクを今日の日付に置きます）。
-`gitGraph` は、`id` を書いたコミットにだけラベルを付けます（Mermaid が作る id は、描くたびに変わるためです）。
-罫線では、`git log --graph` と同じく、1コミットを1行に、新しいものを上に描きます。
-frontmatter の設定（`showBranches`・`mainBranchName` など）とテーマの変数は読みません。
-frontmatter で始まる `gitGraph` は、コードのまま残します。
-`quadrantChart` は、点の装飾（`radius`・`color`・`stroke-color`・`stroke-width`、`:::class` と `classDef`）も描きます。
-点の名前は、ほかの名前や点に重ならない場所に置きます（Mermaid は点の下に置いたまま重ねます）。
-罫線では、点を番号で示し、図の下に番号ごとの名前と座標を書きます。
-frontmatter の設定とテーマの変数は読みません。
-`treemap-beta`（`treemap` も）は、Mermaid と同じく入れ子の四角で描き、`classDef` の装飾も描きます。
-罫線では、入れ子を木で示し、項目ごとに値・全体に対する割合の棒・その割合を、値の大きい順に書きます。
-値 0 の葉と、子の無い section は描きません。
-名前は途中で切りません。
-frontmatter の設定（`valueFormat` など）とテーマの変数は読みません。
-`kanban` は、Mermaid と同じく列を横に並べてカードを積み、カードにチケット番号と担当者、priority の色の線を描きます。
-罫線では、列ごとの見出しの下にカードを並べ、カードの後ろに priority・チケット番号・担当者を書きます。
-どちらも、カードの本文は禁則処理をして折り返し、markdown の記号は外します。
-Mermaid の kanban と同じく、ノードの形・`:::class`・`::icon()` は描かず、frontmatter の設定（`ticketBaseUrl` など）も読みません。
-`radar-beta` は、Mermaid と同じく中心から軸を伸ばして系列ごとの線を描き、系列ごとに色を変えます。
-軸の名前が切れないように図を広げ、凡例は図の右に置きます。
-罫線では、軸ごとの見出しの下に系列ごとの棒（`min` から `max` まで）を並べ、`値 / max` を書きます。
-frontmatter の設定（`axisScaleFactor`・`curveTension` など）とテーマの変数は読みません。
-frontmatter で始まる `radar-beta` は、コードのまま残します。
-どの種類も、画像と罫線の両方で描きます。
+
+| 種類 | 罫線の図 | 注意 |
+|---|---|---|
+| フローチャート（`graph`・`flowchart`） | 箱を矢印でつなぐ | 向きはどれでも描きます。 |
+| `sequenceDiagram` | 参加者の縦線と、その間のメッセージ | |
+| `stateDiagram-v2` | フローチャートと同じく、箱を矢印でつなぐ | |
+| `classDiagram` | メンバーを書いたクラスの箱を、関係の線でつなぐ | |
+| `erDiagram` | 属性を書いたエンティティの箱を、関係の線でつなぐ | |
+| `mindmap` | 中心からの木 | |
+| `xychart-beta` | 軸の上の棒や折れ線 | 棒グラフと折れ線グラフです。 |
+| `pie` | 項目ごとの棒と割合 | |
+| `timeline` | 時期ごとの箱と、その右に出来事 | |
+| `gantt` | 日付の軸の上に、タスクごとの棒 | `todayMarker`・`click`・`displayMode` の行は読み飛ばし、日付は UTC で計算します。週の目盛りは、`weekday` の指定が無ければ月曜から始めます（Mermaid は日曜から）。定義していないタスクを参照する図や、`dateFormat` で読めない日付がある図は、コードのまま残します（Mermaid は、そのタスクを今日の日付に置きます）。 |
+| `gitGraph` | `git log --graph` と同じく、1コミットを1行に、新しいものを上に | `id` を書いたコミットにだけラベルを付けます（Mermaid が作る id は、描くたびに変わるため）。 |
+| `quadrantChart` | 点を番号で示し、図の下に番号ごとの名前と座標 | 点の装飾（`radius`・`color`・`stroke-color`・`stroke-width`、`:::class` と `classDef`）も描きます。点の名前は、ほかの名前や点に重ならない場所に置きます（Mermaid は点の下に置いたまま重ねます）。 |
+| `treemap-beta`（`treemap` も） | 入れ子を木で示し、項目ごとに値・全体に対する割合の棒・割合を、値の大きい順に | Mermaid と同じく入れ子の四角で描き、`classDef` の装飾も描きます。値 0 の葉と、子の無い section は描きません。名前は途中で切りません。 |
+| `kanban` | 列ごとの見出しの下にカードを並べ、カードの後ろに priority・チケット番号・担当者 | Mermaid と同じく列を横に並べてカードを積み、カードにチケット番号と担当者、priority の色の線を描きます。カードの本文は禁則処理をして折り返し、markdown の記号は外します。Mermaid の kanban と同じく、ノードの形・`:::class`・`::icon()` は描きません。 |
+| `radar-beta` | 軸ごとの見出しの下に、系列ごとの棒（`min` から `max` まで）と `値 / max` | Mermaid と同じく中心から軸を伸ばして系列ごとの線を描き、系列ごとに色を変えます。軸の名前が切れないように図を広げ、凡例は図の右に置きます。 |
+
+`gitGraph`・`quadrantChart`・`treemap-beta`・`kanban`・`radar-beta` の frontmatter の設定（`showBranches`・`valueFormat`・`ticketBaseUrl`・`curveTension` など）とテーマの変数は読みません。
+frontmatter で始まる `gitGraph` と `radar-beta` は、コードのまま残します。
 
 ![オンラインショップを題材にした15の小さな図を、白いカードに3枚ずつ並べたもの。フローチャート・シーケンス図・状態遷移図・クラス図・ER 図・マインドマップ・棒グラフ・円グラフ・タイムライン・ガントチャート・gitGraph・quadrantChart・treemap・kanban・レーダーチャート](docs/kinds.png)
 
-*どの種類も `github-light` のテーマで、ラベルのフォントは Segoe UI。画像を開くとラベルが読めます。*
+*どの種類も `github-light` のテーマで、ラベルのフォントは Segoe UI。種類ごとの画像と罫線は、[種類ごとの画像と罫線](#種類ごとの画像と罫線)で並べて見られます。*
 
 図を描くのは、コードブロックが閉じていて、返信の一番上の階層か、箇条書きの項目の中にあるときです。
 箇条書きの中の図は、その項目の字下げの位置に描きます。
@@ -167,6 +162,366 @@ Mermaid のブロックが図として表示されること、描ける種類、
 [LaTeX Inline](https://github.com/dazebug/latex-inline) と一緒に使えます。
 図と数式の両方を含む返信では、どちらが先に動いても、それぞれの mod が自分の部分を描きます。
 2つの間の空行がそろうよう、LaTeX Inline は 0.3.3 以降を使ってください。
+
+### 種類ごとの画像と罫線
+
+種類の名前を開くと、ギャラリーの図を1つだけ描いた画像と、画像を出せない場所で mod が描く罫線の図が並んで出ます。
+
+<!-- kinds:start -->
+
+<details>
+<summary><code>flowchart</code></summary>
+
+<img src="docs/kinds/flowchart.png" alt="flowchart の例を画像で描いたもの" width="627">
+
+```text
+┌──────┐     ┌──────────┐     ◇───────◇        ┌───────────────┐
+│      │     │          │     │       │        │               │
+│ Cart ├────►│ Checkout ├────►│ Paid? │ ├─Yes─►│   Ship order  │
+│      │     │          │     │       │        │               │
+└──────┘     └──────────┘     ◇───┬───◇        └───────────────┘
+                                  │
+                                  │
+                                  │
+                                  │
+                                  │
+                                  │            ┌───────────────┐
+                                  │            │               │
+                                  └────No─────►│ Retry payment │
+                                               │               │
+                                               └───────────────┘
+```
+
+</details>
+
+<details>
+<summary><code>sequenceDiagram</code></summary>
+
+<img src="docs/kinds/sequenceDiagram.png" alt="sequenceDiagram の例を画像で描いたもの" width="431">
+
+```text
+┌──────┐          ┌──────┐       ┌──────────┐
+│ User │          │ Shop │       │ Payments │
+└───┬──┘          └───┬──┘       └─────┬────┘
+    │                 │                │
+    │   Place order   │                │
+    │─────────────────▶                │
+    │                 │                │
+    │                 │  Charge card   │
+    │                 │────────────────▶
+    │                 │                │
+    │                 │   Approved     │
+    │                 ◀╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌│
+    │                 │                │
+    │  Confirmation   │                │
+    ◀╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌│                │
+    │                 │                │
+┌───┴──┐          ┌───┴──┐       ┌─────┴────┐
+│ User │          │ Shop │       │ Payments │
+└──────┘          └──────┘       └──────────┘
+```
+
+</details>
+
+<details>
+<summary><code>stateDiagram-v2</code></summary>
+
+<img src="docs/kinds/stateDiagram-v2.png" alt="stateDiagram-v2 の例を画像で描いたもの" width="664">
+
+```text
+●───●     ╭─────────╮     ╭───────────╮     ╭─────────╮     ╭───────────╮     ╔═══╗
+│   │     │         │     │           │     │         │     │           │     ║   ║
+│   │────►│ Pending ├────►│    Paid   ├────►│ Shipped ├────►│ Delivered ├────►║   ║
+│   │     │         │     │           │     │         │     │           │     ║   ║
+●───●     ╰────┬────╯     ╰───────────╯     ╰─────────╯     ╰───────────╯     ╚═══╝
+               │
+               │
+               │
+               │
+               │
+               │          ╭───────────╮
+               │          │           │
+               └─────────►│ Cancelled │
+                          │           │
+                          ╰───────────╯
+```
+
+</details>
+
+<details>
+<summary><code>classDiagram</code></summary>
+
+<img src="docs/kinds/classDiagram.png" alt="classDiagram の例を画像で描いたもの" width="514">
+
+```text
+┌──────────┐
+│ Customer │
+└──────────┘
+      │
+      └─┐──────────────────────────────┐
+        ▼                 │            │
+┌───────────────┐    ┌────────┐    ┌───────┐
+│ Order         │    │ Member │    │ Guest │
+├───────────────┤    └────────┘    └───────┘
+│ +id: int      │
+├───────────────┤
+│ +total: Money │
+└───────────────┘
+        ◇
+      ┌─┘
+      │
+┌──────────┐
+│ LineItem │
+└──────────┘
+```
+
+</details>
+
+<details>
+<summary><code>erDiagram</code></summary>
+
+<img src="docs/kinds/erDiagram.png" alt="erDiagram の例を画像で描いたもの" width="574">
+
+```text
+┌────────────────┐      ┌────────────────┐
+│ CUSTOMER       │      │ ORDER          │
+├────────────────┤      ├────────────────┤
+│ PK int id      ││───○╟│ PK int id      │
+│    string name │places│    date placed │
+└────────────────┘      └────────────────┘
+```
+
+</details>
+
+<details>
+<summary><code>mindmap</code></summary>
+
+<img src="docs/kinds/mindmap.png" alt="mindmap の例を画像で描いたもの" width="378">
+
+```text
+Shop
+├─ Catalog
+│  └─ Search
+├─ Checkout
+│  └─ Payments
+└─ Support
+```
+
+</details>
+
+<details>
+<summary><code>xychart-beta</code></summary>
+
+<img src="docs/kinds/xychart-beta.png" alt="xychart-beta の例を画像で描いたもの" width="720">
+
+```text
+                         Orders per month
+
+ 500┤····························································
+    │
+    │
+    │                                                  ████████
+ 400┤··················································████████··
+    │                                                  ████████
+    │                                                  ████████
+    │                          ████████                ████████
+ 300┤··························████████····████████····████████··
+    │                          ████████    ████████    ████████
+    │              ████████    ████████    ████████    ████████
+ 200┤··············████████····████████····████████····████████··
+    │  ████████    ████████    ████████    ████████    ████████
+    │  ████████    ████████    ████████    ████████    ████████
+    │  ████████    ████████    ████████    ████████    ████████
+ 100┤··████████····████████····████████····████████····████████··
+    │  ████████    ████████    ████████    ████████    ████████
+    │  ████████    ████████    ████████    ████████    ████████
+    │  ████████    ████████    ████████    ████████    ████████
+   0┼··████████····████████····████████····████████····████████··
+    ┼──────┬───────────┬───────────┬───────────┬───────────┬─────
+          Jan         Feb         Mar         Apr         May
+```
+
+</details>
+
+<details>
+<summary><code>pie</code></summary>
+
+<img src="docs/kinds/pie.png" alt="pie の例を画像で描いたもの" width="657">
+
+```text
+Payment methods
+
+Card           ████████████          58%
+Wallet         █████                 27%
+Bank transfer  ███                   15%
+```
+
+</details>
+
+<details>
+<summary><code>timeline</code></summary>
+
+<img src="docs/kinds/timeline.png" alt="timeline の例を画像で描いたもの" width="454">
+
+```text
+Launch plan
+
+┌────────────────┐
+│ Q1 ─ Design    │
+│      Prototype │
+└────────────────┘
+
+┌────────────────┐
+│ Q2 ─ Beta      │
+└────────────────┘
+
+┌────────────────┐
+│ Q3 ─ Launch    │
+│      Marketing │
+└────────────────┘
+```
+
+</details>
+
+<details>
+<summary><code>gantt</code></summary>
+
+<img src="docs/kinds/gantt.png" alt="gantt の例を画像で描いたもの" width="720">
+
+```text
+Store launch
+
+Build
+  Catalog      │░░░░░░░░░░░░ done
+  Checkout     │            ▓▓▓▓▓▓▓▓▓▓▓▓▓▓ active
+Launch
+  Load testing │                          ██████ crit
+  Go live      │                                ◆
+  Marketing    │                                ████████████████
+               └┬───────┬───────┬────────┬───────┬───────┬───────
+                Jan 05  Jan 12  Jan 19   Jan 26  Feb 02  Feb 09
+```
+
+</details>
+
+<details>
+<summary><code>gitGraph</code></summary>
+
+<img src="docs/kinds/gitGraph.png" alt="gitGraph の例を画像で描いたもの" width="582">
+
+```text
+◎───╮  release (main) [v1.0]
+│   ■  receipts (feature/checkout)
+◎─╮ │  merge cart
+│ │ ●  payment
+●─┼─╯  fix prices
+│ ●    cart page (feature/cart)
+│ ●    cart model
+●─╯    init
+```
+
+</details>
+
+<details>
+<summary><code>quadrantChart</code></summary>
+
+<img src="docs/kinds/quadrantChart.png" alt="quadrantChart の例を画像で描いたもの" width="484">
+
+```text
+                           Product priorities
+
+           ┌──────── Do now ────────┬───────── Plan ─────────┐
+           │                        │                        │
+           │                        │                        │
+High value │              1         │                        │
+           │                        │           2            │
+           │                        │                        │
+           ├───── Maybe later ──────┼───────── Skip ─────────┤
+           │                        │                        │
+           │          3             │                        │
+ Low value │                        │             4          │
+           │                        │                        │
+           │                        │                        │
+           └────────────────────────┴────────────────────────┘
+                   Low effort              High effort
+
+1 Wishlist (0.3, 0.8)
+2 Gift cards (0.75, 0.7)
+3 Dark mode (0.2, 0.35)
+4 Live chat (0.8, 0.25)
+```
+
+</details>
+
+<details>
+<summary><code>treemap-beta</code></summary>
+
+<img src="docs/kinds/treemap-beta.png" alt="treemap-beta の例を画像で描いたもの" width="720">
+
+```text
+Sales by category
+
+Clothing     75  ██████████░░░░░░░░░░  52%
+├─ Shirts    40  ██████░░░░░░░░░░░░░░  28%
+├─ Shoes     25  ███░░░░░░░░░░░░░░░░░  17%
+└─ Bags      10  █░░░░░░░░░░░░░░░░░░░   7%
+Electronics  50  ███████░░░░░░░░░░░░░  34%
+├─ Phones    35  █████░░░░░░░░░░░░░░░  24%
+└─ Audio     15  ██░░░░░░░░░░░░░░░░░░  10%
+Books        20  ███░░░░░░░░░░░░░░░░░  14%
+```
+
+</details>
+
+<details>
+<summary><code>kanban</code></summary>
+
+<img src="docs/kinds/kanban.png" alt="kanban の例を画像で描いたもの" width="642">
+
+```text
+To do (2)
+├─ Gift wrapping  [Low]
+└─ Size guide
+In progress (1)
+└─ Checkout redesign  [High] @Ana
+Done (1)
+└─ Search filters  SHOP-12
+```
+
+</details>
+
+<details>
+<summary><code>radar-beta</code></summary>
+
+<img src="docs/kinds/radar-beta.png" alt="radar-beta の例を画像で描いたもの" width="491">
+
+```text
+Couriers compared
+
+Speed
+  Courier A  ████████████████████  5 / 5
+  Courier B  ████████████░░░░░░░░  3 / 5
+
+Price
+  Courier A  ████████░░░░░░░░░░░░  2 / 5
+  Courier B  ████████████████████  5 / 5
+
+Tracking
+  Courier A  ████████████████░░░░  4 / 5
+  Courier B  ████████░░░░░░░░░░░░  2 / 5
+
+Reach
+  Courier A  ████████████░░░░░░░░  3 / 5
+  Courier B  ████████████████░░░░  4 / 5
+
+Care
+  Courier A  ████████████████░░░░  4 / 5
+  Courier B  ████████████░░░░░░░░  3 / 5
+```
+
+</details>
+
+<!-- kinds:end -->
 
 ## デザイン
 
@@ -245,6 +600,8 @@ kitty は `background`・`foreground` で、`kitten themes` が書く `include` 
 │ Storefront │    │ Orders API │    │ Payments │
 └────────────┘    └────────────┘    └──────────┘
 ```
+
+ほかの種類の罫線の図は、[種類ごとの画像と罫線](#種類ごとの画像と罫線)で見られます。
 
 罫線の図は縮められないので、ターミナルより幅の広い図はコードブロックのままです。
 箱の色付けは、罫線の図には付きません。
