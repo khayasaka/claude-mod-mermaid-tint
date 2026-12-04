@@ -124,21 +124,21 @@ Open a kind to see the gallery's diagram drawn alone as a picture, and in box dr
 <img src="docs/kinds/flowchart.png" alt="The flowchart example drawn as a picture" width="627">
 
 ```text
-┌──────┐     ┌──────────┐     ◇───────◇        ┌───────────────┐
-│      │     │          │     │       │        │               │
-│ Cart ├────►│ Checkout ├────►│ Paid? │ ├─Yes─►│   Ship order  │
-│      │     │          │     │       │        │               │
-└──────┘     └──────────┘     ◇───┬───◇        └───────────────┘
+┌──────┐     ┌──────────┐     ◇───────◇     ┌───────────────┐
+│      │     │          │     │       │     │               │
+│ Cart ├────►│ Checkout ├────►│ Paid? ├─Yes►│   Ship order  │
+│      │     │          │     │       │     │               │
+└──────┘     └──────────┘     ◇───┬───◇     └───────────────┘
+                                  │
+                                 No
                                   │
                                   │
                                   │
-                                  │
-                                  │
-                                  │            ┌───────────────┐
-                                  │            │               │
-                                  └────No─────►│ Retry payment │
-                                               │               │
-                                               └───────────────┘
+                                  │         ┌───────────────┐
+                                  │         │               │
+                                  └────────►│ Retry payment │
+                                            │               │
+                                            └───────────────┘
 ```
 
 </details>
@@ -178,21 +178,21 @@ Open a kind to see the gallery's diagram drawn alone as a picture, and in box dr
 <img src="docs/kinds/stateDiagram-v2.png" alt="The stateDiagram-v2 example drawn as a picture" width="664">
 
 ```text
-●───●     ╭─────────╮     ╭───────────╮     ╭─────────╮     ╭───────────╮     ╔═══╗
-│   │     │         │     │           │     │         │     │           │     ║   ║
-│   │────►│ Pending ├────►│    Paid   ├────►│ Shipped ├────►│ Delivered ├────►║   ║
-│   │     │         │     │           │     │         │     │           │     ║   ║
-●───●     ╰────┬────╯     ╰───────────╯     ╰─────────╯     ╰───────────╯     ╚═══╝
-               │
-               │
-               │
-               │
-               │
-               │          ╭───────────╮
-               │          │           │
-               └─────────►│ Cancelled │
-                          │           │
-                          ╰───────────╯
+        ╭─────────╮     ╭───────────╮     ╭─────────╮     ╭───────────╮
+        │         │     │           │     │         │     │           │
+●──────►│ Pending ├────►│    Paid   ├────►│ Shipped ├────►│ Delivered ├──────►◎
+        │         │     │           │     │         │     │           │
+        ╰────┬────╯     ╰───────────╯     ╰─────────╯     ╰───────────╯
+             │
+             │
+             │
+             │
+             │
+             │          ╭───────────╮
+             │          │           │
+             └─────────►│ Cancelled │
+                        │           │
+                        ╰───────────╯
 ```
 
 </details>
@@ -200,14 +200,14 @@ Open a kind to see the gallery's diagram drawn alone as a picture, and in box dr
 <details>
 <summary><code>classDiagram</code></summary>
 
-<img src="docs/kinds/classDiagram.png" alt="The classDiagram example drawn as a picture" width="514">
+<img src="docs/kinds/classDiagram.png" alt="The classDiagram example drawn as a picture" width="521">
 
 ```text
 ┌──────────┐
 │ Customer │
 └──────────┘
-      │
-      └─┐──────────────────────────────┐
+        │ △
+        │ └───────────────┬────────────┐
         ▼                 │            │
 ┌───────────────┐    ┌────────┐    ┌───────┐
 │ Order         │    │ Member │    │ Guest │
@@ -581,7 +581,6 @@ Mermaid Tint collects no data and sends nothing off your machine: it has no serv
 
 - Copying a reply out of the terminal copies the picture placeholders, not the Mermaid source.
 - beautiful-mermaid lays diagrams out its own way, which differs from mermaid.js in places, such as the spacing and where edge labels sit, and it may not read the newest syntax.
-- In a class diagram, a second relation between the same two classes (such as `A --> B` and `A <--> B`) is not drawn by beautiful-mermaid.
 - Claude's thinking, shown with ctrl+o, keeps its code blocks as written: Claude Code gives mods no way to redraw it.
 - Where Claude Code puts a header above each message, as in the ctrl+o transcript view, a reply that holds a diagram can have a blank row too many under the header and none above the text after a diagram: Claude Code leaves those rows out there, and a mod cannot tell that view from the normal one.
 

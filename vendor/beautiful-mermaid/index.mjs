@@ -475,8 +475,38 @@ function parseStateDiagram(lines) {
   const compositeStateIds = /* @__PURE__ */ new Set();
   let startCount = 0;
   let endCount = 0;
+  const pendingPseudostates = /* @__PURE__ */ new Map();
+  const ensureUsedState = (id) => {
+    const pending = pendingPseudostates.get(id);
+    if (pending === void 0) {
+      ensureStateNode(graph, compositeStack, id);
+      return;
+    }
+    pendingPseudostates.delete(id);
+    graph.nodes.set(id, { id, label: "", shape: pending.shape });
+    pending.composite?.nodeIds.push(id);
+  };
+  const noteEdges = [];
   for (let i = 1; i < lines.length; i++) {
     const line = lines[i];
+    const noteMatch = line.match(/^note\s+(left|right)\s+of\s+([^:\s-]+)\s*(?::\s*(.*))?$/i);
+    if (noteMatch) {
+      const position = noteMatch[1].toLowerCase();
+      const stateId = noteMatch[2];
+      let text5 = noteMatch[3]?.trim();
+      if (text5 === void 0) {
+        const body = [];
+        while (++i < lines.length && !/^end\s+note$/i.test(lines[i])) body.push(lines[i]);
+        if (i >= lines.length) throw new Error(`Note on "${stateId}" without "end note"`);
+        text5 = body.join("\n");
+      }
+      if (!compositeStateIds.has(stateId)) ensureUsedState(stateId);
+      const noteId = `${stateId}----note-${noteEdges.length}`;
+      registerStateNode(graph, compositeStack, { id: noteId, label: normalizeBrTags(text5), shape: "note" });
+      const [source, target] = position === "left" ? [noteId, stateId] : [stateId, noteId];
+      noteEdges.push({ source, target, style: "dotted", hasArrowStart: false, hasArrowEnd: false });
+      continue;
+    }
     const dirMatch = line.match(/^direction\s+(TD|TB|LR|BT|RL)\s*$/i);
     if (dirMatch) {
       if (compositeStack.length > 0) {
@@ -523,6 +553,20 @@ function parseStateDiagram(lines) {
       }
       continue;
     }
+    const pseudoMatch = line.match(/^state\s+(.+?)\s*(?:<<(fork|join|choice)>>|\[\[(fork|join|choice)\]\])$/i);
+    if (pseudoMatch) {
+      const id = pseudoMatch[1];
+      const kind = (pseudoMatch[2] ?? pseudoMatch[3]).toLowerCase();
+      const shape = kind === "choice" ? "state-choice" : "state-fork";
+      const existing = graph.nodes.get(id);
+      if (existing) {
+        existing.shape = shape;
+        existing.label = "";
+      } else {
+        pendingPseudostates.set(id, { shape, composite: compositeStack[compositeStack.length - 1] });
+      }
+      continue;
+    }
     const stateAliasMatch = line.match(/^state\s+"([^"]+)"\s+as\s+([\w\p{L}]+)\s*$/u);
     if (stateAliasMatch) {
       const label = normalizeBrTags(stateAliasMatch[1]);
@@ -541,14 +585,14 @@ function parseStateDiagram(lines) {
         sourceId = `_start${startCount > 1 ? startCount : ""}`;
         registerStateNode(graph, compositeStack, { id: sourceId, label: "", shape: "state-start" });
       } else if (!compositeStateIds.has(sourceId)) {
-        ensureStateNode(graph, compositeStack, sourceId);
+        ensureUsedState(sourceId);
       }
       if (targetId === "[*]") {
         endCount++;
         targetId = `_end${endCount > 1 ? endCount : ""}`;
         registerStateNode(graph, compositeStack, { id: targetId, label: "", shape: "state-end" });
       } else if (!compositeStateIds.has(targetId)) {
-        ensureStateNode(graph, compositeStack, targetId);
+        ensureUsedState(targetId);
       }
       graph.edges.push({
         source: sourceId,
@@ -568,6 +612,8 @@ function parseStateDiagram(lines) {
       continue;
     }
   }
+  for (const id of [...pendingPseudostates.keys()]) ensureUsedState(id);
+  graph.edges.push(...noteEdges);
   return graph;
 }
 function registerStateNode(graph, compositeStack, node) {
@@ -609,8 +655,39 @@ function parseStyleProps(propsStr) {
   }
   return props;
 }
-var ARROW_REGEX = /^(<)?(-->|-.->|==>|---|-\.-|===)(?:\|([^|]*)\|)?/;
-var TEXT_ARROW_REGEX = /^(<)?(--|-\.|==)\s+(.+?)\s+(-->|---|\.\->|-\.\-|==>|===)/;
+var LINK = String.raw`[xo<]?(?:-{2,}[-xo>]|={2,}[=xo>]|-?\.+-[xo>]?)|~{3,}`;
+var ARROW_REGEX = new RegExp(String.raw`^(${LINK})(?:\|([^|]*)\|)?`);
+var TEXT_ARROW_REGEX = new RegExp(String.raw`^([xo<]?(?:--|==|-\.))\s+(.+?)\s+(${LINK})`);
+var LINK_LIKE_REGEX = /^(?:[xo](?=[-=.])|[<\-=.~])/;
+function endKindOf(ch) {
+  if (ch === ">" || ch === "<") return "arrow";
+  if (ch === "o") return "circle";
+  if (ch === "x") return "cross";
+  return void 0;
+}
+function strokeOf(link) {
+  if (link.includes("~")) return "invisible";
+  if (link.includes(".")) return "dotted";
+  if (link.includes("=")) return "thick";
+  return "solid";
+}
+function readLink(link) {
+  const style = strokeOf(link);
+  if (style === "invisible") return { style };
+  const end = endKindOf(link[link.length - 1]);
+  const start = end !== void 0 && endKindOf(link[0]) === end ? end : void 0;
+  return { style, start, end };
+}
+function readTextLink(open, close) {
+  const style = strokeOf(close);
+  const openStyle = open.includes(".") ? "dotted" : open.includes("=") ? "thick" : "solid";
+  if (style !== openStyle) throw new Error(`Link opened with "${open}" is closed with "${close}"`);
+  const end = endKindOf(close[close.length - 1]);
+  const startChar = open[0];
+  const start = endKindOf(startChar);
+  if (start !== void 0 && start !== end) throw new Error(`Link opened with "${open}" is closed with "${close}"`);
+  return { style, start, end };
+}
 var NODE_PATTERNS = [
   // Triple delimiters (must be first)
   { regex: /^([\w-]+)\(\(\((.+?)\)\)\)/, shape: "doublecircle" },
@@ -652,44 +729,43 @@ function parseEdgeLine(line, graph, subgraphStack) {
   remaining = firstGroup.remaining.trim();
   let prevGroupIds = firstGroup.ids;
   while (remaining.length > 0) {
-    let hasArrowStart;
-    let style;
-    let hasArrowEnd;
+    let link;
     let edgeLabel;
     const arrowMatch = remaining.match(ARROW_REGEX);
     if (arrowMatch) {
-      hasArrowStart = Boolean(arrowMatch[1]);
-      const arrowOp = arrowMatch[2];
-      const rawEdgeLabel = arrowMatch[3]?.trim();
+      const rawEdgeLabel = arrowMatch[2]?.trim();
       edgeLabel = rawEdgeLabel ? normalizeBrTags(rawEdgeLabel) : void 0;
       remaining = remaining.slice(arrowMatch[0].length).trim();
-      style = arrowStyleFromOp(arrowOp);
-      hasArrowEnd = arrowOp.endsWith(">");
+      link = readLink(arrowMatch[1]);
     } else {
       const textMatch = remaining.match(TEXT_ARROW_REGEX);
-      if (!textMatch) break;
-      hasArrowStart = Boolean(textMatch[1]);
-      const rawLabel = textMatch[3].trim();
+      if (!textMatch) {
+        if (LINK_LIKE_REGEX.test(remaining)) throw new Error(`Unreadable link in "${line.trim()}"`);
+        break;
+      }
+      const rawLabel = textMatch[2].trim();
       edgeLabel = rawLabel ? normalizeBrTags(rawLabel) : void 0;
-      const openOp = textMatch[2];
-      const closeOp = textMatch[4];
       remaining = remaining.slice(textMatch[0].length).trim();
-      style = textArrowStyleFromOps(openOp, closeOp);
-      hasArrowEnd = closeOp.endsWith(">");
+      link = readTextLink(textMatch[1], textMatch[3]);
     }
     const nextGroup = consumeNodeGroup(remaining, graph, subgraphStack);
     if (!nextGroup || nextGroup.ids.length === 0) break;
     remaining = nextGroup.remaining.trim();
-    for (const sourceId of prevGroupIds) {
-      for (const targetId of nextGroup.ids) {
-        graph.edges.push({
-          source: sourceId,
-          target: targetId,
-          label: edgeLabel,
-          style,
-          hasArrowStart,
-          hasArrowEnd
-        });
+    const style = link.style;
+    if (style !== "invisible") {
+      for (const sourceId of prevGroupIds) {
+        for (const targetId of nextGroup.ids) {
+          graph.edges.push({
+            source: sourceId,
+            target: targetId,
+            label: edgeLabel,
+            style,
+            hasArrowStart: link.start !== void 0,
+            hasArrowEnd: link.end !== void 0,
+            ...link.start !== void 0 && link.start !== "arrow" ? { startKind: link.start } : {},
+            ...link.end !== void 0 && link.end !== "arrow" ? { endKind: link.end } : {}
+          });
+        }
       }
     }
     prevGroupIds = nextGroup.ids;
@@ -754,18 +830,6 @@ function trackInSubgraph(subgraphStack, nodeId) {
       current.nodeIds.push(nodeId);
     }
   }
-}
-function arrowStyleFromOp(op) {
-  if (op === "-.->") return "dotted";
-  if (op === "-.-") return "dotted";
-  if (op === "==>") return "thick";
-  if (op === "===") return "thick";
-  return "solid";
-}
-function textArrowStyleFromOps(openOp, closeOp) {
-  if (openOp === "-." || closeOp === ".->" || closeOp === "-.-") return "dotted";
-  if (openOp === "==" || closeOp === "==>" || closeOp === "===") return "thick";
-  return "solid";
 }
 
 // src/ascii/types.ts
@@ -1211,6 +1275,11 @@ var VERTICAL_FLIP_MAP = {
   "\u2514": "\u250C",
   "\u2510": "\u2518",
   "\u2518": "\u2510",
+  // Rounded corners (state boxes, rounded flowchart nodes)
+  "\u256D": "\u2570",
+  "\u2570": "\u256D",
+  "\u256E": "\u256F",
+  "\u256F": "\u256E",
   // Unicode junctions (T-pieces flip vertically)
   "\u252C": "\u2534",
   "\u2534": "\u252C",
@@ -1265,7 +1334,16 @@ function setRoleCanvasSizeToGrid(roleCanvas, columnWidth, rowHeight) {
 function convertToAsciiGraph(parsed, config) {
   const nodeMap = /* @__PURE__ */ new Map();
   let index = 0;
+  const subgraphIds = /* @__PURE__ */ new Set();
+  const collectIds = (sgs) => {
+    for (const sg of sgs) {
+      subgraphIds.add(sg.id);
+      collectIds(sg.children);
+    }
+  };
+  collectIds(parsed.subgraphs);
   for (const [id, mNode] of parsed.nodes) {
+    if (subgraphIds.has(id)) continue;
     const asciiNode = {
       // Use the parser ID as the unique identity key to avoid collisions
       // when multiple nodes share the same label (e.g. A[Web Server], C[Web Server]).
@@ -1301,7 +1379,9 @@ function convertToAsciiGraph(parsed, config) {
       endDir: { x: 0, y: 0 },
       style: mEdge.style,
       hasArrowStart: mEdge.hasArrowStart,
-      hasArrowEnd: mEdge.hasArrowEnd
+      hasArrowEnd: mEdge.hasArrowEnd,
+      startKind: mEdge.startKind,
+      endKind: mEdge.endKind
     });
   }
   const subgraphs = [];
@@ -1494,7 +1574,18 @@ function isFreeInGrid(grid, c) {
   if (c.x < 0 || c.y < 0) return false;
   return !grid.has(gridKey(c));
 }
+var SEARCH_MARGIN = 4;
 function getPath(grid, from, to) {
+  let maxX2 = Math.max(from.x, to.x);
+  let maxY2 = Math.max(from.y, to.y);
+  for (const node of new Set(grid.values())) {
+    const c = node.gridCoord;
+    if (!c) continue;
+    maxX2 = Math.max(maxX2, c.x + 2);
+    maxY2 = Math.max(maxY2, c.y + 2);
+  }
+  maxX2 += SEARCH_MARGIN;
+  maxY2 += SEARCH_MARGIN;
   const pq = new MinHeap();
   pq.push({ coord: from, priority: 0 });
   const costSoFar = /* @__PURE__ */ new Map();
@@ -1515,6 +1606,7 @@ function getPath(grid, from, to) {
     const currentCost = costSoFar.get(gridKey(current));
     for (const dir of MOVE_DIRS) {
       const next = { x: current.x + dir.x, y: current.y + dir.y };
+      if (next.x > maxX2 || next.y > maxY2) continue;
       if (!isFreeInGrid(grid, next) && !gridCoordEquals(next, to)) {
         continue;
       }
@@ -1662,46 +1754,87 @@ function determineStartAndEndDir(edge, graphDirection) {
   }
   return [preferredDir, preferredOppositeDir, alternativeDir, alternativeOppositeDir];
 }
+var endpointKinds = /* @__PURE__ */ new WeakMap();
+var endpointPairs = /* @__PURE__ */ new WeakMap();
+var pairKey = (a, b) => [gridKey(a), gridKey(b)].sort().join("|");
+function edgeEndKind(edge, end) {
+  if (end === "start") return edge.hasArrowStart ? edge.startKind ?? "arrow" : "none";
+  return edge.hasArrowEnd ? edge.endKind ?? "arrow" : "none";
+}
+function registerEdgeEnds(graph, edge) {
+  if (edge.path.length === 0) return;
+  let kinds = endpointKinds.get(graph);
+  if (!kinds) {
+    kinds = /* @__PURE__ */ new Map();
+    endpointKinds.set(graph, kinds);
+  }
+  kinds.set(gridKey(edge.path[0]), edgeEndKind(edge, "start"));
+  kinds.set(gridKey(edge.path[edge.path.length - 1]), edgeEndKind(edge, "end"));
+  let pairs = endpointPairs.get(graph);
+  if (!pairs) {
+    pairs = /* @__PURE__ */ new Set();
+    endpointPairs.set(graph, pairs);
+  }
+  pairs.add(pairKey(edge.path[0], edge.path[edge.path.length - 1]));
+}
+function endsClash(graph, from, fromKind, to, toKind) {
+  if (gridCoordEquals(from, to)) return true;
+  if (endpointPairs.get(graph)?.has(pairKey(from, to))) return true;
+  const kinds = endpointKinds.get(graph);
+  if (!kinds) return false;
+  const at = (c, kind) => {
+    const existing = kinds.get(gridKey(c));
+    return existing !== void 0 && existing !== kind;
+  };
+  return at(from, fromKind) || at(to, toKind);
+}
 function determinePath(graph, edge) {
   const sourceSg = getNodeSubgraph(graph, edge.from);
   const targetSg = getNodeSubgraph(graph, edge.to);
   const effectiveDir = sourceSg && sourceSg === targetSg && sourceSg.direction ? sourceSg.direction : graph.config.graphDirection;
   const [preferredDir, preferredOppositeDir, alternativeDir, alternativeOppositeDir] = determineStartAndEndDir(edge, effectiveDir);
-  const prefFrom = gridCoordDirection(edge.from.gridCoord, preferredDir);
-  const prefTo = gridCoordDirection(edge.to.gridCoord, preferredOppositeDir);
-  let preferredPath = getPath(graph.grid, prefFrom, prefTo);
-  const altFrom = gridCoordDirection(edge.from.gridCoord, alternativeDir);
-  const altTo = gridCoordDirection(edge.to.gridCoord, alternativeOppositeDir);
-  let alternativePath = getPath(graph.grid, altFrom, altTo);
-  if (preferredPath !== null && alternativePath !== null) {
-    preferredPath = mergePath(preferredPath);
-    alternativePath = mergePath(alternativePath);
-    if (preferredPath.length <= alternativePath.length) {
-      edge.startDir = preferredDir;
-      edge.endDir = preferredOppositeDir;
-      edge.path = preferredPath;
-    } else {
-      edge.startDir = alternativeDir;
-      edge.endDir = alternativeOppositeDir;
-      edge.path = alternativePath;
+  const routeBetween = (startDir, endDir) => {
+    const from = gridCoordDirection(edge.from.gridCoord, startDir);
+    const to = gridCoordDirection(edge.to.gridCoord, endDir);
+    const path = getPath(graph.grid, from, to);
+    return { startDir, endDir, from, to, path: path ? mergePath(path) : null };
+  };
+  const fromKind = edgeEndKind(edge, "start");
+  const toKind = edgeEndKind(edge, "end");
+  const clear = (r11) => r11.path !== null && !endsClash(graph, r11.from, fromKind, r11.to, toKind);
+  const use = (r11, path) => {
+    edge.startDir = r11.startDir;
+    edge.endDir = r11.endDir;
+    edge.path = path;
+    registerEdgeEnds(graph, edge);
+  };
+  const preferred = routeBetween(preferredDir, preferredOppositeDir);
+  const alternative = routeBetween(alternativeDir, alternativeOppositeDir);
+  const found = [preferred, alternative].filter((r11) => r11.path !== null).sort((a, b) => a.path.length - b.path.length);
+  const first = found.find(clear);
+  if (first) {
+    use(first, first.path);
+    return;
+  }
+  const sides = effectiveDir === "LR" ? [Right, Down, Up, Left] : [Down, Right, Left, Up];
+  const tried = (s, t) => [preferred, alternative].some((r11) => dirEquals(r11.startDir, s) && dirEquals(r11.endDir, t));
+  let best = null;
+  for (const s of sides) {
+    for (const t of sides) {
+      if (tried(s, t)) continue;
+      const r11 = routeBetween(s, t);
+      if (clear(r11) && (best === null || r11.path.length < best.path.length)) best = r11;
     }
+  }
+  if (best) {
+    use(best, best.path);
     return;
   }
-  if (preferredPath !== null) {
-    edge.startDir = preferredDir;
-    edge.endDir = preferredOppositeDir;
-    edge.path = mergePath(preferredPath);
+  if (found.length > 0) {
+    use(found[0], found[0].path);
     return;
   }
-  if (alternativePath !== null) {
-    edge.startDir = alternativeDir;
-    edge.endDir = alternativeOppositeDir;
-    edge.path = mergePath(alternativePath);
-    return;
-  }
-  edge.startDir = preferredDir;
-  edge.endDir = preferredOppositeDir;
-  edge.path = [prefFrom, prefTo];
+  use(preferred, [preferred.from, preferred.to]);
 }
 function determineLabelLine(graph, edge) {
   if (edge.text.length === 0) return;
@@ -1709,14 +1842,30 @@ function determineLabelLine(graph, edge) {
   const pathLen = edge.path.length;
   const isVerticalFlow = graph.config.graphDirection === "TD";
   const segments = [];
+  const borderColumns = /* @__PURE__ */ new Set();
+  for (const node of graph.nodes) {
+    if (!node.gridCoord) continue;
+    borderColumns.add(node.gridCoord.x);
+    borderColumns.add(node.gridCoord.x + 2);
+  }
+  const middleColumn = (line) => {
+    const lo = Math.min(line[0].x, line[1].x);
+    const hi = Math.max(line[0].x, line[1].x);
+    return lo + Math.floor((hi - lo) / 2);
+  };
+  const allSegments = [];
   for (let i = 1; i < pathLen; i++) {
     const p1 = edge.path[i - 1];
     const p2 = edge.path[i];
     const line = [p1, p2];
     const width = calculateLineWidth(graph, line);
     const isVertical = p1.x === p2.x;
-    segments.push({ line, width, index: i, isVertical });
+    allSegments.push({ line, width, index: i, isVertical });
   }
+  const offBorders = allSegments.filter((s) => !borderColumns.has(middleColumn(s.line)));
+  const pool = offBorders.length > 0 ? offBorders : allSegments;
+  const roomy = pool.filter((s) => !(s.isVertical && Math.abs(s.line[0].y - s.line[1].y) <= 1));
+  segments.push(...roomy.length > 0 ? roomy : pool);
   const suitableSegments = segments.filter((s) => s.width >= lenLabel && s.index > 1);
   let largestLine;
   if (suitableSegments.length > 0) {
@@ -1814,11 +1963,17 @@ function analyzeEdgeBundles(graph) {
 }
 function canBundle(edges, graph) {
   if (edges.length < 2) return false;
+  for (const edge of edges) {
+    if (edge.from.gridCoord.y >= edge.to.gridCoord.y) return false;
+  }
   const firstStyle = edges[0].style;
   const firstFromSg = getNodeSubgraph(graph, edges[0].from);
   const firstToSg = getNodeSubgraph(graph, edges[0].to);
+  const first = edges[0];
   for (const edge of edges) {
     if (edge.style !== firstStyle) return false;
+    if (edge.hasArrowStart) return false;
+    if (edge.hasArrowEnd !== first.hasArrowEnd || edge.endKind !== first.endKind) return false;
     if (edge.text.length > 0) return false;
     const fromSg = getNodeSubgraph(graph, edge.from);
     const toSg = getNodeSubgraph(graph, edge.to);
@@ -1982,6 +2137,21 @@ var SHAPE_CORNERS = {
   "state-start": {
     unicode: { tl: "\u25CF", tr: "\u25CF", bl: "\u25CF", br: "\u25CF" },
     ascii: { tl: "*", tr: "*", bl: "*", br: "*" }
+  },
+  // Fork and join bars are drawn filled (draw.ts); the corners are part of the bar
+  "state-fork": {
+    unicode: { tl: "\u2501", tr: "\u2501", bl: "\u2501", br: "\u2501" },
+    ascii: { tl: "=", tr: "=", bl: "=", br: "=" }
+  },
+  // A note: a box with its top right corner folded, as in pictures
+  note: {
+    unicode: { tl: "\u250C", tr: "\u2572", bl: "\u2514", br: "\u2518" },
+    ascii: { tl: "+", tr: "\\", bl: "+", br: "+" }
+  },
+  // A choice is a diamond without a label
+  "state-choice": {
+    unicode: { tl: "\u25C7", tr: "\u25C7", bl: "\u25C7", br: "\u25C7" },
+    ascii: { tl: "<", tr: ">", bl: "<", br: ">" }
   },
   "state-end": {
     unicode: { tl: "\u25C9", tr: "\u25C9", bl: "\u25C9", br: "\u25C9" },
@@ -2213,6 +2383,30 @@ var stateEndRenderer = {
     if (dirEquals(dir, Right)) return { x: baseCoord.x + width - 1, y: centerY };
     return { x: centerX, y: centerY };
   }
+};
+var stateForkRenderer = {
+  getDimensions(_label, options) {
+    const upright = options.direction === "LR";
+    const width = upright ? 3 : 7;
+    const height = upright ? 5 : 3;
+    return {
+      width,
+      height,
+      labelArea: { x: Math.floor(width / 2), y: Math.floor(height / 2), width: 0, height: 0 },
+      gridColumns: upright ? [1, 1, 1] : [1, 5, 1],
+      gridRows: upright ? [1, 3, 1] : [1, 1, 1]
+    };
+  },
+  render(_label, dimensions, options) {
+    const { width, height } = dimensions;
+    const canvas = mkCanvas(width - 1, height - 1);
+    const bar = options.useAscii ? options.direction === "LR" ? "#" : "=" : options.direction === "LR" ? "\u2503" : "\u2501";
+    for (let x = 0; x < width; x++) {
+      for (let y = 0; y < height; y++) canvas[x][y] = bar;
+    }
+    return canvas;
+  },
+  getAttachmentPoint: stateStartRenderer.getAttachmentPoint
 };
 
 // src/ascii/shapes/rounded.ts
@@ -2480,7 +2674,10 @@ var shapeRegistry = /* @__PURE__ */ new Map([
   ["trapezoid-alt", trapezoidAltRenderer],
   // State diagram pseudo-states
   ["state-start", stateStartRenderer],
-  ["state-end", stateEndRenderer]
+  ["state-end", stateEndRenderer],
+  ["state-fork", stateForkRenderer],
+  // A choice is sized as a diamond without a label
+  ["state-choice", diamondRenderer]
 ]);
 function getShapeRenderer(shape) {
   return shapeRegistry.get(shape) ?? rectangleRenderer;
@@ -2526,6 +2723,20 @@ function drawBoxWithGridDimensions(node, graph) {
   box2[to.x][from.y] = effectiveCorners.tr;
   box2[from.x][to.y] = effectiveCorners.bl;
   box2[to.x][to.y] = effectiveCorners.br;
+  if (node.shape === "state-fork") {
+    const upright = graph.config.graphDirection === "LR";
+    const bar = useAscii ? upright ? "#" : "=" : upright ? "\u2503" : "\u2501";
+    for (let x = from.x; x <= to.x; x++) {
+      for (let y = from.y; y <= to.y; y++) box2[x][y] = bar;
+    }
+  }
+  if (node.shape === "state-start" || node.shape === "state-end") {
+    const point = mkCanvas(Math.max(from.x, to.x), Math.max(from.y, to.y));
+    const { cx, cy } = pseudoStateBounds(node, graph);
+    const dc = node.drawingCoord;
+    point[cx - dc.x][cy - dc.y] = pseudoStateMark(node.shape, useAscii);
+    return point;
+  }
   const label = node.displayLabel;
   const lines = splitLines(label);
   const textCenterY = from.y + Math.floor(h / 2);
@@ -2698,7 +2909,8 @@ function drawArrow(graph, edge) {
     arrowHeadEndCanvas = drawArrowHead(
       graph,
       linesDrawn[linesDrawn.length - 1],
-      lineDirs[lineDirs.length - 1]
+      lineDirs[lineDirs.length - 1],
+      edge.endKind
     );
   } else {
     arrowHeadEndCanvas = copyCanvas(graph.canvas);
@@ -2714,7 +2926,7 @@ function drawArrow(graph, edge) {
     else if (dirEquals(lineDirs[0], Down)) arrowPos.y = firstPoint.y - 1;
     else if (dirEquals(lineDirs[0], Up)) arrowPos.y = firstPoint.y + 1;
     const syntheticLine = [firstPoint, arrowPos];
-    arrowHeadStartCanvas = drawArrowHead(graph, syntheticLine, startDir);
+    arrowHeadStartCanvas = drawArrowHead(graph, syntheticLine, startDir, edge.startKind);
   } else {
     arrowHeadStartCanvas = copyCanvas(graph.canvas);
   }
@@ -2768,7 +2980,12 @@ function drawBoxStart(graph, path, firstLine, sourceShape) {
   else if (dirEquals(dir, Right)) canvas[from.x - 1][from.y] = "\u251C";
   return canvas;
 }
-function drawArrowHead(graph, lastLine, fallbackDir) {
+function endShapeChar(kind, useAscii) {
+  if (kind === "circle") return useAscii ? "o" : "\u25CF";
+  if (kind === "cross") return useAscii ? "x" : "\xD7";
+  return void 0;
+}
+function drawArrowHead(graph, lastLine, fallbackDir, kind) {
   const canvas = copyCanvas(graph.canvas);
   if (lastLine.length === 0) return canvas;
   const from = lastLine[0];
@@ -2809,7 +3026,7 @@ function drawArrowHead(graph, lastLine, fallbackDir) {
       else char = "*";
     }
   }
-  canvas[lastPos.x][lastPos.y] = char;
+  canvas[lastPos.x][lastPos.y] = endShapeChar(kind, graph.config.useAscii) ?? char;
   return canvas;
 }
 function drawCorners(graph, path) {
@@ -2878,9 +3095,10 @@ function drawTextOnLine(canvas, line, label, isUpwardEdge) {
   for (let i = 0; i < lines.length; i++) {
     const lineText2 = lines[i];
     const startX = middleX - Math.floor(lineText2.length / 2);
-    drawText(canvas, { x: startX, y: startY + i }, lineText2);
+    drawText(canvas, { x: startX, y: startY + i }, lineText2.replaceAll(" ", LABEL_SPACE));
   }
 }
+var LABEL_SPACE = "\xA0";
 function getNodeAttachmentPoint(graph, node, dir) {
   const gc = node.gridCoord;
   let w = 0;
@@ -3040,7 +3258,7 @@ function drawBundleArrowhead(graph, bundle) {
     else if (dirEquals(dir, Right)) char = ">";
     else char = "v";
   }
-  canvas[dc.x][dc.y] = char;
+  canvas[dc.x][dc.y] = endShapeChar(bundle.edges[0]?.endKind, graph.config.useAscii) ?? char;
   return canvas;
 }
 function drawBundledEdgeArrowhead(graph, edge) {
@@ -3069,7 +3287,7 @@ function drawBundledEdgeArrowhead(graph, edge) {
     else if (dirEquals(dir, Right)) char = ">";
     else char = "v";
   }
-  canvas[dc.x][dc.y] = char;
+  canvas[dc.x][dc.y] = endShapeChar(edge.endKind, graph.config.useAscii) ?? char;
   return canvas;
 }
 function drawJunctionCharacter(graph, bundle) {
@@ -3229,6 +3447,59 @@ function fillRolesForNodeBox(roleCanvas, canvas, offset) {
     }
   }
 }
+function pseudoStateMark(shape, useAscii) {
+  if (shape === "state-start") return useAscii ? "*" : "\u25CF";
+  return useAscii ? "@" : "\u25CE";
+}
+function pseudoStateBounds(node, graph) {
+  const gc = node.gridCoord;
+  const dc = node.drawingCoord;
+  const w = (graph.columnWidth.get(gc.x) ?? 0) + (graph.columnWidth.get(gc.x + 1) ?? 0);
+  const h = (graph.rowHeight.get(gc.y) ?? 0) + (graph.rowHeight.get(gc.y + 1) ?? 0);
+  const centre = gridToDrawingCoord(graph, { x: gc.x + 1, y: gc.y + 1 });
+  return { left: dc.x, top: dc.y, right: dc.x + w, bottom: dc.y + h, cx: centre.x, cy: centre.y };
+}
+function extendPseudoStateEdges(graph) {
+  const useAscii = graph.config.useAscii;
+  const canvas = graph.canvas;
+  const at = (x, y) => canvas[x]?.[y] ?? " ";
+  const put = (x, y, ch, role) => {
+    if (canvas[x] === void 0 || y < 0 || y >= canvas[x].length) return;
+    canvas[x][y] = ch;
+    setRole(graph.roleCanvas, x, y, role);
+  };
+  const V = useAscii ? "|" : "\u2502";
+  const H = useAscii ? "-" : "\u2500";
+  for (const node of graph.nodes) {
+    if (node.shape !== "state-start" && node.shape !== "state-end") continue;
+    if (!node.gridCoord || !node.drawingCoord) continue;
+    const b = pseudoStateBounds(node, graph);
+    const sides = [
+      { x: b.cx, y: b.top - 1, dx: 0, dy: 1, line: V, connects: VERTICAL_LINE_CHARS, head: useAscii ? "v" : "\u25BC" },
+      { x: b.cx, y: b.bottom + 1, dx: 0, dy: -1, line: V, connects: VERTICAL_LINE_CHARS, head: useAscii ? "^" : "\u25B2" },
+      { x: b.left - 1, y: b.cy, dx: 1, dy: 0, line: H, connects: HORIZONTAL_LINE_CHARS, head: useAscii ? ">" : "\u25BA" },
+      { x: b.right + 1, y: b.cy, dx: -1, dy: 0, line: H, connects: HORIZONTAL_LINE_CHARS, head: useAscii ? "<" : "\u25C4" }
+    ];
+    for (const side of sides) {
+      const outside = at(side.x, side.y);
+      const arrives = outside === side.head;
+      if (!arrives && !side.connects.has(outside)) continue;
+      let x = side.x + side.dx;
+      let y = side.y + side.dy;
+      while (x !== b.cx || y !== b.cy) {
+        put(x, y, side.line, "line");
+        x += side.dx;
+        y += side.dy;
+      }
+      if (arrives) {
+        put(side.x, side.y, side.line, "line");
+        put(b.cx - side.dx, b.cy - side.dy, side.head, "arrow");
+      }
+    }
+  }
+}
+var VERTICAL_LINE_CHARS = /* @__PURE__ */ new Set(["\u2502", "|", "\u2503", "\u254E", "\u2506", ":", "\u252C", "\u2534", "\u253C", "\u251C", "\u2524", "+"]);
+var HORIZONTAL_LINE_CHARS = /* @__PURE__ */ new Set(["\u2500", "-", "\u2501", "\u254C", "\u2504", ".", "\u252C", "\u2534", "\u253C", "\u251C", "\u2524", "+"]);
 function drawGraph(graph) {
   const useAscii = graph.config.useAscii;
   const zero = { x: 0, y: 0 };
@@ -3267,7 +3538,7 @@ function drawGraph(graph) {
         const [sharedPathC, sharedCornersC] = drawBundleSharedPath(graph, bundle);
         lineCanvases.push(sharedPathC);
         cornerCanvases.push(sharedCornersC);
-        if (bundle.type === "fan-in") {
+        if (bundle.type === "fan-in" && bundle.edges[0]?.hasArrowEnd) {
           const arrowHeadC = drawBundleArrowhead(graph, bundle);
           arrowHeadEndCanvases.push(arrowHeadC);
         }
@@ -3302,13 +3573,35 @@ function drawGraph(graph) {
   fillRolesFromCanvases(graph.roleCanvas, arrowHeadStartCanvases, zero, "arrow");
   graph.canvas = mergeCanvases(graph.canvas, zero, useAscii, ...labelCanvases);
   fillRolesFromCanvases(graph.roleCanvas, labelCanvases, zero, "text");
+  for (const column of graph.canvas) {
+    for (let y = 0; y < column.length; y++) if (column[y] === LABEL_SPACE) column[y] = " ";
+  }
+  extendPseudoStateEdges(graph);
   for (const sg of graph.subgraphs) {
     if (sg.nodes.length === 0) continue;
     const [labelCanvas, offset] = drawSubgraphLabel(sg, graph);
     graph.canvas = mergeCanvases(graph.canvas, offset, useAscii, labelCanvas);
     fillRolesFromCanvas(graph.roleCanvas, labelCanvas, offset, "text");
   }
+  if (graph.nodes.some((n) => n.shape === "state-start" || n.shape === "state-end")) trimBlankMargins(graph);
   return graph.canvas;
+}
+function trimBlankMargins(graph) {
+  const canvas = graph.canvas;
+  const height = canvas[0]?.length ?? 0;
+  const blankColumn = (x) => canvas[x].every((ch) => ch === " ");
+  const blankRow = (y) => canvas.every((column) => (column[y] ?? " ") === " ");
+  let left = 0;
+  while (left < canvas.length - 1 && blankColumn(left)) left++;
+  let right = canvas.length - 1;
+  while (right > left && blankColumn(right)) right--;
+  let top = 0;
+  while (top < height - 1 && blankRow(top)) top++;
+  let bottom = height - 1;
+  while (bottom > top && blankRow(bottom)) bottom--;
+  const cut = (columns) => columns.slice(left, right + 1).map((column) => column.slice(top, bottom + 1));
+  graph.canvas = cut(canvas);
+  graph.roleCanvas = cut(graph.roleCanvas);
 }
 
 // src/ascii/grid.ts
@@ -3355,7 +3648,8 @@ function setColumnWidth(graph, node) {
   const padding = graph.config.boxBorderPadding;
   const shapeDims = getShapeDimensions(node.shape, node.displayLabel, {
     useAscii: graph.config.useAscii,
-    padding
+    padding,
+    direction: graph.config.graphDirection
   });
   const colWidths = shapeDims.gridColumns;
   const rowHeights = shapeDims.gridRows;
@@ -3549,6 +3843,7 @@ function createMapping(graph) {
   const nodesFound = /* @__PURE__ */ new Set();
   const initialRoots = [];
   for (const node of graph.nodes) {
+    if (node.shape === "note") continue;
     if (!nodesFound.has(node.name)) {
       initialRoots.push(node);
     }
@@ -3602,7 +3897,8 @@ function createMapping(graph) {
     }
   }
   let placedCount = externalRootNodes.length + subgraphRootNodes.length;
-  while (placedCount < graph.nodes.length) {
+  const noteCount = graph.nodes.filter((n) => n.shape === "note").length;
+  while (placedCount < graph.nodes.length - noteCount) {
     const prevCount = placedCount;
     for (const node of graph.nodes) {
       if (node.gridCoord === null) continue;
@@ -3629,11 +3925,15 @@ function createMapping(graph) {
     }
     if (placedCount === prevCount) break;
   }
+  placeNotes(graph);
   for (const node of graph.nodes) {
     setColumnWidth(graph, node);
   }
   graph.bundles = analyzeEdgeBundles(graph);
   processBundles(graph);
+  for (const edge of graph.edges) {
+    if (edge.bundle) registerEdgeEnds(graph, edge);
+  }
   for (const edge of graph.edges) {
     if (edge.bundle && edge.path.length > 0) {
       increaseGridSizeForPath(graph, edge.path);
@@ -3657,7 +3957,36 @@ function getEdgesFromNode(graph, node) {
   return graph.edges.filter((e) => e.from.name === node.name);
 }
 function getChildren(graph, node) {
-  return getEdgesFromNode(graph, node).map((e) => e.to);
+  return getEdgesFromNode(graph, node).map((e) => e.to).filter((child) => child.shape !== "note");
+}
+function placeNotes(graph) {
+  const axis = graph.config.graphDirection === "LR" ? "y" : "x";
+  for (const note of graph.nodes) {
+    if (note.shape !== "note") continue;
+    const edge = graph.edges.find((e) => e.from === note || e.to === note);
+    const state = edge === void 0 ? void 0 : edge.from === note ? edge.to : edge.from;
+    const before = edge?.from === note;
+    const stateCoord = state?.gridCoord ?? { x: 0, y: 0 };
+    const spot = { ...stateCoord, [axis]: stateCoord[axis] + (before ? -4 : 4) };
+    if (spot[axis] < 0 || graph.grid.has(gridKey(spot))) {
+      openLine(graph, axis, before ? stateCoord[axis] : spot[axis]);
+      if (before) spot[axis] = (state?.gridCoord ?? stateCoord)[axis] - 4;
+    }
+    reserveSpotInGrid(graph, graph.nodes[note.index], spot, axis === "x" ? "TD" : "LR");
+  }
+}
+function openLine(graph, axis, from) {
+  const placed = graph.nodes.filter((n) => n.gridCoord !== null);
+  graph.grid.clear();
+  for (const node of placed) {
+    const gc = node.gridCoord;
+    node.gridCoord = gc[axis] >= from ? { ...gc, [axis]: gc[axis] + 4 } : gc;
+    for (let dx = 0; dx < 3; dx++) {
+      for (let dy = 0; dy < 3; dy++) {
+        graph.grid.set(gridKey({ x: node.gridCoord.x + dx, y: node.gridCoord.y + dy }), node);
+      }
+    }
+  }
 }
 
 // src/sequence/parser.ts
@@ -3670,18 +3999,44 @@ function parseSequenceDiagram(lines) {
   };
   const actorIds = /* @__PURE__ */ new Set();
   const blockStack = [];
+  const numbering = { on: false, next: 1, step: 1 };
+  let openBox;
+  let pendingCreate;
+  let pendingDestroy;
   for (let i = 1; i < lines.length; i++) {
     const line = lines[i];
-    const actorMatch = line.match(/^(participant|actor)\s+(\S+?)(?:\s+as\s+(.+))?$/);
+    const boxMatch = line.match(/^box\b\s*(.*)$/i);
+    if (boxMatch) {
+      if (openBox) throw new Error('"box" inside a box');
+      openBox = { label: normalizeBrTags(boxLabel(boxMatch[1].trim())), actorIds: [] };
+      continue;
+    }
+    if (openBox && /^end$/i.test(line)) {
+      diagram.boxes ??= [];
+      diagram.boxes.push(openBox);
+      openBox = void 0;
+      continue;
+    }
+    const actorMatch = line.match(/^(create\s+)?(participant|actor)\s+(\S+?)(?:\s+as\s+(.+))?$/);
     if (actorMatch) {
-      const type = actorMatch[1];
-      const id = actorMatch[2];
-      const rawLabel = actorMatch[3]?.trim() ?? id;
+      const type = actorMatch[2];
+      const id = actorMatch[3];
+      const rawLabel = actorMatch[4]?.trim() ?? id;
       const label = normalizeBrTags(rawLabel);
+      if (actorMatch[1] !== void 0) {
+        if (actorIds.has(id)) throw new Error(`"create" of "${id}", which already exists`);
+        pendingCreate = id;
+      }
       if (!actorIds.has(id)) {
         actorIds.add(id);
         diagram.actors.push({ id, label, type });
       }
+      if (openBox && !diagram.boxes?.some((b) => b.actorIds.includes(id))) openBox.actorIds.push(id);
+      continue;
+    }
+    const destroyMatch = line.match(/^destroy\s+(\S+)$/);
+    if (destroyMatch) {
+      pendingDestroy = destroyMatch[1];
       continue;
     }
     const noteMatch = line.match(/^Note\s+(left of|right of|over)\s+([^:]+):\s*(.+)$/i);
@@ -3704,9 +4059,10 @@ function parseSequenceDiagram(lines) {
       });
       continue;
     }
-    const blockMatch = line.match(/^(loop|alt|opt|par|critical|break|rect)\s*(.*)$/);
+    const blockMatch = line.match(/^(loop|alt|opt|par_over|par|critical|break|rect)\b\s*(.*)$/i);
     if (blockMatch) {
-      const blockType = blockMatch[1];
+      const keyword = blockMatch[1].toLowerCase();
+      const blockType = keyword === "par_over" ? "par" : keyword;
       const rawBlockLabel = blockMatch[2]?.trim() ?? "";
       const label = normalizeBrTags(rawBlockLabel);
       blockStack.push({
@@ -3717,18 +4073,24 @@ function parseSequenceDiagram(lines) {
       });
       continue;
     }
-    const dividerMatch = line.match(/^(else|and)\s*(.*)$/);
-    if (dividerMatch && blockStack.length > 0) {
+    const dividerMatch = line.match(/^(else|and|option)\b\s*(.*)$/i);
+    if (dividerMatch) {
+      const keyword = dividerMatch[1].toLowerCase();
+      const open = blockStack[blockStack.length - 1];
+      if (open === void 0 || open.type !== DIVIDER_BLOCK[keyword]) {
+        throw new Error(`"${keyword}" outside a ${DIVIDER_BLOCK[keyword]} block`);
+      }
       const rawDividerLabel = dividerMatch[2]?.trim() ?? "";
       const label = normalizeBrTags(rawDividerLabel);
-      blockStack[blockStack.length - 1].dividers.push({
+      open.dividers.push({
         index: diagram.messages.length,
         label
       });
       continue;
     }
-    if (line === "end" && blockStack.length > 0) {
+    if (/^end$/i.test(line)) {
       const completed = blockStack.pop();
+      if (completed === void 0) throw new Error('"end" without an open block');
       diagram.blocks.push({
         type: completed.type,
         label: completed.label,
@@ -3738,52 +4100,88 @@ function parseSequenceDiagram(lines) {
       });
       continue;
     }
+    const autoMatch = line.match(/^autonumber(?:\s+(off|\d+)(?:\s+(\d+))?)?$/);
+    if (autoMatch) {
+      if (autoMatch[1] === "off") {
+        numbering.on = false;
+      } else {
+        numbering.on = true;
+        if (autoMatch[1] !== void 0) numbering.next = Number(autoMatch[1]);
+        if (autoMatch[2] !== void 0) numbering.step = Number(autoMatch[2]);
+      }
+      continue;
+    }
+    const activationMatch = line.match(/^(activate|deactivate)\s+(.+)$/);
+    if (activationMatch) {
+      const actorId = activationMatch[2].trim();
+      ensureActor(diagram, actorIds, actorId);
+      diagram.activationEvents ??= [];
+      diagram.activationEvents.push({
+        actorId,
+        activate: activationMatch[1] === "activate",
+        afterIndex: diagram.messages.length - 1
+      });
+      continue;
+    }
     const msgMatch = line.match(
-      /^(\S+?)\s*(--?>?>|--?[)x]|--?>>|--?>)\s*([+-]?)(\S+?)\s*:\s*(.+)$/
+      /^(.+?)\s*(<<-->>|<<->>|-->>|->>|--x|-x|--\)|-\)|-->|->)\s*([+-]?)\s*([^:]+?)\s*:\s*(.*)$/
     );
     if (msgMatch) {
-      const from = msgMatch[1];
+      const from = msgMatch[1].trim();
       const arrow = msgMatch[2];
       const activationMark = msgMatch[3];
       const to = msgMatch[4];
       const label = normalizeBrTags(msgMatch[5].trim());
       ensureActor(diagram, actorIds, from);
       ensureActor(diagram, actorIds, to);
-      const lineStyle = arrow.startsWith("--") ? "dashed" : "solid";
-      const arrowHead = arrow.includes(">>") || arrow.includes("x") ? "filled" : "open";
       const msg = {
         from,
         to,
         label,
-        lineStyle,
-        arrowHead
+        lineStyle: arrow.includes("--") ? "dashed" : "solid",
+        arrowHead: arrowHeadOf(arrow)
       };
+      if (arrow.startsWith("<<")) msg.bidirectional = true;
+      if (numbering.on) {
+        msg.number = numbering.next;
+        numbering.next += numbering.step;
+      }
       if (activationMark === "+") msg.activate = true;
       if (activationMark === "-") msg.deactivate = true;
-      diagram.messages.push(msg);
-      continue;
-    }
-    const simpleMsgMatch = line.match(
-      /^(\S+?)\s*(->>|-->>|-\)|--\)|-x|--x|->|-->)\s*([+-]?)(\S+?)\s*:\s*(.+)$/
-    );
-    if (simpleMsgMatch) {
-      const from = simpleMsgMatch[1];
-      const arrow = simpleMsgMatch[2];
-      const activationMark = simpleMsgMatch[3];
-      const to = simpleMsgMatch[4];
-      const label = normalizeBrTags(simpleMsgMatch[5].trim());
-      ensureActor(diagram, actorIds, from);
-      ensureActor(diagram, actorIds, to);
-      const lineStyle = arrow.startsWith("--") ? "dashed" : "solid";
-      const arrowHead = arrow.includes(">>") || arrow.includes("x") ? "filled" : "open";
-      const msg = { from, to, label, lineStyle, arrowHead };
-      if (activationMark === "+") msg.activate = true;
-      if (activationMark === "-") msg.deactivate = true;
+      if (pendingCreate !== void 0) {
+        if (to !== pendingCreate) throw new Error(`"create" of "${pendingCreate}" without a message to it`);
+        diagram.actors.find((a) => a.id === pendingCreate).createdAt = diagram.messages.length;
+        pendingCreate = void 0;
+      } else if (pendingDestroy !== void 0) {
+        if (to !== pendingDestroy && from !== pendingDestroy) {
+          throw new Error(`"destroy" of "${pendingDestroy}" without a message to or from it`);
+        }
+        diagram.actors.find((a) => a.id === pendingDestroy).destroyedAt = diagram.messages.length;
+        pendingDestroy = void 0;
+      }
       diagram.messages.push(msg);
       continue;
     }
   }
+  const unclosed = blockStack[blockStack.length - 1];
+  if (unclosed !== void 0) throw new Error(`"${unclosed.type}" block without "end"`);
+  if (openBox) throw new Error('"box" without "end"');
   return diagram;
+}
+function boxLabel(text5) {
+  const fn = text5.match(/^(?:rgba?|hsla?)\([^)]*\)\s*(.*)$/i);
+  if (fn) return fn[1];
+  const [first = "", ...rest] = text5.split(/\s+/);
+  const isColour = /^#[0-9a-f]{3,8}$/i.test(first) || CSS_COLOUR_NAMES.has(first.toLowerCase());
+  return isColour ? rest.join(" ") : text5;
+}
+var CSS_COLOUR_NAMES = new Set("transparent aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen".split(" "));
+var DIVIDER_BLOCK = { else: "alt", and: "par", option: "critical" };
+function arrowHeadOf(arrow) {
+  if (arrow.endsWith(">>")) return "filled";
+  if (arrow.endsWith(")")) return "open";
+  if (arrow.endsWith("x")) return "cross";
+  return "none";
 }
 function ensureActor(diagram, actorIds, id) {
   if (!actorIds.has(id)) {
@@ -3797,6 +4195,9 @@ function renderSequenceAscii(text5, config, colorMode, theme) {
   const lines = text5.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("%%"));
   const diagram = parseSequenceDiagram(lines);
   if (diagram.actors.length === 0) return "";
+  for (const msg of diagram.messages) {
+    if (msg.number !== void 0) msg.label = `${msg.number}. ${msg.label}`;
+  }
   const useAscii = config.useAscii;
   const H = useAscii ? "-" : "\u2500";
   const V = useAscii ? "|" : "\u2502";
@@ -3816,13 +4217,14 @@ function renderSequenceAscii(text5, config, colorMode, theme) {
   const actorBoxHeights = diagram.actors.map((a) => lineCount(a.label) + 2);
   const actorBoxH = Math.max(...actorBoxHeights, 3);
   const adjMaxWidth = new Array(Math.max(diagram.actors.length - 1, 0)).fill(0);
-  for (const msg of diagram.messages) {
+  for (let m = 0; m < diagram.messages.length; m++) {
+    const msg = diagram.messages[m];
     const fi = actorIdx.get(msg.from);
     const ti = actorIdx.get(msg.to);
     if (fi === ti) continue;
     const lo = Math.min(fi, ti);
     const hi = Math.max(fi, ti);
-    const needed = maxLineWidth(msg.label) + 4;
+    const needed = maxLineWidth(msg.label) + 4 + (diagram.actors[ti].createdAt === m ? halfBox[ti] : 0);
     const numGaps = hi - lo;
     const perGap = Math.ceil(needed / numGaps);
     for (let g = lo; g < hi; g++) {
@@ -3844,6 +4246,8 @@ function renderSequenceAscii(text5, config, colorMode, theme) {
   const blockEndY = /* @__PURE__ */ new Map();
   const divYMap = /* @__PURE__ */ new Map();
   const notePositions = [];
+  const createdBoxTop = /* @__PURE__ */ new Map();
+  const destroyRow = /* @__PURE__ */ new Map();
   let curY = actorBoxH;
   for (let m = 0; m < diagram.messages.length; m++) {
     for (let b = 0; b < diagram.blocks.length; b++) {
@@ -3873,6 +4277,15 @@ function renderSequenceAscii(text5, config, colorMode, theme) {
       msgLabelY[m] = curY;
       msgArrowY[m] = curY + msgLineCount;
       curY += msgLineCount + 1;
+      const ti = actorIdx.get(msg.to);
+      if (diagram.actors[ti].createdAt === m) {
+        createdBoxTop.set(ti, msgArrowY[m] - 1);
+        curY += Math.max(actorBoxHeights[ti] - 3, 0);
+      }
+    }
+    for (const id of [msg.to, msg.from]) {
+      const i = actorIdx.get(id);
+      if (diagram.actors[i].destroyedAt === m && !destroyRow.has(i)) destroyRow.set(i, curY);
     }
     for (let n = 0; n < diagram.notes.length; n++) {
       if (diagram.notes[n].afterIndex === m) {
@@ -3957,19 +4370,65 @@ function renderSequenceAscii(text5, config, colorMode, theme) {
     for (let x = 1; x < w - 1; x++) setC(left + x, bottomY, H, "border");
     setC(left + w - 1, bottomY, BR, "border");
   }
+  const lifelineTop = (i) => {
+    const top = createdBoxTop.get(i);
+    return top === void 0 ? actorBoxH : top + actorBoxHeights[i];
+  };
+  const lifelineBottom = (i) => {
+    const row = destroyRow.get(i);
+    return row === void 0 ? footerY : row - 1;
+  };
   for (let i = 0; i < diagram.actors.length; i++) {
     const x = llX[i];
-    for (let y = actorBoxH; y <= footerY; y++) {
+    for (let y = lifelineTop(i); y <= lifelineBottom(i); y++) {
       setC(x, y, V, "line");
     }
+    const row = destroyRow.get(i);
+    if (row !== void 0) setC(x, row, useAscii ? "X" : "\xD7", "arrow");
+  }
+  const activeV = useAscii ? "#" : "\u2503";
+  const activationStacks = /* @__PURE__ */ new Map();
+  const activationRanges = [];
+  const startActivation = (actorId, row) => {
+    if (!activationStacks.has(actorId)) activationStacks.set(actorId, []);
+    activationStacks.get(actorId).push(row);
+  };
+  const endActivation = (actorId, row) => {
+    const top = activationStacks.get(actorId)?.pop();
+    if (top !== void 0) activationRanges.push({ actorId, top, bottom: row });
+  };
+  const firstRow = msgArrowY[0] ?? actorBoxH;
+  for (const event of diagram.activationEvents ?? []) {
+    if (event.afterIndex === -1 && event.activate) startActivation(event.actorId, firstRow);
+  }
+  for (let m = 0; m < diagram.messages.length; m++) {
+    const msg = diagram.messages[m];
+    const row = msgArrowY[m];
+    if (msg.activate) startActivation(msg.to, row);
+    if (msg.deactivate) endActivation(msg.from, row);
+    for (const event of diagram.activationEvents ?? []) {
+      if (event.afterIndex !== m) continue;
+      if (event.activate) startActivation(event.actorId, row);
+      else endActivation(event.actorId, row);
+    }
+  }
+  for (const [actorId, stack] of activationStacks) {
+    for (const top of stack) activationRanges.push({ actorId, top, bottom: footerY - 1 });
+  }
+  for (const { actorId, top, bottom } of activationRanges) {
+    const i = actorIdx.get(actorId) ?? 0;
+    const x = llX[i];
+    for (let y = Math.max(top, lifelineTop(i)); y <= Math.min(bottom, lifelineBottom(i)); y++) setC(x, y, activeV, "line");
   }
   for (let i = 0; i < diagram.actors.length; i++) {
     const actor = diagram.actors[i];
-    drawActorBox(llX[i], 0, actor.label);
-    drawActorBox(llX[i], footerY, actor.label);
+    const top = createdBoxTop.get(i) ?? 0;
+    const destroyed = destroyRow.has(i);
+    drawActorBox(llX[i], top, actor.label);
+    if (!destroyed) drawActorBox(llX[i], footerY, actor.label);
     if (!useAscii) {
-      setC(llX[i], actorBoxH - 1, JT, "junction");
-      setC(llX[i], footerY, JB, "junction");
+      setC(llX[i], lifelineTop(i) - 1, JT, "junction");
+      if (!destroyed) setC(llX[i], footerY, JB, "junction");
     }
   }
   for (let m = 0; m < diagram.messages.length; m++) {
@@ -3977,15 +4436,32 @@ function renderSequenceAscii(text5, config, colorMode, theme) {
     const fi = actorIdx.get(msg.from);
     const ti = actorIdx.get(msg.to);
     const fromX = llX[fi];
-    const toX = llX[ti];
+    let toX = llX[ti];
     const isSelf = fi === ti;
+    if (!isSelf && createdBoxTop.has(ti) && diagram.actors[ti].createdAt === m) {
+      const left = toX - Math.floor(actorBoxWidths[ti] / 2);
+      toX = fromX < toX ? left : left + actorBoxWidths[ti] - 1;
+    }
     const isDashed = msg.lineStyle === "dashed";
-    const isFilled = msg.arrowHead === "filled";
     const lineChar2 = isDashed ? useAscii ? "." : "\u254C" : H;
+    const headChar = (right) => {
+      switch (msg.arrowHead) {
+        case "filled":
+          return right ? useAscii ? ">" : "\u25B6" : useAscii ? "<" : "\u25C0";
+        case "open":
+          return right ? useAscii ? ")" : "\u25B7" : useAscii ? "(" : "\u25C1";
+        case "cross":
+          return useAscii ? "x" : "\xD7";
+        default:
+          return lineChar2;
+      }
+    };
+    const headRole = msg.arrowHead === "none" ? "line" : "arrow";
     if (isSelf) {
       const y0 = msgArrowY[m];
       const loopW = Math.max(4, 4);
-      setC(fromX, y0, JL, "junction");
+      if (msg.bidirectional && msg.arrowHead !== "none") setC(fromX, y0, headChar(false), headRole);
+      else setC(fromX, y0, JL, "junction");
       for (let x = fromX + 1; x < fromX + loopW; x++) setC(x, y0, lineChar2, "line");
       setC(fromX + loopW, y0, useAscii ? "+" : "\u2510", "corner");
       setC(fromX + loopW, y0 + 1, V, "line");
@@ -3993,8 +4469,7 @@ function renderSequenceAscii(text5, config, colorMode, theme) {
       for (let i = 0; i < msg.label.length; i++) {
         if (labelX + i < totalW) setC(labelX + i, y0 + 1, msg.label[i], "text");
       }
-      const arrowChar = isFilled ? useAscii ? "<" : "\u25C0" : useAscii ? "<" : "\u25C1";
-      setC(fromX, y0 + 2, arrowChar, "arrow");
+      setC(fromX, y0 + 2, msg.arrowHead === "none" ? JL : headChar(false), msg.arrowHead === "none" ? "junction" : headRole);
       for (let x = fromX + 1; x < fromX + loopW; x++) setC(x, y0 + 2, lineChar2, "line");
       setC(fromX + loopW, y0 + 2, useAscii ? "+" : "\u2518", "corner");
     } else {
@@ -4014,12 +4489,12 @@ function renderSequenceAscii(text5, config, colorMode, theme) {
       }
       if (leftToRight) {
         for (let x = fromX + 1; x < toX; x++) setC(x, arrowY, lineChar2, "line");
-        const ah = isFilled ? useAscii ? ">" : "\u25B6" : useAscii ? ">" : "\u25B7";
-        setC(toX, arrowY, ah, "arrow");
+        if (msg.arrowHead !== "none") setC(toX, arrowY, headChar(true), headRole);
+        if (msg.bidirectional && msg.arrowHead !== "none") setC(fromX, arrowY, headChar(false), headRole);
       } else {
         for (let x = toX + 1; x < fromX; x++) setC(x, arrowY, lineChar2, "line");
-        const ah = isFilled ? useAscii ? "<" : "\u25C0" : useAscii ? "<" : "\u25C1";
-        setC(toX, arrowY, ah, "arrow");
+        if (msg.arrowHead !== "none") setC(toX, arrowY, headChar(false), headRole);
+        if (msg.bidirectional && msg.arrowHead !== "none") setC(fromX, arrowY, headChar(true), headRole);
       }
     }
   }
@@ -4093,7 +4568,36 @@ function renderSequenceAscii(text5, config, colorMode, theme) {
     for (let x = 1; x < np.width - 1; x++) setC(np.x + x, by, H, "border");
     setC(np.x + np.width - 1, by, BR, "border");
   }
-  return canvasToString(canvas, { roleCanvas: rc, colorMode, theme });
+  const art = canvasToString(canvas, { roleCanvas: rc, colorMode, theme });
+  if (!diagram.boxes?.length) return art;
+  return `${boxHeader()}
+${art}`;
+  function boxHeader() {
+    const row = [];
+    const put = (x, ch) => {
+      while (row.length <= x) row.push(" ");
+      if (x >= 0) row[x] = ch;
+    };
+    for (const box2 of diagram.boxes ?? []) {
+      const idx = box2.actorIds.map((id) => actorIdx.get(id)).filter((i) => i !== void 0);
+      if (idx.length === 0) continue;
+      let left = Math.min(...idx.map((i) => llX[i] - Math.floor(actorBoxWidths[i] / 2)));
+      let right = Math.max(...idx.map((i) => llX[i] - Math.floor(actorBoxWidths[i] / 2) + actorBoxWidths[i] - 1));
+      const text6 = box2.label ? ` ${box2.label} ` : "";
+      const lack = text6.length + 2 - (right - left + 1);
+      if (lack > 0) {
+        left -= Math.ceil(lack / 2);
+        right += Math.floor(lack / 2);
+      }
+      left = Math.max(0, left);
+      put(left, useAscii ? "+" : "\u250C");
+      for (let x = left + 1; x < right; x++) put(x, useAscii ? "-" : "\u2500");
+      put(right, useAscii ? "+" : "\u2510");
+      const start = left + Math.floor((right - left + 1 - text6.length) / 2);
+      for (let j = 0; j < text6.length; j++) put(start + j, text6[j]);
+    }
+    return row.join("").replace(/\s+$/, "");
+  }
   function isDashedH() {
     return useAscii ? "-" : "\u254C";
   }
@@ -4268,54 +4772,68 @@ function parseMember(line) {
 }
 function parseRelationship(line) {
   const match = line.match(
-    /^(\S+?)\s+(?:"([^"]*?)"\s+)?(<\|--|<\|\.\.|\*--|o--|-->|--\*|--o|--\|>|\.\.>|\.\.\|>|<--|<\.\.?|--)\s+(?:"([^"]*?)"\s+)?(\S+?)(?:\s*:\s*(.+))?$/
+    /^(\S+?)\s+(?:"([^"]*?)"\s+)?(<\||\*|o|<|\(\))?(--|\.\.)(\|>|\*|o|>|\(\))?\s+(?:"([^"]*?)"\s+)?(\S+?)(?:\s*:\s*(.+))?$/
   );
   if (!match) return null;
   const from = match[1];
   const rawFromCardinality = match[2];
   const fromCardinality = rawFromCardinality ? normalizeBrTags(rawFromCardinality) : void 0;
-  const arrow = match[3].trim();
-  const rawToCardinality = match[4];
+  const fromEnd = END_MARKERS[match[3] ?? ""] ?? "none";
+  const dashed = match[4] === "..";
+  const toEnd = END_MARKERS[match[5] ?? ""] ?? "none";
+  const rawToCardinality = match[6];
   const toCardinality = rawToCardinality ? normalizeBrTags(rawToCardinality) : void 0;
-  const to = match[5];
-  const rawLabel = match[6]?.trim();
+  const to = match[7];
+  const rawLabel = match[8]?.trim();
   const label = rawLabel ? normalizeBrTags(rawLabel) : void 0;
-  const parsed = parseArrow(arrow);
-  if (!parsed) return null;
-  return { from, to, type: parsed.type, markerAt: parsed.markerAt, label, fromCardinality, toCardinality };
+  const { type, markerAt } = summarizeEnds(fromEnd, toEnd, dashed);
+  return { from, to, type, markerAt, label, fromCardinality, toCardinality, fromEnd, toEnd, dashed };
 }
-function parseArrow(arrow) {
-  const a = arrow.trim();
-  switch (a) {
-    case "<|--":
-      return { type: "inheritance", markerAt: "from" };
-    case "--|>":
-      return { type: "inheritance", markerAt: "to" };
-    case "<|..":
-      return { type: "realization", markerAt: "from" };
-    case "..|>":
-      return { type: "realization", markerAt: "to" };
-    case "*--":
-      return { type: "composition", markerAt: "from" };
-    case "--*":
-      return { type: "composition", markerAt: "to" };
-    case "o--":
-      return { type: "aggregation", markerAt: "from" };
-    case "--o":
-      return { type: "aggregation", markerAt: "to" };
-    case "-->":
-      return { type: "association", markerAt: "to" };
-    case "<--":
-      return { type: "association", markerAt: "from" };
-    case "..>":
-      return { type: "dependency", markerAt: "to" };
-    case "<..":
-      return { type: "dependency", markerAt: "from" };
-    case "--":
-      return { type: "association", markerAt: "to" };
+var END_MARKERS = {
+  "<|": "triangle",
+  "|>": "triangle",
+  "*": "filled-diamond",
+  "o": "diamond",
+  "<": "arrow",
+  ">": "arrow",
+  "()": "lollipop"
+};
+var MARKER_RANK = ["triangle", "filled-diamond", "diamond", "arrow", "lollipop", "none"];
+function summarizeEnds(fromEnd, toEnd, dashed) {
+  const markerAt = MARKER_RANK.indexOf(fromEnd) < MARKER_RANK.indexOf(toEnd) ? "from" : "to";
+  const marker = markerAt === "from" ? fromEnd : toEnd;
+  switch (marker) {
+    case "triangle":
+      return { type: dashed ? "realization" : "inheritance", markerAt };
+    case "filled-diamond":
+      return { type: "composition", markerAt };
+    case "diamond":
+      return { type: "aggregation", markerAt };
+    case "arrow":
+      return { type: dashed ? "dependency" : "association", markerAt };
     default:
-      return null;
+      return { type: "link", markerAt };
   }
+}
+function relationshipEnds(rel) {
+  if (rel.fromEnd !== void 0 || rel.toEnd !== void 0) {
+    return { fromEnd: rel.fromEnd ?? "none", toEnd: rel.toEnd ?? "none", dashed: rel.dashed ?? false };
+  }
+  const byType = {
+    inheritance: "triangle",
+    realization: "triangle",
+    composition: "filled-diamond",
+    aggregation: "diamond",
+    association: "arrow",
+    dependency: "arrow",
+    link: "none"
+  };
+  const marker = byType[rel.type];
+  return {
+    fromEnd: rel.markerAt === "from" ? marker : "none",
+    toEnd: rel.markerAt === "to" ? marker : "none",
+    dashed: rel.dashed ?? (rel.type === "dependency" || rel.type === "realization")
+  };
 }
 
 // src/ascii/class-diagram.ts
@@ -4339,38 +4857,20 @@ function buildClassSections(cls) {
   if (methods.length === 0) return [header, attrs];
   return [header, attrs, methods];
 }
-function getRelMarker(type, markerAt) {
-  const dashed = type === "dependency" || type === "realization";
-  return { type, markerAt, dashed };
-}
-function getMarkerShape(type, useAscii, direction) {
-  switch (type) {
-    case "inheritance":
-    case "realization":
-      if (direction === "down") {
-        return useAscii ? "^" : "\u25B3";
-      } else if (direction === "up") {
-        return useAscii ? "v" : "\u25BD";
-      } else if (direction === "left") {
-        return useAscii ? ">" : "\u25C1";
-      } else {
-        return useAscii ? "<" : "\u25B7";
-      }
-    case "composition":
+function endMarkerChar(marker, useAscii, pointsUp) {
+  switch (marker) {
+    case "triangle":
+      return pointsUp ? useAscii ? "^" : "\u25B3" : useAscii ? "v" : "\u25BD";
+    case "arrow":
+      return pointsUp ? useAscii ? "^" : "\u25B2" : useAscii ? "v" : "\u25BC";
+    case "filled-diamond":
       return useAscii ? "*" : "\u25C6";
-    case "aggregation":
+    case "diamond":
       return useAscii ? "o" : "\u25C7";
-    case "association":
-    case "dependency":
-      if (direction === "down") {
-        return useAscii ? "v" : "\u25BC";
-      } else if (direction === "up") {
-        return useAscii ? "^" : "\u25B2";
-      } else if (direction === "left") {
-        return useAscii ? "<" : "\u25C0";
-      } else {
-        return useAscii ? ">" : "\u25B6";
-      }
+    case "lollipop":
+      return useAscii ? "O" : "\u25CB";
+    default:
+      return "";
   }
 }
 function renderClassAscii(text5, config, colorMode, theme) {
@@ -4437,29 +4937,167 @@ function renderClassAscii(text5, config, colorMode, theme) {
   for (const cls of diagram.classes) {
     levelGroups[level.get(cls.id)].push(cls.id);
   }
+  const xOf = /* @__PURE__ */ new Map();
+  const levelMaxH = [];
+  for (let lv = 0; lv <= maxLevel; lv++) {
+    let currentX = 0;
+    let maxH = 0;
+    for (const id of levelGroups[lv]) {
+      xOf.set(id, currentX);
+      currentX += classBoxW.get(id) + hGap;
+      maxH = Math.max(maxH, classBoxH.get(id));
+    }
+    levelMaxH[lv] = maxH;
+  }
+  const levelOf = (id) => level.get(id);
+  const centerOf = (id) => xOf.get(id) + Math.floor(classBoxW.get(id) / 2);
+  const relEnds = diagram.relationships.map((rel) => {
+    const lf = levelOf(rel.from);
+    const lt = levelOf(rel.to);
+    const dir = lt > lf ? "down" : lt < lf ? "up" : "same";
+    const ends = relationshipEnds(rel);
+    const fromSide = dir === "up" ? "top" : "bottom";
+    const toSide = dir === "down" ? "top" : "bottom";
+    const fromMarker = endMarkerChar(ends.fromEnd, useAscii, fromSide === "bottom");
+    const toMarker = endMarkerChar(ends.toEnd, useAscii, toSide === "bottom");
+    const style = ends.dashed ? "dashed" : "solid";
+    const fromKey = [rel.from, fromSide, fromMarker, style, rel.fromCardinality ?? ""].join("\n");
+    const toKey = [rel.to, toSide, toMarker, style, rel.toCardinality ?? ""].join("\n");
+    return {
+      dir,
+      fromMarker,
+      toMarker,
+      fromKey,
+      toKey,
+      neighbor: Math.abs(lt - lf) === 1,
+      upperKey: dir === "down" ? fromKey : toKey,
+      lowerKey: dir === "down" ? toKey : fromKey
+    };
+  });
+  const sideGroups = /* @__PURE__ */ new Map();
+  const addToSide = (key, otherCenter) => {
+    const side = key.split("\n").slice(0, 2).join("\n");
+    if (!sideGroups.has(side)) sideGroups.set(side, /* @__PURE__ */ new Map());
+    const groups = sideGroups.get(side);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(otherCenter);
+  };
+  diagram.relationships.forEach((rel, i) => {
+    addToSide(relEnds[i].fromKey, centerOf(rel.to));
+    addToSide(relEnds[i].toKey, centerOf(rel.from));
+  });
+  const pointX = /* @__PURE__ */ new Map();
+  const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
+  const placeAlong = (side, groups, avoid) => {
+    const box2 = side.split("\n")[0];
+    const left = xOf.get(box2);
+    const w = classBoxW.get(box2);
+    const lo = left + Math.min(1, w - 1);
+    const hi = left + Math.max(w - 2, 0);
+    const clamp2 = (x) => Math.min(hi, Math.max(lo, x));
+    const center = left + Math.floor(w / 2);
+    const entries = [...groups.entries()].map(([key, others]) => ({ key, want: groups.size === 1 ? center : clamp2(Math.round(mean(others))) })).sort((a, b) => a.want - b.want);
+    const cols = [];
+    entries.forEach((e, i) => {
+      let c = i === 0 ? e.want : Math.max(e.want, cols[i - 1] + 2);
+      while (c < hi && avoid(e.key, c)) c++;
+      cols.push(c);
+    });
+    for (let i = entries.length - 1; i >= 0; i--) {
+      const limit = i === entries.length - 1 ? hi : cols[i + 1] - 2;
+      if (cols[i] <= limit) continue;
+      let c = limit;
+      while (c > lo && avoid(entries[i].key, c)) c--;
+      cols[i] = c;
+    }
+    entries.forEach((e, i) => pointX.set(e.key, Math.max(left, cols[i])));
+  };
+  const ownTargets = /* @__PURE__ */ new Map();
+  const nextLevelTargets = /* @__PURE__ */ new Set();
+  for (const ends of relEnds) {
+    if (!ends.neighbor) continue;
+    if (!ownTargets.has(ends.upperKey)) ownTargets.set(ends.upperKey, /* @__PURE__ */ new Set());
+    ownTargets.get(ends.upperKey).add(ends.lowerKey);
+    nextLevelTargets.add(ends.lowerKey);
+  }
+  const sideIsBottom = (side) => side.split("\n")[1] === "bottom";
+  for (const [side, groups] of sideGroups) {
+    if (!sideIsBottom(side)) placeAlong(side, groups, () => false);
+  }
+  for (const [side, groups] of sideGroups) {
+    if (!sideIsBottom(side)) continue;
+    const lv = levelOf(side.split("\n")[0]);
+    const below = /* @__PURE__ */ new Map();
+    for (const [topSide, topGroups] of sideGroups) {
+      if (sideIsBottom(topSide) || levelOf(topSide.split("\n")[0]) !== lv + 1) continue;
+      for (const key of topGroups.keys()) {
+        if (!nextLevelTargets.has(key)) continue;
+        const col = pointX.get(key);
+        below.set(col, [...below.get(col) ?? [], key]);
+      }
+    }
+    placeAlong(side, groups, (key, col) => {
+      const own = ownTargets.get(key);
+      const at = below.get(col);
+      if (!own || !at) return false;
+      return !at.every((target) => own.has(target));
+    });
+  }
+  const buses = /* @__PURE__ */ new Map();
+  diagram.relationships.forEach((rel, i) => {
+    const ends = relEnds[i];
+    if (!ends.neighbor) return;
+    const key = ends.upperKey;
+    const trunk = pointX.get(key);
+    const toX = pointX.get(ends.lowerKey);
+    const level2 = Math.min(levelOf(rel.from), levelOf(rel.to));
+    const bus = buses.get(key) ?? { key, level: level2, trunk, targets: [], x1: trunk, x2: trunk };
+    bus.targets.push(toX);
+    bus.x1 = Math.min(bus.x1, toX);
+    bus.x2 = Math.max(bus.x2, toX);
+    buses.set(key, bus);
+  });
+  const overlap2 = (a, b) => a.x1 <= b.x2 + 1 && b.x1 <= a.x2 + 1;
+  const inside = (x, bus) => x > bus.x1 && x < bus.x2;
+  const higherFirst = (a, b) => {
+    if (overlap2(a, b)) {
+      if (inside(a.trunk, b) !== inside(b.trunk, a)) return inside(a.trunk, b) ? -1 : 1;
+      const aBranch = a.targets.some((t) => inside(t, b));
+      const bBranch = b.targets.some((t) => inside(t, a));
+      if (aBranch !== bBranch) return aBranch ? 1 : -1;
+    }
+    return a.trunk - b.trunk;
+  };
+  const rowOf = /* @__PURE__ */ new Map();
+  const levelRows = [];
+  for (let lv = 0; lv <= maxLevel; lv++) {
+    const ordered = [...buses.values()].filter((bus) => bus.level === lv).sort(higherFirst);
+    let rows = 0;
+    ordered.forEach((bus, i) => {
+      const row = Math.max(-1, ...ordered.slice(0, i).filter((other) => overlap2(other, bus)).map((other) => rowOf.get(other.key))) + 1;
+      rowOf.set(bus.key, row);
+      rows = Math.max(rows, row + 1);
+    });
+    levelRows[lv] = rows;
+  }
+  const levelY = [];
   const placed = /* @__PURE__ */ new Map();
   let currentY = 0;
   for (let lv = 0; lv <= maxLevel; lv++) {
     const group = levelGroups[lv];
     if (group.length === 0) continue;
-    let currentX = 0;
-    let maxH = 0;
+    levelY[lv] = currentY;
     for (const id of group) {
-      const cls = classById.get(id);
-      const w = classBoxW.get(id);
-      const h = classBoxH.get(id);
       placed.set(id, {
-        cls,
+        cls: classById.get(id),
         sections: classSections.get(id),
-        x: currentX,
+        x: xOf.get(id),
         y: currentY,
-        width: w,
-        height: h
+        width: classBoxW.get(id),
+        height: classBoxH.get(id)
       });
-      currentX += w + hGap;
-      maxH = Math.max(maxH, h);
     }
-    currentY += maxH + vGap;
+    currentY += levelMaxH[lv] + Math.max(vGap, levelRows[lv] + 2);
   }
   let totalW = 0;
   let totalH = 0;
@@ -4547,19 +5185,86 @@ function renderClassAscii(text5, config, colorMode, theme) {
   const V = useAscii ? "|" : "\u2502";
   const dashH = useAscii ? "." : "\u254C";
   const dashV = useAscii ? ":" : "\u250A";
-  for (const rel of diagram.relationships) {
+  const UP3 = 1;
+  const DOWN3 = 2;
+  const LEFT3 = 4;
+  const RIGHT3 = 8;
+  const links = /* @__PURE__ */ new Map();
+  const link = (x, y, bits, dashed) => {
+    const key = `${x},${y}`;
+    const cell = links.get(key) ?? { x, y, bits: 0, solid: false };
+    cell.bits |= bits;
+    cell.solid ||= !dashed;
+    links.set(key, cell);
+  };
+  const linkV = (x, y1, y2, joinTop, joinBottom, dashed) => {
+    for (let y = y1; y <= y2; y++) {
+      link(x, y, (y > y1 || joinTop ? UP3 : 0) | (y < y2 || joinBottom ? DOWN3 : 0), dashed);
+    }
+  };
+  const linkH = (x1, x2, y, dashed) => {
+    for (let x = x1; x <= x2; x++) {
+      link(x, y, (x > x1 ? LEFT3 : 0) | (x < x2 ? RIGHT3 : 0), dashed);
+    }
+  };
+  const linkChar = (bits, solid) => {
+    const v = bits & (UP3 | DOWN3);
+    const h = bits & (LEFT3 | RIGHT3);
+    if (!h) return solid ? V : dashV;
+    if (!v) return solid ? H : dashH;
+    if (useAscii) return v === (UP3 | DOWN3) || h === (LEFT3 | RIGHT3) ? "+" : H;
+    const table = {
+      [UP3 | RIGHT3]: "\u2514",
+      [UP3 | LEFT3]: "\u2518",
+      [DOWN3 | RIGHT3]: "\u250C",
+      [DOWN3 | LEFT3]: "\u2510",
+      [UP3 | DOWN3 | RIGHT3]: "\u251C",
+      [UP3 | DOWN3 | LEFT3]: "\u2524",
+      [LEFT3 | RIGHT3 | DOWN3]: "\u252C",
+      [LEFT3 | RIGHT3 | UP3]: "\u2534"
+    };
+    return table[bits] ?? "\u253C";
+  };
+  const markers = [];
+  const labels = [];
+  const cards = /* @__PURE__ */ new Map();
+  const card = (x, y, text6, away) => {
+    if (text6) cards.set(`${x},${y}`, { x, y, text: text6.replace(/\n/g, " "), away });
+  };
+  const textCells = /* @__PURE__ */ new Set();
+  for (const [relIndex, rel] of diagram.relationships.entries()) {
     const fromP = placed.get(rel.from);
     const toP = placed.get(rel.to);
     if (!fromP || !toP) continue;
-    const marker = getRelMarker(rel.type, rel.markerAt);
-    const lineH = marker.dashed ? dashH : H;
-    const lineV = marker.dashed ? dashV : V;
+    const dashed = relationshipEnds(rel).dashed;
+    const lineH = dashed ? dashH : H;
+    const lineV = dashed ? dashV : V;
+    const ends = relEnds[relIndex];
     const excludeIds = /* @__PURE__ */ new Set([rel.from, rel.to]);
-    const fromCX = fromP.x + Math.floor(fromP.width / 2);
+    const fromCX = pointX.get(ends.fromKey);
     const fromBY = fromP.y + fromP.height - 1;
-    const toCX = toP.x + Math.floor(toP.width / 2);
+    const toCX = pointX.get(ends.toKey);
     const toTY = toP.y;
-    if (fromBY < toTY) {
+    if (ends.neighbor) {
+      const down = ends.dir === "down";
+      const upperP = down ? fromP : toP;
+      const lowerP = down ? toP : fromP;
+      const upperX = pointX.get(ends.upperKey);
+      const lowerX = pointX.get(ends.lowerKey);
+      const upperBY = upperP.y + upperP.height - 1;
+      const lowerTY = lowerP.y;
+      const lv = levelOf(down ? rel.from : rel.to);
+      const rowY = levelY[lv] + levelMaxH[lv] + 1 + rowOf.get(ends.upperKey);
+      linkV(upperX, upperBY + 1, rowY, true, false, dashed);
+      linkH(Math.min(upperX, lowerX), Math.max(upperX, lowerX), rowY, dashed);
+      linkV(lowerX, rowY, lowerTY - 1, false, true, dashed);
+      const upperMarker = down ? ends.fromMarker : ends.toMarker;
+      const lowerMarker = down ? ends.toMarker : ends.fromMarker;
+      if (upperMarker) markers.push({ x: upperX, y: upperBY + 1, ch: upperMarker });
+      if (lowerMarker) markers.push({ x: lowerX, y: lowerTY - 1, ch: lowerMarker });
+      card(upperX, upperBY + 1, down ? rel.fromCardinality : rel.toCardinality, 1);
+      card(lowerX, lowerTY - 1, down ? rel.toCardinality : rel.fromCardinality, -1);
+    } else if (fromBY < toTY) {
       const routeX = findClearColumn(fromCX, fromBY + 1, toTY - 1, excludeIds);
       const needsDetour = routeX !== fromCX;
       if (routeX >= totalW) {
@@ -4601,14 +5306,10 @@ function renderClassAscii(text5, config, colorMode, theme) {
             }
           }
         }
-        if (marker.markerAt === "to") {
-          const markerChar = getMarkerShape(marker.type, useAscii, "down");
-          setC(toCX, entryY, markerChar, "arrow");
-        }
-        if (marker.markerAt === "from") {
-          const markerChar = getMarkerShape(marker.type, useAscii, "down");
-          setC(fromCX, fromBY + 1, markerChar, "arrow");
-        }
+        if (ends.toMarker) markers.push({ x: toCX, y: entryY, ch: ends.toMarker });
+        if (ends.fromMarker) markers.push({ x: fromCX, y: fromBY + 1, ch: ends.fromMarker });
+        card(toCX, entryY, rel.toCardinality, -1);
+        card(fromCX, fromBY + 1, rel.fromCardinality, 1);
       } else {
         const midY = fromBY + Math.floor((toTY - fromBY) / 2);
         for (let y = fromBY + 1; y <= midY; y++) {
@@ -4628,12 +5329,10 @@ function renderClassAscii(text5, config, colorMode, theme) {
         for (let y = midY + 1; y < toTY; y++) {
           setC(toCX, y, lineV, "line");
         }
-        if (marker.markerAt === "to") {
-          setC(toCX, toTY - 1, getMarkerShape(marker.type, useAscii, "down"), "arrow");
-        }
-        if (marker.markerAt === "from") {
-          setC(fromCX, fromBY + 1, getMarkerShape(marker.type, useAscii, "down"), "arrow");
-        }
+        if (ends.toMarker) markers.push({ x: toCX, y: toTY - 1, ch: ends.toMarker });
+        if (ends.fromMarker) markers.push({ x: fromCX, y: fromBY + 1, ch: ends.fromMarker });
+        card(toCX, toTY - 1, rel.toCardinality, -1);
+        card(fromCX, fromBY + 1, rel.fromCardinality, 1);
       }
     } else if (toP.y + toP.height - 1 < fromP.y) {
       const fromTY = fromP.y;
@@ -4656,22 +5355,10 @@ function renderClassAscii(text5, config, colorMode, theme) {
       for (let y = midY - 1; y > toBY; y--) {
         setC(toCX, y, lineV, "line");
       }
-      if (marker.markerAt === "from") {
-        const markerChar = getMarkerShape(marker.type, useAscii, "up");
-        const my = fromTY - 1;
-        for (let i = 0; i < markerChar.length; i++) {
-          setC(fromCX - Math.floor(markerChar.length / 2) + i, my, markerChar[i], "arrow");
-        }
-      }
-      if (marker.markerAt === "to") {
-        const isHierarchical = marker.type === "inheritance" || marker.type === "realization";
-        const markerDir = isHierarchical ? "down" : "up";
-        const markerChar = getMarkerShape(marker.type, useAscii, markerDir);
-        const my = toBY + 1;
-        for (let i = 0; i < markerChar.length; i++) {
-          setC(toCX - Math.floor(markerChar.length / 2) + i, my, markerChar[i], "arrow");
-        }
-      }
+      if (ends.fromMarker) markers.push({ x: fromCX, y: fromTY - 1, ch: ends.fromMarker });
+      if (ends.toMarker) markers.push({ x: toCX, y: toBY + 1, ch: ends.toMarker });
+      card(fromCX, fromTY - 1, rel.fromCardinality, -1);
+      card(toCX, toBY + 1, rel.toCardinality, 1);
     } else {
       const detourY = Math.max(fromBY, toP.y + toP.height - 1) + 2;
       increaseSize(canvas, totalW, detourY + 1);
@@ -4687,23 +5374,14 @@ function renderClassAscii(text5, config, colorMode, theme) {
       for (let y = detourY - 1; y >= toP.y + toP.height; y--) {
         setC(toCX, y, lineV, "line");
       }
-      if (marker.markerAt === "from") {
-        const markerChar = getMarkerShape(marker.type, useAscii, "down");
-        const my = fromBY + 1;
-        for (let i = 0; i < markerChar.length; i++) {
-          setC(fromCX - Math.floor(markerChar.length / 2) + i, my, markerChar[i], "arrow");
-        }
-      }
-      if (marker.markerAt === "to") {
-        const markerChar = getMarkerShape(marker.type, useAscii, "up");
-        const my = toP.y + toP.height;
-        for (let i = 0; i < markerChar.length; i++) {
-          setC(toCX - Math.floor(markerChar.length / 2) + i, my, markerChar[i], "arrow");
-        }
-      }
+      if (ends.fromMarker) markers.push({ x: fromCX, y: fromBY + 1, ch: ends.fromMarker });
+      if (ends.toMarker) markers.push({ x: toCX, y: toP.y + toP.height, ch: ends.toMarker });
+      card(fromCX, fromBY + 1, rel.fromCardinality, 1);
+      card(toCX, toP.y + toP.height, rel.toCardinality, 1);
     }
-    if (rel.label) {
-      const lines2 = splitLines(rel.label);
+    const label = rel.label;
+    if (label) labels.push(() => {
+      const lines2 = splitLines(label);
       const maxLabelWidth = Math.max(...lines2.map((l) => l.length)) + 2;
       let baseMidY;
       let idealMidX;
@@ -4767,12 +5445,54 @@ function renderClassAscii(text5, config, colorMode, theme) {
           const lx = labelStart + i;
           if (lx >= 0 && y >= 0) {
             setC(lx, y, paddedLine[i], "text");
+            textCells.add(`${lx},${y}`);
           }
         }
       }
+    });
+  }
+  for (const cell of links.values()) {
+    const ch = linkChar(cell.bits, cell.solid);
+    setC(cell.x, cell.y, ch, ch === H || ch === V || ch === dashH || ch === dashV ? "line" : "corner");
+  }
+  for (const m of markers) setC(m.x, m.y, m.ch, "arrow");
+  for (const draw of labels) draw();
+  const isFree = (x, y) => {
+    if (x < 0 || y < 0) return false;
+    if (isInsideBox(x, y) || textCells.has(`${x},${y}`)) return false;
+    return (canvas[x]?.[y] ?? " ") === " ";
+  };
+  const fits = (x0, y, len) => {
+    for (let x = x0 - 1; x <= x0 + len; x++) {
+      if (!isFree(x, y)) return false;
+    }
+    return true;
+  };
+  for (const { x, y, text: text6, away } of cards.values()) {
+    let at = null;
+    for (let k = 0; k < 3 && !at; k++) {
+      const row = y + away * k;
+      for (const x0 of [x + 2, x - 1 - text6.length]) {
+        if (fits(x0, row, text6.length)) {
+          at = { x: x0, y: row };
+          break;
+        }
+      }
+    }
+    at ??= { x: x + 2, y };
+    increaseSize(canvas, at.x + text6.length + 1, at.y + 1);
+    increaseRoleCanvasSize(rc, at.x + text6.length + 1, at.y + 1);
+    for (let i = 0; i < text6.length; i++) {
+      setC(at.x + i, at.y, text6[i], "text");
+      textCells.add(`${at.x + i},${at.y}`);
     }
   }
-  return canvasToString(canvas, { roleCanvas: rc, colorMode, theme });
+  const art = canvasToString(canvas, { roleCanvas: rc, colorMode, theme });
+  const labelOf = new Map(diagram.classes.map((c) => [c.id, c.label]));
+  const namespaces = diagram.namespaces.filter((ns) => ns.classIds.length > 0).map((ns) => `namespace ${ns.name}: ${ns.classIds.map((id) => labelOf.get(id) ?? id).join(", ")}`);
+  return namespaces.length > 0 ? `${art.replace(/\s+$/, "")}
+
+${namespaces.join("\n")}` : art;
 }
 
 // src/er/parser.ts
@@ -4796,11 +5516,13 @@ function parseErDiagram(lines) {
       }
       continue;
     }
-    const entityBlockMatch = line.match(/^(\S+)\s*\{$/);
-    if (entityBlockMatch) {
-      const id = entityBlockMatch[1];
+    if (SKIPPED_STATEMENT.test(line)) continue;
+    const entityMatch = line.match(ENTITY_LINE);
+    if (entityMatch) {
+      const id = unquote(entityMatch[1]);
       const entity = ensureEntity(entityMap, id);
-      currentEntity = entity;
+      if (entityMatch[2] !== void 0) entity.label = normalizeBrTags(unquote(entityMatch[2]));
+      if (entityMatch[3] === "{") currentEntity = entity;
       continue;
     }
     const rel = parseRelationshipLine(line);
@@ -4810,6 +5532,8 @@ function parseErDiagram(lines) {
       diagram.relationships.push(rel);
       continue;
     }
+    if (RELATIONSHIP_LIKE.test(line)) throw new Error(`Unreadable relationship: "${line}"`);
+    if (/\{\s*$/.test(line)) throw new Error(`Unreadable entity: "${line}"`);
   }
   diagram.entities = [...entityMap.values()];
   return diagram;
@@ -4843,32 +5567,62 @@ function parseAttribute(line) {
   }
   return { type, name, keys, comment };
 }
+var NAME = String.raw`"[^"]*"|(?:[^\x00-\x7F]|[\w\-*.])+`;
+var CLASSES = String.raw`(?:\s*:::[\w\-,]+)?`;
+var CARDINALITY = String.raw`one or zero|one or more|one or many|zero or one|zero or more|zero or many|only one|many\(0\)|many\(1\)|many|one|1\+|0\+|1|\|o|\}o|\}\||\|\||o\||o\{|\|\{|u`;
+var LINE_STYLE = String.raw`optionally to|to|--|\.\.|\.-|-\.`;
+var RELATIONSHIP = new RegExp(
+  `^(${NAME})${CLASSES}\\s*(${CARDINALITY})\\s*(${LINE_STYLE})\\s*(${CARDINALITY})\\s*(${NAME})${CLASSES}\\s*:\\s*(.+)$`,
+  "i"
+);
+var ENTITY_LINE = new RegExp(`^(${NAME})(?:\\s*\\[\\s*(${NAME})\\s*\\])?${CLASSES}\\s*(\\{\\s*\\}|\\{)?$`, "i");
+var RELATIONSHIP_LIKE = /--|\.\.|\.-|-\.|\sto\s/i;
+var SKIPPED_STATEMENT = /^(?:title|accTitle|accDescr|direction|classDef|class|style|subgraph|end)\b/i;
+function unquote(name) {
+  return name.startsWith('"') && name.endsWith('"') && name.length >= 2 ? name.slice(1, -1) : name;
+}
 function parseRelationshipLine(line) {
-  const match = line.match(/^(\S+)\s+([|o}{]+(?:--|\.\.)[|o}{]+)\s+(\S+)\s*:\s*(.+)$/);
+  const match = line.match(RELATIONSHIP);
   if (!match) return null;
-  const entity1 = match[1];
-  const cardinalityStr = match[2];
-  const entity2 = match[3];
-  const rawLabel = match[4].trim().replace(/^["']|["']$/g, "");
+  const entity1 = unquote(match[1]);
+  const cardinality1 = parseCardinality(match[2]);
+  const lineStyle = match[3].toLowerCase();
+  const cardinality2 = parseCardinality(match[4]);
+  const entity2 = unquote(match[5]);
+  const rawLabel = match[6].trim().replace(/^["']|["']$/g, "");
   const label = normalizeBrTags(rawLabel);
-  const lineMatch = cardinalityStr.match(/^([|o}{]+)(--|\.\.?)([|o}{]+)$/);
-  if (!lineMatch) return null;
-  const leftStr = lineMatch[1];
-  const lineStyle = lineMatch[2];
-  const rightStr = lineMatch[3];
-  const cardinality1 = parseCardinality(leftStr);
-  const cardinality2 = parseCardinality(rightStr);
-  const identifying = lineStyle === "--";
-  if (!cardinality1 || !cardinality2) return null;
+  const identifying = lineStyle === "--" || lineStyle === "to";
   return { entity1, entity2, cardinality1, cardinality2, label, identifying };
 }
 function parseCardinality(str) {
-  const sorted = str.split("").sort().join("");
-  if (sorted === "||") return "one";
-  if (sorted === "o|") return "zero-one";
-  if (sorted === "|}" || sorted === "{|") return "many";
-  if (sorted === "{o" || sorted === "o{") return "zero-many";
-  return null;
+  switch (str.toLowerCase()) {
+    case "||":
+    case "one":
+    case "only one":
+    case "1":
+      return "one";
+    case "|o":
+    case "o|":
+    case "zero or one":
+    case "one or zero":
+      return "zero-one";
+    case "}|":
+    case "|{":
+    case "one or more":
+    case "one or many":
+    case "many(1)":
+    case "1+":
+      return "many";
+    case "}o":
+    case "o{":
+    case "zero or more":
+    case "zero or many":
+    case "many":
+    case "many(0)":
+    case "0+":
+      return "zero-many";
+  }
+  throw new Error(`Cardinality "${str}" is not drawn`);
 }
 
 // src/ascii/er-diagram.ts
@@ -4886,30 +5640,13 @@ function buildEntitySections(entity) {
   if (attrs.length === 0) return [header];
   return [header, attrs];
 }
-function getCrowsFootChars(card, useAscii, isRight = false) {
-  if (useAscii) {
-    switch (card) {
-      case "one":
-        return "|";
-      case "zero-one":
-        return "o|";
-      case "many":
-        return isRight ? "<" : ">";
-      case "zero-many":
-        return isRight ? "o<" : ">o";
-    }
-  } else {
-    switch (card) {
-      case "one":
-        return "\u2502";
-      case "zero-one":
-        return "\u25CB\u2502";
-      case "many":
-        return isRight ? "\u255F" : "\u2562";
-      case "zero-many":
-        return isRight ? "\u25CB\u255F" : "\u2562\u25CB";
-    }
-  }
+function getCrowsFootChars(card, useAscii, side) {
+  const horizontal = side === "right" || side === "left";
+  const bar = horizontal ? useAscii ? "|" : "\u2502" : useAscii ? "-" : "\u2500";
+  const crowsFoot = useAscii ? { right: ">", left: "<", bottom: "v", top: "^" } : { right: "\u2562", left: "\u255F", bottom: "\u2567", top: "\u2564" };
+  const near2 = card === "one" || card === "zero-one" ? bar : crowsFoot[side];
+  const far = card === "zero-one" || card === "zero-many" ? useAscii ? "o" : "\u25CB" : null;
+  return [near2, far];
 }
 function findConnectedComponents(diagram) {
   const visited = /* @__PURE__ */ new Set();
@@ -4947,199 +5684,451 @@ function findConnectedComponents(diagram) {
   }
   return components;
 }
+var DX = [1, -1, 0, 0];
+var DY = [0, 0, 1, -1];
+var OPPOSITE = [1, 0, 3, 2];
+var UP = 1;
+var DOWN = 2;
+var LEFT = 4;
+var RIGHT = 8;
+var DIR_BIT = [RIGHT, LEFT, DOWN, UP];
+var SIDE_DIR = { right: 0, left: 1, bottom: 2, top: 3 };
+var TURN_COST = 3;
+var CROSS_COST = 4;
+var MAX_ATTEMPTS = 6;
+var MinHeap2 = class {
+  items = [];
+  get size() {
+    return this.items.length;
+  }
+  push(item) {
+    const a = this.items;
+    a.push(item);
+    let i = a.length - 1;
+    while (i > 0) {
+      const p = i - 1 >> 1;
+      if (a[p][0] <= a[i][0]) break;
+      [a[p], a[i]] = [a[i], a[p]];
+      i = p;
+    }
+  }
+  pop() {
+    const a = this.items;
+    const top = a[0];
+    const last = a.pop();
+    if (a.length > 0) {
+      a[0] = last;
+      let i = 0;
+      for (; ; ) {
+        const l = i * 2 + 1;
+        const r11 = l + 1;
+        let m = i;
+        if (l < a.length && a[l][0] < a[m][0]) m = l;
+        if (r11 < a.length && a[r11][0] < a[m][0]) m = r11;
+        if (m === i) break;
+        [a[m], a[i]] = [a[i], a[m]];
+        i = m;
+      }
+    }
+    return top;
+  }
+};
 function renderErAscii(text5, config, colorMode, theme) {
   const lines = text5.split("\n").map((l) => l.trim()).filter((l) => l.length > 0 && !l.startsWith("%%"));
   const diagram = parseErDiagram(lines);
   if (diagram.entities.length === 0) return "";
   const useAscii = config.useAscii;
-  const hGap = 6;
-  const vGap = 4;
-  const componentGap = 6;
   const entitySections = /* @__PURE__ */ new Map();
-  const entityBoxW = /* @__PURE__ */ new Map();
+  const entityTextW = /* @__PURE__ */ new Map();
   const entityBoxH = /* @__PURE__ */ new Map();
-  const entityById = /* @__PURE__ */ new Map();
+  const entityDividers = /* @__PURE__ */ new Map();
   for (const ent of diagram.entities) {
-    entityById.set(ent.id, ent);
     const sections = buildEntitySections(ent);
     entitySections.set(ent.id, sections);
     let maxTextW = 0;
     for (const section of sections) {
       for (const line of section) maxTextW = Math.max(maxTextW, line.length);
     }
-    const boxW = maxTextW + 4;
     let totalLines = 0;
-    for (const section of sections) totalLines += Math.max(section.length, 1);
+    const dividers = /* @__PURE__ */ new Set();
+    for (const [i, section] of sections.entries()) {
+      totalLines += Math.max(section.length, 1);
+      if (i < sections.length - 1) dividers.add(totalLines + i + 1);
+    }
     const boxH = totalLines + (sections.length - 1) + 2;
-    entityBoxW.set(ent.id, boxW);
+    entityTextW.set(ent.id, maxTextW);
     entityBoxH.set(ent.id, boxH);
+    entityDividers.set(ent.id, dividers);
   }
+  const labelLines = diagram.relationships.map((rel) => rel.label ? splitLines(rel.label) : []);
+  const maxLabelW = Math.max(0, ...labelLines.flat().map((l) => l.length));
+  const maxLabelH = Math.max(0, ...labelLines.map((l) => l.length));
   const components = findConnectedComponents(diagram);
-  const placed = /* @__PURE__ */ new Map();
-  let currentY = 0;
-  for (const component of components) {
-    const componentEntities = diagram.entities.filter((e) => component.has(e.id));
-    const maxPerRow = Math.max(2, Math.ceil(Math.sqrt(componentEntities.length)));
-    let currentX = 0;
-    let maxRowH = 0;
-    let colCount = 0;
-    const componentStartY = currentY;
-    for (const ent of componentEntities) {
-      const w = entityBoxW.get(ent.id);
-      const h = entityBoxH.get(ent.id);
-      if (colCount >= maxPerRow) {
-        currentY += maxRowH + vGap;
-        currentX = 0;
-        maxRowH = 0;
-        colCount = 0;
+  for (let attempt = 0; ; attempt++) {
+    const hGap = Math.max(6, maxLabelW) + 4 * attempt;
+    const vGap = 5 + 2 * attempt;
+    const pad2 = 1 + Math.floor(attempt / 2);
+    const result = layoutAndDraw(hGap, vGap, pad2, attempt === MAX_ATTEMPTS);
+    if (result !== null) return result;
+  }
+  function layoutAndDraw(hGap, vGap, pad2, force) {
+    const componentGap = Math.max(6, vGap);
+    const originX = maxLabelW + 4;
+    const originY = maxLabelH + 4;
+    const placed = /* @__PURE__ */ new Map();
+    let currentY = originY;
+    for (const component of components) {
+      const componentEntities = diagram.entities.filter((e) => component.has(e.id));
+      const maxPerRow = Math.max(2, Math.ceil(Math.sqrt(componentEntities.length)));
+      let currentX = originX;
+      let maxRowH = 0;
+      let colCount = 0;
+      for (const ent of componentEntities) {
+        const w = entityTextW.get(ent.id) + 2 * pad2 + 2;
+        const h = entityBoxH.get(ent.id);
+        if (colCount >= maxPerRow) {
+          currentY += maxRowH + vGap;
+          currentX = originX;
+          maxRowH = 0;
+          colCount = 0;
+        }
+        placed.set(ent.id, {
+          entity: ent,
+          sections: entitySections.get(ent.id),
+          x: currentX,
+          y: currentY,
+          width: w,
+          height: h
+        });
+        currentX += w + hGap;
+        maxRowH = Math.max(maxRowH, h);
+        colCount++;
       }
-      placed.set(ent.id, {
-        entity: ent,
-        sections: entitySections.get(ent.id),
-        x: currentX,
-        y: currentY,
-        width: w,
-        height: h
-      });
-      currentX += w + hGap;
-      maxRowH = Math.max(maxRowH, h);
-      colCount++;
+      currentY += maxRowH + componentGap;
     }
-    currentY += maxRowH + componentGap;
-  }
-  let totalW = 0;
-  let totalH = 0;
-  for (const p of placed.values()) {
-    totalW = Math.max(totalW, p.x + p.width);
-    totalH = Math.max(totalH, p.y + p.height);
-  }
-  totalW += 4;
-  totalH += 2;
-  const canvas = mkCanvas(totalW - 1, totalH - 1);
-  const rc = mkRoleCanvas(totalW - 1, totalH - 1);
-  function setC(x, y, ch, role) {
-    if (x >= 0 && x < canvas.length && y >= 0 && y < (canvas[0]?.length ?? 0)) {
-      canvas[x][y] = ch;
-      setRole(rc, x, y, role);
+    let layoutW = 0;
+    let layoutH = 0;
+    for (const p of placed.values()) {
+      layoutW = Math.max(layoutW, p.x + p.width);
+      layoutH = Math.max(layoutH, p.y + p.height);
     }
-  }
-  for (const p of placed.values()) {
-    const boxCanvas = drawMultiBox(p.sections, useAscii);
-    for (let bx = 0; bx < boxCanvas.length; bx++) {
-      for (let by = 0; by < boxCanvas[0].length; by++) {
-        const ch = boxCanvas[bx][by];
-        if (ch !== " ") {
-          const cx = p.x + bx;
-          const cy = p.y + by;
-          if (cx < totalW && cy < totalH) {
-            setC(cx, cy, ch, classifyBoxChar2(ch));
-          }
+    const W = layoutW + 4 + maxLabelW + 2;
+    const GH = layoutH + 4 + maxLabelH + 1;
+    const cellOf = (x, y) => y * W + x;
+    const inBounds = (x, y) => x >= 0 && x < W && y >= 0 && y < GH;
+    const box2 = new Uint8Array(W * GH);
+    const ring = new Uint8Array(W * GH);
+    const bits = new Uint8Array(W * GH);
+    const solid = new Uint8Array(W * GH);
+    const taken = new Uint8Array(W * GH);
+    const halo = new Uint8Array(W * GH);
+    const overlay = /* @__PURE__ */ new Map();
+    for (const p of placed.values()) {
+      for (let y = p.y - 1; y <= p.y + p.height; y++) {
+        for (let x = p.x - 1; x <= p.x + p.width; x++) {
+          if (!inBounds(x, y)) continue;
+          const inside = x >= p.x && x < p.x + p.width && y >= p.y && y < p.y + p.height;
+          if (inside) box2[cellOf(x, y)] = 1;
+          else ring[cellOf(x, y)] = 1;
         }
       }
     }
-  }
-  const H = useAscii ? "-" : "\u2500";
-  const V = useAscii ? "|" : "\u2502";
-  const dashH = useAscii ? "." : "\u254C";
-  const dashV = useAscii ? ":" : "\u250A";
-  for (const rel of diagram.relationships) {
-    const e1 = placed.get(rel.entity1);
-    const e2 = placed.get(rel.entity2);
-    if (!e1 || !e2) continue;
-    const lineH = rel.identifying ? H : dashH;
-    const lineV = rel.identifying ? V : dashV;
-    const e1CX = e1.x + Math.floor(e1.width / 2);
-    const e1CY = e1.y + Math.floor(e1.height / 2);
-    const e2CX = e2.x + Math.floor(e2.width / 2);
-    const e2CY = e2.y + Math.floor(e2.height / 2);
-    const sameRow = Math.abs(e1CY - e2CY) < Math.max(e1.height, e2.height);
-    if (sameRow) {
-      const [left, right] = e1CX < e2CX ? [e1, e2] : [e2, e1];
-      const [leftCard, rightCard] = e1CX < e2CX ? [rel.cardinality1, rel.cardinality2] : [rel.cardinality2, rel.cardinality1];
-      const startX = left.x + left.width;
-      const endX = right.x - 1;
-      const lineY = left.y + Math.floor(left.height / 2);
-      for (let x = startX; x <= endX; x++) {
-        setC(x, lineY, lineH, "line");
+    function portsOf(id, sides) {
+      const p = placed.get(id);
+      const dividers = entityDividers.get(id);
+      const midX = p.x + Math.floor(p.width / 2);
+      const midY = p.y + Math.floor(p.height / 2);
+      const ports = [];
+      for (const side of sides) {
+        const dir = SIDE_DIR[side];
+        const horizontal = dir < 2;
+        const from = horizontal ? p.y + 1 : p.x + 1;
+        const to = horizontal ? p.y + p.height - 2 : p.x + p.width - 2;
+        for (let t = from; t <= to; t++) {
+          if (horizontal && dividers.has(t - p.y)) continue;
+          const nx = horizontal ? side === "right" ? p.x + p.width : p.x - 1 : t;
+          const ny = horizontal ? t : side === "bottom" ? p.y + p.height : p.y - 1;
+          const fx = nx + DX[dir];
+          const fy = ny + DY[dir];
+          const sx = fx + DX[dir];
+          const sy = fy + DY[dir];
+          if (!inBounds(nx, ny) || !inBounds(fx, fy) || !inBounds(sx, sy)) continue;
+          const near2 = cellOf(nx, ny);
+          const far = cellOf(fx, fy);
+          const start = cellOf(sx, sy);
+          if (box2[near2] || taken[near2] || bits[near2] || halo[near2]) continue;
+          if (box2[far] || ring[far] || taken[far] || bits[far] || halo[far]) continue;
+          if (box2[start] || ring[start] || taken[start] || bits[start] || halo[start]) continue;
+          if (besideLine(fx, fy, near2, dir) || besideLine(sx, sy, far, dir)) continue;
+          const ax = horizontal ? 0 : 1;
+          const ay = horizontal ? 1 : 0;
+          if (inBounds(nx - ax, ny - ay) && taken[cellOf(nx - ax, ny - ay)] === 1 || inBounds(nx + ax, ny + ay) && taken[cellOf(nx + ax, ny + ay)] === 1) continue;
+          const cost = horizontal ? Math.abs(t - midY) * 2 : Math.abs(t - midX);
+          ports.push({ side, near: near2, far, start, dir, cost });
+        }
       }
-      const leftChars = getCrowsFootChars(leftCard, useAscii, false);
-      for (let i = 0; i < leftChars.length; i++) {
-        setC(startX + i, lineY, leftChars[i], "arrow");
+      return ports;
+    }
+    function besideLine(x, y, from, dir) {
+      for (let d = 0; d < 4; d++) {
+        const ax = x + DX[d];
+        const ay = y + DY[d];
+        if (!inBounds(ax, ay)) continue;
+        const c = cellOf(ax, ay);
+        if (c === from || !bits[c]) continue;
+        if (d === dir && bits[c] === (d < 2 ? UP | DOWN : LEFT | RIGHT)) continue;
+        return true;
       }
-      const rightChars = getCrowsFootChars(rightCard, useAscii, true);
-      for (let i = 0; i < rightChars.length; i++) {
-        setC(endX - rightChars.length + 1 + i, lineY, rightChars[i], "arrow");
+      return false;
+    }
+    function route(from, to) {
+      const n = W * GH * 4;
+      const dist2 = new Float64Array(n).fill(Infinity);
+      const prev = new Int32Array(n).fill(-1);
+      const origin = new Int32Array(n).fill(-1);
+      const heap = new MinHeap2();
+      for (const [i, port] of from.entries()) {
+        const id = port.start * 4 + port.dir;
+        if (port.cost < dist2[id]) {
+          dist2[id] = port.cost;
+          origin[id] = i;
+          heap.push([port.cost, id]);
+        }
       }
-      if (rel.label) {
-        const lines2 = splitLines(rel.label);
-        const gapMid = Math.floor((startX + endX) / 2);
-        for (let lineIdx = 0; lineIdx < lines2.length; lineIdx++) {
-          const line = lines2[lineIdx];
-          const labelStart = Math.max(startX, gapMid - Math.floor(line.length / 2));
-          const labelY = lineY + 1 + lineIdx;
-          increaseSize(canvas, Math.max(labelStart + line.length, 1), Math.max(labelY + 1, 1));
-          increaseRoleCanvasSize(rc, Math.max(labelStart + line.length, 1), Math.max(labelY + 1, 1));
-          for (let i = 0; i < line.length; i++) {
-            const lx = labelStart + i;
-            if (lx >= startX && lx <= endX) {
-              setC(lx, labelY, line[i], "text");
+      const goalsAt = /* @__PURE__ */ new Map();
+      for (const [i, port] of to.entries()) {
+        const id = port.start * 4 + OPPOSITE[port.dir];
+        goalsAt.set(id, [...goalsAt.get(id) ?? [], i]);
+      }
+      const finishFrom = new Int32Array(to.length).fill(-1);
+      const finishCost = new Float64Array(to.length).fill(Infinity);
+      while (heap.size > 0) {
+        const [cost, id] = heap.pop();
+        if (id < 0) {
+          const gi = -1 - id;
+          const cells = [];
+          for (let cur = finishFrom[gi]; cur >= 0; cur = prev[cur]) cells.push(cur >> 2);
+          cells.reverse();
+          return { a: from[origin[finishFrom[gi]]], b: to[gi], cells, cost };
+        }
+        if (cost > dist2[id]) continue;
+        const goals = goalsAt.get(id);
+        if (goals) {
+          const a = from[origin[id]];
+          for (const gi of goals) {
+            const b = to[gi];
+            if (a.near === b.near || a.near === b.far || a.far === b.near || a.far === b.far || a.start === b.far || a.far === b.start) continue;
+            const total = cost + b.cost;
+            if (total < finishCost[gi]) {
+              finishCost[gi] = total;
+              finishFrom[gi] = id;
+              heap.push([total, -1 - gi]);
             }
           }
         }
-      }
-    } else {
-      const [upper, lower] = e1CY < e2CY ? [e1, e2] : [e2, e1];
-      const [upperCard, lowerCard] = e1CY < e2CY ? [rel.cardinality1, rel.cardinality2] : [rel.cardinality2, rel.cardinality1];
-      const startY = upper.y + upper.height;
-      const endY = lower.y - 1;
-      const lineX = upper.x + Math.floor(upper.width / 2);
-      for (let y = startY; y <= endY; y++) {
-        setC(lineX, y, lineV, "line");
-      }
-      const lowerCX = lower.x + Math.floor(lower.width / 2);
-      if (lineX !== lowerCX) {
-        const midY = Math.floor((startY + endY) / 2);
-        const lx = Math.min(lineX, lowerCX);
-        const rx = Math.max(lineX, lowerCX);
-        for (let x = lx; x <= rx; x++) {
-          setC(x, midY, lineH, "line");
+        const cell = id >> 2;
+        const dir = id & 3;
+        const x = cell % W;
+        const y = (cell - x) / W;
+        for (let nd = 0; nd < 4; nd++) {
+          if (nd === OPPOSITE[dir]) continue;
+          const turn = nd !== dir;
+          if (turn && bits[cell]) continue;
+          const nx = x + DX[nd];
+          const ny = y + DY[nd];
+          if (!inBounds(nx, ny)) continue;
+          const next = cellOf(nx, ny);
+          if (box2[next] || ring[next] || taken[next] || halo[next]) continue;
+          const b = bits[next];
+          if (b && b !== (nd < 2 ? UP | DOWN : LEFT | RIGHT)) continue;
+          if (!b && besideLine(nx, ny, cell, nd)) continue;
+          const nid = next * 4 + nd;
+          const ncost = cost + 1 + (turn ? TURN_COST : 0) + (b ? CROSS_COST : 0);
+          if (ncost < dist2[nid]) {
+            dist2[nid] = ncost;
+            prev[nid] = id;
+            origin[nid] = origin[id];
+            heap.push([ncost, nid]);
+          }
         }
-        for (let y = midY + 1; y <= endY; y++) {
-          setC(lowerCX, y, lineV, "line");
+      }
+      return null;
+    }
+    function placeLabel(path, textLines) {
+      const lw = Math.max(...textLines.map((l) => l.length));
+      const lh = textLines.length;
+      const lineAt = (x, y, mask) => inBounds(x, y) && (bits[cellOf(x, y)] & mask) !== 0;
+      const fits = (x0, y0, side) => {
+        for (let y = y0; y < y0 + lh; y++) {
+          for (let x = x0; x < x0 + lw; x++) {
+            if (!inBounds(x, y)) return false;
+            const c = cellOf(x, y);
+            if (box2[c] || bits[c] || taken[c]) return false;
+          }
+          if (inBounds(x0 - 1, y) && taken[cellOf(x0 - 1, y)] === 2) return false;
+          if (inBounds(x0 + lw, y) && taken[cellOf(x0 + lw, y)] === 2) return false;
+          if (side === "left" && (lineAt(x0 - 1, y, 15) || lineAt(x0 + lw, y, UP | DOWN))) return false;
+          if (side === "right" && (lineAt(x0 + lw, y, 15) || lineAt(x0 - 1, y, UP | DOWN))) return false;
         }
-      }
-      const upperChars = getCrowsFootChars(upperCard, useAscii, false);
-      for (let i = 0; i < upperChars.length; i++) {
-        setC(lineX - Math.floor(upperChars.length / 2) + i, startY, upperChars[i], "arrow");
-      }
-      const targetX = lineX !== lowerCX ? lowerCX : lineX;
-      const lowerChars = getCrowsFootChars(lowerCard, useAscii, true);
-      for (let i = 0; i < lowerChars.length; i++) {
-        setC(targetX - Math.floor(lowerChars.length / 2) + i, endY, lowerChars[i], "arrow");
-      }
-      if (rel.label) {
-        const lines2 = splitLines(rel.label);
-        const midY = Math.floor((startY + endY) / 2);
-        const startLabelY = midY - Math.floor((lines2.length - 1) / 2);
-        for (let lineIdx = 0; lineIdx < lines2.length; lineIdx++) {
-          const line = lines2[lineIdx];
-          const labelX = lineX + 2;
-          const y = startLabelY + lineIdx;
-          if (y >= 0) {
-            for (let i = 0; i < line.length; i++) {
-              const lx = labelX + i;
-              if (lx >= 0) {
-                increaseSize(canvas, lx + 1, y + 1);
-                increaseRoleCanvasSize(rc, lx + 1, y + 1);
-                setC(lx, y, line[i], "text");
+        for (let x = x0; x < x0 + lw; x++) {
+          if (side === "above" && lineAt(x, y0 + lh, LEFT | RIGHT)) return false;
+          if (side === "below" && lineAt(x, y0 - 1, LEFT | RIGHT)) return false;
+        }
+        return true;
+      };
+      const put = (x0, y0, align) => {
+        for (let y = y0 - 1; y <= y0 + lh; y++) {
+          for (let x = x0 - 1; x <= x0 + lw; x++) {
+            if (!inBounds(x, y)) continue;
+            if (y >= y0 && y < y0 + lh && x >= x0 && x < x0 + lw) taken[cellOf(x, y)] = 2;
+            else halo[cellOf(x, y)] = 1;
+          }
+        }
+        textLines.forEach((line, i) => {
+          const pad3 = align === "center" ? Math.floor((lw - line.length) / 2) : align === "right" ? lw - line.length : 0;
+          for (let j = 0; j < line.length; j++) {
+            overlay.set(cellOf(x0 + pad3 + j, y0 + i), { ch: line[j], role: "text" });
+          }
+        });
+      };
+      const mid = (path.length - 1) / 2;
+      const order2 = path.map((_, i) => i).sort((i, j) => Math.abs(i - mid) - Math.abs(j - mid) || i - j);
+      for (const i of order2) {
+        const x = path[i] % W;
+        const y = (path[i] - x) / W;
+        const other = path[i < path.length - 1 ? i + 1 : i - 1];
+        const horizontal = Math.floor(other / W) === y;
+        if (horizontal) {
+          const step = other % W - x;
+          const cx = Math.abs(mid - i) <= 0.5 ? x + (mid - i) * (i < path.length - 1 ? step : -step) : x;
+          for (const [y0, side] of [[y + 1, "above"], [y - lh, "below"]]) {
+            for (let k = 0; k <= Math.ceil(lw / 2); k++) {
+              for (const s of k === 0 ? [0] : [k, -k]) {
+                const x0 = Math.round(cx - lw / 2) + s;
+                if (fits(x0, y0, side)) {
+                  put(x0, y0, "center");
+                  return true;
+                }
               }
             }
           }
+        } else {
+          const y0 = y - Math.floor((lh - 1) / 2);
+          if (fits(x + 2, y0, "left")) {
+            put(x + 2, y0, "left");
+            return true;
+          }
+          if (fits(x - 1 - lw, y0, "right")) {
+            put(x - 1 - lw, y0, "right");
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+    const centerOf = (p) => [p.x + p.width / 2, p.y + p.height / 2];
+    const order = diagram.relationships.map((rel, i) => ({ rel, i })).filter(({ rel }) => placed.has(rel.entity1) && placed.has(rel.entity2)).map(({ rel, i }) => {
+      const [x1, y1] = centerOf(placed.get(rel.entity1));
+      const [x2, y2] = centerOf(placed.get(rel.entity2));
+      return { rel, i, d: rel.entity1 === rel.entity2 ? Infinity : Math.abs(x1 - x2) + Math.abs(y1 - y2) };
+    }).sort((a, b) => a.d - b.d || a.i - b.i);
+    for (const { rel, i } of order) {
+      const allSides = ["right", "left", "bottom", "top"];
+      let found = null;
+      if (rel.entity1 === rel.entity2) {
+        let best = Infinity;
+        for (const side of allSides) {
+          const r11 = route(portsOf(rel.entity1, [side]), portsOf(rel.entity2, allSides.filter((s) => s !== side)));
+          if (r11 && r11.cost < best) {
+            best = r11.cost;
+            found = r11;
+          }
+        }
+      } else {
+        found = route(portsOf(rel.entity1, allSides), portsOf(rel.entity2, allSides));
+      }
+      if (!found) {
+        if (force) continue;
+        return null;
+      }
+      const { a, b, cells } = found;
+      const path = [a.near, a.far, ...cells, b.far, b.near];
+      for (let k = 0; k + 1 < path.length; k++) {
+        const c1 = path[k];
+        const c2 = path[k + 1];
+        const d = c2 - c1 === 1 ? 0 : c2 - c1 === -1 ? 1 : c2 > c1 ? 2 : 3;
+        bits[c1] |= DIR_BIT[d];
+        bits[c2] |= DIR_BIT[OPPOSITE[d]];
+        if (rel.identifying) {
+          solid[c1] = 1;
+          solid[c2] = 1;
+        }
+      }
+      for (const [port, card] of [[a, rel.cardinality1], [b, rel.cardinality2]]) {
+        const [nearCh, farCh] = getCrowsFootChars(card, useAscii, port.side);
+        taken[port.near] = 1;
+        taken[port.far] = 1;
+        overlay.set(port.near, { ch: nearCh, role: "arrow" });
+        if (farCh) overlay.set(port.far, { ch: farCh, role: "arrow" });
+      }
+      const textLines = labelLines[i];
+      if (textLines.length > 0 && !placeLabel(path, textLines) && !force) return null;
+    }
+    let minX = W;
+    let minY2 = GH;
+    let maxX2 = 0;
+    let maxY2 = 0;
+    for (let c = 0; c < W * GH; c++) {
+      if (box2[c] || bits[c] || overlay.has(c)) {
+        minX = Math.min(minX, c % W);
+        minY2 = Math.min(minY2, Math.floor(c / W));
+        maxX2 = Math.max(maxX2, c % W);
+        maxY2 = Math.max(maxY2, Math.floor(c / W));
+      }
+    }
+    const canvas = mkCanvas(maxX2 - minX, maxY2 - minY2);
+    const rc = mkRoleCanvas(maxX2 - minX, maxY2 - minY2);
+    function setC(gx, gy, ch, role) {
+      const x = gx - minX;
+      const y = gy - minY2;
+      if (x >= 0 && x < canvas.length && y >= 0 && y < (canvas[0]?.length ?? 0)) {
+        canvas[x][y] = ch;
+        setRole(rc, x, y, role);
+      }
+    }
+    for (const p of placed.values()) {
+      const boxCanvas = drawMultiBox(p.sections, useAscii, pad2);
+      for (let bx = 0; bx < boxCanvas.length; bx++) {
+        for (let by = 0; by < boxCanvas[0].length; by++) {
+          const ch = boxCanvas[bx][by];
+          if (ch !== " ") setC(p.x + bx, p.y + by, ch, classifyBoxChar2(ch));
         }
       }
     }
+    const H = useAscii ? "-" : "\u2500";
+    const V = useAscii ? "|" : "\u2502";
+    const dashH = useAscii ? "." : "\u254C";
+    const dashV = useAscii ? ":" : "\u250A";
+    const corners = {
+      [UP | RIGHT]: "\u2514",
+      [UP | LEFT]: "\u2518",
+      [DOWN | RIGHT]: "\u250C",
+      [DOWN | LEFT]: "\u2510"
+    };
+    for (let c = 0; c < W * GH; c++) {
+      const b = bits[c];
+      if (!b) continue;
+      const x = c % W;
+      const y = Math.floor(c / W);
+      const v = b & (UP | DOWN);
+      const h = b & (LEFT | RIGHT);
+      if (!h) setC(x, y, solid[c] ? V : dashV, "line");
+      else if (!v) setC(x, y, solid[c] ? H : dashH, "line");
+      else setC(x, y, useAscii ? "+" : corners[b] ?? "\u253C", "corner");
+    }
+    for (const [c, { ch, role }] of overlay) setC(c % W, Math.floor(c / W), ch, role);
+    return canvasToString(canvas, { roleCanvas: rc, colorMode, theme });
   }
-  return canvasToString(canvas, { roleCanvas: rc, colorMode, theme });
 }
 
 // src/xychart/parser.ts
@@ -5895,6 +6884,8 @@ function renderPieAscii(text5, config, colorMode = "none", theme = { fg: "", bor
   if (total <= 0) return "";
   const barChar2 = config.useAscii ? "#" : "\u2588";
   const maxLabel = Math.max(...chart.slices.map((s) => s.label.length));
+  const fmtValue2 = (v) => Number.isInteger(v) ? String(v) : String(Math.round(v * 100) / 100);
+  const maxValue = Math.max(...chart.slices.map((s) => fmtValue2(s.value).length));
   const rows = [];
   if (chart.title) rows.push(chart.title, "");
   chart.slices.forEach((slice, i) => {
@@ -5906,7 +6897,8 @@ function renderPieAscii(text5, config, colorMode = "none", theme = { fg: "", bor
     const hex = i === 0 ? accent : getSeriesColor(i, accent, bg);
     const coloredBar = colorMode === "none" ? bar : colorizeText(bar, hex, colorMode);
     const label = slice.label.padEnd(maxLabel);
-    rows.push(`${label}  ${coloredBar}  ${pct}%`);
+    const value = chart.showData ? `${fmtValue2(slice.value).padStart(maxValue)}  ` : "";
+    rows.push(`${label}  ${coloredBar}  ${value}${pct}%`);
   });
   return rows.join("\n");
 }
@@ -6021,8 +7013,10 @@ function renderTimelineAscii(text5, config, colorMode = "none", theme = { fg: ""
 // src/mindmap/parser.ts
 var SHAPE_RE = [
   ["circle", /\(\((.+)\)\)/],
+  ["bang", /^[^\s()]*\)\)(.+)\(\($/],
   ["hexagon", /\{\{(.+)\}\}/],
   ["square", /\[(.+)\]/],
+  ["cloud", /^[^\s()]*\)(.+)\($/],
   ["rounded", /\((.+)\)/]
 ];
 function parseMindmapDiagram(lines) {
@@ -6058,9 +7052,10 @@ function detectShape(text5) {
   }
   return "default";
 }
-function stripShape(text5) {
+function stripShape(text5, shape) {
   if (text5.startsWith("::")) return text5;
-  return text5.replace(/.*\(\((.+)\)\).*/, "$1").replace(/.*\{\{(.+)\}\}.*/, "$1").replace(/.*\[(.+)\].*/, "$1").replace(/.*\((.+)\).*/, "$1");
+  const re = SHAPE_RE.find(([s]) => s === shape)?.[1];
+  return re ? text5.match(re)?.[1] ?? text5 : text5;
 }
 function buildTree(entries, unit) {
   const rootDepth = entries[0].depth;
@@ -6081,7 +7076,7 @@ function buildTree(entries, unit) {
   return root;
 }
 function makeNode(entry) {
-  return { text: stripShape(entry.text), shape: entry.shape, children: [] };
+  return { text: stripShape(entry.text, entry.shape), shape: entry.shape, children: [] };
 }
 
 // src/ascii/mindmap.ts
@@ -6129,7 +7124,7 @@ function renderMindmapAscii(text5, config, colorMode = "none", theme = { fg: "",
 
 // src/quadrant/parser.ts
 var COORDINATE = /^(?:1|0(?:\.\d+)?)$/;
-function unquote(text5) {
+function unquote2(text5) {
   const trimmed = text5.trim();
   const md = /^"`([\s\S]*)`"$/.exec(trimmed);
   if (md) return md[1];
@@ -6173,9 +7168,9 @@ function pointStyle(chart, point) {
 }
 function readAxis(text5) {
   const match = /^(.*?)\s*-->\s*(.*)$/.exec(text5);
-  if (!match) return { low: unquote(text5) || void 0, min: 0, max: 1 };
-  const low = unquote(match[1]);
-  const high = unquote(match[2]);
+  if (!match) return { low: unquote2(text5) || void 0, min: 0, max: 1 };
+  const low = unquote2(match[1]);
+  const high = unquote2(match[2]);
   if (!high) return { low: low ? `${low} \u27F6 ` : void 0, min: 0, max: 1 };
   return { low: low || void 0, high, min: 0, max: 1 };
 }
@@ -6215,7 +7210,7 @@ function parseQuadrantDiagram(lines) {
     }
     const quadrantMatch = line.match(/^quadrant-([1-4])\s+(.+)$/i);
     if (quadrantMatch) {
-      chart.quadrantLabels[parseInt(quadrantMatch[1], 10) - 1] = unquote(quadrantMatch[2]);
+      chart.quadrantLabels[parseInt(quadrantMatch[1], 10) - 1] = unquote2(quadrantMatch[2]);
       continue;
     }
     const classDefMatch = line.match(/^classDef\s+(\w+)\s+(.+)$/i);
@@ -6229,7 +7224,7 @@ function parseQuadrantDiagram(lines) {
       if (!COORDINATE.test(x) || !COORDINATE.test(y)) {
         throw new Error(`Quadrant chart: the coordinates in "${line}" must be from 0 to 1`);
       }
-      const point = { label: unquote(name), x: parseFloat(x), y: parseFloat(y) };
+      const point = { label: unquote2(name), x: parseFloat(x), y: parseFloat(y) };
       if (className) point.className = className;
       if (styles) point.style = parseStyles(styles);
       chart.points.push(point);
@@ -7373,10 +8368,10 @@ function parseGitGraph(lines) {
 }
 
 // src/ascii/gitgraph.ts
-var UP = 1;
-var DOWN = 2;
-var LEFT = 4;
-var RIGHT = 8;
+var UP2 = 1;
+var DOWN2 = 2;
+var LEFT2 = 4;
+var RIGHT2 = 8;
 function markChar(type, useAscii) {
   switch (type) {
     case "MERGE":
@@ -7393,8 +8388,8 @@ function markChar(type, useAscii) {
 }
 function lineChar(cell, useAscii) {
   const { dirs, solid } = cell;
-  const vertical = (dirs & (UP | DOWN)) !== 0;
-  const horizontal = (dirs & (LEFT | RIGHT)) !== 0;
+  const vertical = (dirs & (UP2 | DOWN2)) !== 0;
+  const horizontal = (dirs & (LEFT2 | RIGHT2)) !== 0;
   if (useAscii) {
     if (vertical && horizontal) return "+";
     if (vertical) return solid ? "|" : ":";
@@ -7404,29 +8399,29 @@ function lineChar(cell, useAscii) {
   switch (dirs) {
     case 0:
       return " ";
-    case UP:
-    case DOWN:
-    case UP | DOWN:
+    case UP2:
+    case DOWN2:
+    case UP2 | DOWN2:
       return solid ? "\u2502" : "\u2506";
-    case LEFT:
-    case RIGHT:
-    case LEFT | RIGHT:
+    case LEFT2:
+    case RIGHT2:
+    case LEFT2 | RIGHT2:
       return solid ? "\u2500" : "\u2504";
-    case DOWN | RIGHT:
+    case DOWN2 | RIGHT2:
       return "\u256D";
-    case DOWN | LEFT:
+    case DOWN2 | LEFT2:
       return "\u256E";
-    case UP | RIGHT:
+    case UP2 | RIGHT2:
       return "\u2570";
-    case UP | LEFT:
+    case UP2 | LEFT2:
       return "\u256F";
-    case UP | DOWN | RIGHT:
+    case UP2 | DOWN2 | RIGHT2:
       return "\u251C";
-    case UP | DOWN | LEFT:
+    case UP2 | DOWN2 | LEFT2:
       return "\u2524";
-    case DOWN | LEFT | RIGHT:
+    case DOWN2 | LEFT2 | RIGHT2:
       return "\u252C";
-    case UP | LEFT | RIGHT:
+    case UP2 | LEFT2 | RIGHT2:
       return "\u2534";
     default:
       return "\u253C";
@@ -7456,16 +8451,16 @@ function renderGitGraphAscii(text5, config, colorMode = "none", theme = { fg: ""
   };
   const vertical = (col, top, bottom, solid) => {
     if (top === bottom) return;
-    touch(top, col, DOWN, solid);
-    for (let row = top + 1; row < bottom; row++) touch(row, col, UP | DOWN, solid);
-    touch(bottom, col, UP, solid);
+    touch(top, col, DOWN2, solid);
+    for (let row = top + 1; row < bottom; row++) touch(row, col, UP2 | DOWN2, solid);
+    touch(bottom, col, UP2, solid);
   };
   const horizontal = (row, from, to, solid) => {
     if (from === to) return;
     const [left, right] = from < to ? [from, to] : [to, from];
-    touch(row, left, RIGHT, solid);
-    for (let col = left + 1; col < right; col++) touch(row, col, LEFT | RIGHT, solid);
-    touch(row, right, LEFT, solid);
+    touch(row, left, RIGHT2, solid);
+    for (let col = left + 1; col < right; col++) touch(row, col, LEFT2 | RIGHT2, solid);
+    touch(row, right, LEFT2, solid);
   };
   for (const branch of laneOf.keys()) {
     const own = commits.filter((commit) => commit.branch === branch);
@@ -7518,11 +8513,11 @@ function renderGitGraphAscii(text5, config, colorMode = "none", theme = { fg: ""
 }
 
 // src/treemap/parser.ts
-var NAME = String.raw`"[^"]*"|'[^']*'`;
+var NAME2 = String.raw`"[^"]*"|'[^']*'`;
 var CLASS = String.raw`[A-Za-z_]\w*`;
 var LINE_END = String.raw`[\t ]*(?:%%.*)?$`;
-var SECTION = new RegExp(String.raw`^(${NAME})(?::::(${CLASS}))?${LINE_END}`);
-var LEAF = new RegExp(String.raw`^(${NAME})[\t ]*[:,][\t ]*([0-9.][0-9_.,]*)(?::::(${CLASS}))?${LINE_END}`);
+var SECTION = new RegExp(String.raw`^(${NAME2})(?::::(${CLASS}))?${LINE_END}`);
+var LEAF = new RegExp(String.raw`^(${NAME2})[\t ]*[:,][\t ]*([0-9.][0-9_.,]*)(?::::(${CLASS}))?${LINE_END}`);
 var CLASS_DEF = new RegExp(String.raw`^classDef[\t ]+([A-Za-z_]\w+)(?:[\t ]+((?:(?!%%)[^;])*?))?[\t ]*;?${LINE_END}`);
 var TITLE = new RegExp(String.raw`^title(?:[\t ]+(.*?))?${LINE_END}`);
 var HEADER = new RegExp(String.raw`^treemap(?:-beta)?${LINE_END}`);
@@ -7912,7 +8907,7 @@ var TRAILING_COMMENT = /\s*(?:%%.*)?$/;
 function fail(message, line) {
   throw new Error(`Kanban: ${message}, in "${line.trim()}"`);
 }
-function unquote2(text5) {
+function unquote3(text5) {
   if (text5.startsWith("'")) return text5.slice(1, -1).replace(/''/g, "'");
   return text5.slice(1, -1).replace(/\\(["\\/])/g, "$1").replace(/\\n/g, "\n").replace(/\\t/g, "	");
 }
@@ -7946,7 +8941,7 @@ function splitOutsideQuotes(text5, separator, line) {
 }
 function scalar(raw) {
   const text5 = raw.trim();
-  if (text5.startsWith('"') || text5.startsWith("'")) return unquote2(text5) || void 0;
+  if (text5.startsWith('"') || text5.startsWith("'")) return unquote3(text5) || void 0;
   if (text5 === "" || text5 === "null" || text5 === "false") return void 0;
   if (/^-?(?:0|[1-9][0-9]*)(?:\.[0-9]*)?(?:[eE][-+]?[0-9]+)?$/.test(text5)) {
     const n = Number(text5);
@@ -7961,7 +8956,7 @@ function readMetadata(raw, line) {
     if (entry.trim() === "") continue;
     const [keyText, ...rest] = splitOutsideQuotes(entry, ":", line);
     let key = keyText.trim();
-    if (key.startsWith('"') || key.startsWith("'")) key = unquote2(key);
+    if (key.startsWith('"') || key.startsWith("'")) key = unquote3(key);
     if (key in data) fail(`"${key}" is given twice in @{ \u2026 }`, line);
     data[key] = rest.length > 0 ? scalar(rest.join(":")) : void 0;
   }
@@ -8336,7 +9331,7 @@ function tokenize(text5) {
   tokens.push({ type: "eof", text: "", line });
   return tokens;
 }
-function unquote3(text5) {
+function unquote4(text5) {
   const escapes = { b: "\b", f: "\f", n: "\n", r: "\r", t: "	", v: "\v", 0: "\0" };
   return text5.slice(1, -1).replace(/\\(.)/g, (_, ch) => escapes[ch] ?? ch);
 }
@@ -8375,7 +9370,7 @@ function parseRadarDiagram(text5) {
   const label = () => {
     if (!isKeyword("[")) return void 0;
     pos++;
-    const value = unquote3(take("string", "a quoted label").text);
+    const value = unquote4(take("string", "a quoted label").text);
     takeKeyword("]");
     return value;
   };
@@ -8528,6 +9523,107 @@ function renderRadarAscii(text5, config, colorMode = "none", theme = { fg: "", b
   return out.join("\n");
 }
 
+// src/ascii/sections.ts
+function splitSections(graph, isSplit) {
+  const parentOf = /* @__PURE__ */ new Map();
+  const byId = /* @__PURE__ */ new Map();
+  const inOrder = [];
+  const walk = (sg, parent) => {
+    parentOf.set(sg, parent);
+    byId.set(sg.id, sg);
+    inOrder.push(sg);
+    for (const child of sg.children) walk(child, sg);
+  };
+  for (const sg of graph.subgraphs) walk(sg, null);
+  const split = inOrder.filter(isSplit);
+  if (split.length === 0) return [graph];
+  const splitSet = new Set(split);
+  const owner = /* @__PURE__ */ new Map();
+  const claim = (sg) => {
+    for (const child of sg.children) claim(child);
+    for (const id of sg.nodeIds) if (!owner.has(id)) owner.set(id, sg);
+  };
+  for (const sg of graph.subgraphs) claim(sg);
+  const chainOf = (id) => {
+    const chain = [];
+    let sg = byId.get(id) ?? owner.get(id);
+    while (sg) {
+      chain.push(sg);
+      sg = parentOf.get(sg) ?? null;
+    }
+    return chain;
+  };
+  const standIn = (id, scope) => {
+    if (scope && id === scope.id) return void 0;
+    const chain = chainOf(id);
+    const at = scope ? chain.indexOf(scope) : chain.length;
+    if (at < 0) return void 0;
+    const inside = chain.slice(0, at);
+    for (let i = inside.length - 1; i >= 0; i--) {
+      if (splitSet.has(inside[i])) return inside[i].id;
+    }
+    return byId.has(id) ? void 0 : id;
+  };
+  const section = (scope) => {
+    const nodes = /* @__PURE__ */ new Map();
+    const add = (id) => {
+      if (id === void 0 || nodes.has(id)) return;
+      const sg = byId.get(id);
+      nodes.set(id, sg ? { id, label: sg.label, shape: "rounded" } : graph.nodes.get(id));
+    };
+    for (const edge of graph.edges) {
+      const source = standIn(edge.source, scope);
+      const target = standIn(edge.target, scope);
+      if (source === void 0 || target === void 0 || source === target && byId.has(source)) continue;
+      add(source);
+      add(target);
+    }
+    for (const id of graph.nodes.keys()) add(standIn(id, scope));
+    for (const sg of inOrder) if (splitSet.has(sg)) add(standIn(sg.id, scope));
+    const edges = [];
+    const seen = /* @__PURE__ */ new Set();
+    for (const edge of graph.edges) {
+      const source = standIn(edge.source, scope);
+      const target = standIn(edge.target, scope);
+      if (source === void 0 || target === void 0) continue;
+      if (source === target && byId.has(source)) continue;
+      add(source);
+      add(target);
+      const key = JSON.stringify([source, target, edge.label ?? "", edge.style, edge.hasArrowStart, edge.hasArrowEnd]);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      edges.push({ ...edge, source, target });
+    }
+    const frame = (sg) => ({
+      ...sg,
+      nodeIds: [...nodes.keys()].filter((id) => {
+        const chain = chainOf(id);
+        return (byId.has(id) ? chain[1] : chain[0]) === sg;
+      }),
+      children: sg.children.filter((child) => !splitSet.has(child)).map(frame)
+    });
+    const tops = (scope ? scope.children : graph.subgraphs).filter((sg) => !splitSet.has(sg)).map(frame);
+    const subgraphs = scope ? [{ id: scope.id, label: scope.label, nodeIds: [...nodes.keys()], children: tops }] : tops;
+    return {
+      ...graph,
+      direction: scope?.direction ?? graph.direction,
+      nodes,
+      edges,
+      subgraphs,
+      // linkStyle counts the edges as written, which no longer line up with a section's
+      linkStyles: /* @__PURE__ */ new Map()
+    };
+  };
+  return [section(null), ...split.map((sg) => section(sg))];
+}
+function splitStateComposites(graph) {
+  return splitSections(graph, () => true);
+}
+function splitLinkedSubgraphs(graph) {
+  const linked = new Set(graph.edges.flatMap((edge) => [edge.source, edge.target]));
+  return splitSections(graph, (sg) => linked.has(sg.id));
+}
+
 // src/ascii/index.ts
 function detectDiagramType(text5) {
   const firstLine = text5.trim().split("\n")[0]?.trim().toLowerCase() ?? "";
@@ -8588,25 +9684,30 @@ function renderMermaidASCII(text5, options = {}) {
     case "flowchart":
     default: {
       const parsed = parseMermaid(text5);
-      if (parsed.direction === "LR" || parsed.direction === "RL") {
-        config.graphDirection = "LR";
-      } else {
-        config.graphDirection = "TD";
-      }
-      const graph = convertToAsciiGraph(parsed, config);
-      createMapping(graph);
-      drawGraph(graph);
-      if (parsed.direction === "BT") {
-        flipCanvasVertically(graph.canvas);
-        flipRoleCanvasVertically(graph.roleCanvas);
-      }
-      return canvasToString(graph.canvas, {
-        roleCanvas: graph.roleCanvas,
-        colorMode,
-        theme
-      });
+      const isState = /^statediagram(-v2)?\s*$/.test(text5.trim().split("\n")[0]?.trim().toLowerCase() ?? "");
+      const sections = isState ? splitStateComposites(parsed) : splitLinkedSubgraphs(parsed);
+      return sections.filter((section) => section.nodes.size > 0 || sections.length === 1).map((section) => renderGraphAscii(section, { ...config }, colorMode, theme)).join("\n\n");
     }
   }
+}
+function renderGraphAscii(parsed, config, colorMode, theme) {
+  if (parsed.direction === "LR" || parsed.direction === "RL") {
+    config.graphDirection = "LR";
+  } else {
+    config.graphDirection = "TD";
+  }
+  const graph = convertToAsciiGraph(parsed, config);
+  createMapping(graph);
+  drawGraph(graph);
+  if (parsed.direction === "BT") {
+    flipCanvasVertically(graph.canvas);
+    flipRoleCanvasVertically(graph.roleCanvas);
+  }
+  return canvasToString(graph.canvas, {
+    roleCanvas: graph.roleCanvas,
+    colorMode,
+    theme
+  });
 }
 var renderMermaidAscii = renderMermaidASCII;
 
@@ -8666,7 +9767,7 @@ function clipEdgeToShape(points, node, isStart) {
     return points;
   }
   const result = [...points];
-  if (node.shape === "diamond") {
+  if (node.shape === "diamond" || node.shape === "state-choice") {
     if (isStart) {
       result[0] = clipToDiamond(points[0], points[1], node);
     } else {
@@ -8745,6 +9846,204 @@ function intersectVerticalRayWithEdge(rayX, p1, p2) {
   return { x: rayX, y };
 }
 
+// src/note-placement.ts
+var NOTE_GAP = 32;
+function flowsAcross(graph) {
+  return graph.direction === "LR" || graph.direction === "RL";
+}
+function splitNotes(graph, sizeOf) {
+  const noteIds = new Set([...graph.nodes.values()].filter((n) => n.shape === "note").map((n) => n.id));
+  if (noteIds.size === 0) return { graph, notes: [] };
+  const notes = [];
+  for (const edge of graph.edges) {
+    const noteIsSource = noteIds.has(edge.source);
+    if (!noteIsSource && !noteIds.has(edge.target)) continue;
+    const id = noteIsSource ? edge.source : edge.target;
+    notes.push({
+      id,
+      label: graph.nodes.get(id).label,
+      stateId: noteIsSource ? edge.target : edge.source,
+      side: noteIsSource ? "left" : "right"
+    });
+  }
+  const across = flowsAcross(graph);
+  const nodeRoom = /* @__PURE__ */ new Map();
+  for (const [stateId, side] of stackKeys(notes)) {
+    if (!graph.nodes.has(stateId)) continue;
+    const sizes = notesOn(notes, stateId, side).map((n) => sizeOf(n.label, "note"));
+    const room = nodeRoom.get(stateId) ?? { left: 0, right: 0, top: 0, bottom: 0, minWidth: 0, minHeight: 0 };
+    if (across) {
+      const depth = Math.max(room.top, Math.max(...sizes.map((s) => s.height)) + NOTE_GAP);
+      room.top = depth;
+      room.bottom = depth;
+      room.minWidth = Math.max(room.minWidth, stackLength(sizes.map((s) => s.width)));
+    } else {
+      const depth = Math.max(room.left, Math.max(...sizes.map((s) => s.width)) + NOTE_GAP);
+      room.left = depth;
+      room.right = depth;
+      room.minHeight = Math.max(room.minHeight, stackLength(sizes.map((s) => s.height)));
+    }
+    nodeRoom.set(stateId, room);
+  }
+  const nodes = new Map([...graph.nodes].filter(([id]) => !noteIds.has(id)));
+  const edges = graph.edges.filter((e) => !noteIds.has(e.source) && !noteIds.has(e.target));
+  const withoutNotes = (sg) => ({
+    ...sg,
+    nodeIds: sg.nodeIds.filter((id) => !noteIds.has(id)),
+    children: sg.children.map(withoutNotes)
+  });
+  return { graph: { ...graph, nodes, edges, subgraphs: graph.subgraphs.map(withoutNotes), nodeRoom }, notes };
+}
+function stackKeys(notes) {
+  const keys = /* @__PURE__ */ new Map();
+  for (const n of notes) keys.set(`${n.side}:${n.stateId}`, [n.stateId, n.side]);
+  return [...keys.values()];
+}
+function notesOn(notes, stateId, side) {
+  return notes.filter((n) => n.stateId === stateId && n.side === side);
+}
+function stackLength(lengths) {
+  return lengths.reduce((sum, l) => sum + l, 0) + NOTE_GAP * (lengths.length - 1);
+}
+function findGroup(groups, id) {
+  for (const g of groups) {
+    if (g.id === id) return g;
+    const inner = findGroup(g.children, id);
+    if (inner) return inner;
+  }
+  return void 0;
+}
+function allGroups(groups) {
+  return groups.flatMap((g) => [g, ...allGroups(g.children)]);
+}
+function edgePoints(g) {
+  const points = /* @__PURE__ */ new Set();
+  for (const e of g.edges) {
+    for (const p of e.points) points.add(p);
+    if (e.labelPosition) points.add(e.labelPosition);
+  }
+  return [...points];
+}
+var near = (a, b) => Math.abs(a - b) < 1;
+function clamp(value, low, high) {
+  return Math.min(Math.max(value, low), Math.max(low, high));
+}
+function shrinkToState(positioned, node, own) {
+  const box2 = { x: node.x, y: node.y, width: node.width, height: node.height };
+  node.width = own.width;
+  node.height = own.height;
+  node.x = box2.x + (box2.width - own.width) / 2;
+  node.y = box2.y + (box2.height - own.height) / 2;
+  for (const edge of positioned.edges) {
+    const ends = [...edge.source === node.id ? [false] : [], ...edge.target === node.id ? [true] : []];
+    for (const reversed of ends) {
+      const path = reversed ? [...edge.points].reverse() : [...edge.points];
+      const end = path[0];
+      const next = path[1];
+      if (end === void 0 || next === void 0) continue;
+      const onTop = near(end.y, box2.y);
+      const onBottom = near(end.y, box2.y + box2.height);
+      const onLeft = near(end.x, box2.x);
+      const onRight = near(end.x, box2.x + box2.width);
+      if (!onTop && !onBottom && !onLeft && !onRight) continue;
+      const target = onLeft || onRight ? { x: onLeft ? node.x : node.x + node.width, y: clamp(end.y, node.y + 6, node.y + node.height - 6) } : { x: clamp(end.x, node.x + 8, node.x + node.width - 8), y: onTop ? node.y : node.y + node.height };
+      const vertical = near(next.x, end.x);
+      const shift = vertical ? !near(target.x, end.x) : !near(target.y, end.y);
+      if (shift && path.length === 2) {
+        const bend = vertical ? [{ x: target.x, y: (end.y + next.y) / 2 }, { x: next.x, y: (end.y + next.y) / 2 }] : [{ x: (end.x + next.x) / 2, y: target.y }, { x: (end.x + next.x) / 2, y: next.y }];
+        path.splice(1, 0, ...bend);
+      } else if (shift) {
+        if (vertical) next.x = target.x;
+        else next.y = target.y;
+      }
+      end.x = target.x;
+      end.y = target.y;
+      edge.points = reversed ? path.reverse() : path;
+      if (shift && edge.labelPosition) edge.labelPosition = pathMiddle(edge.points);
+    }
+  }
+}
+function pathMiddle(points) {
+  const lengths = points.slice(1).map((p, i) => Math.hypot(p.x - points[i].x, p.y - points[i].y));
+  let rest = lengths.reduce((a, b) => a + b, 0) / 2;
+  for (let i = 0; i < lengths.length; i++) {
+    if (rest <= lengths[i]) {
+      const a = points[i];
+      const b = points[i + 1];
+      const t = lengths[i] === 0 ? 0 : rest / lengths[i];
+      return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+    }
+    rest -= lengths[i];
+  }
+  return { ...points[points.length - 1] };
+}
+function placeNotes2(positioned, graph, notes, sizeOf, padding) {
+  if (notes.length === 0) return positioned;
+  for (const stateId of graph.nodeRoom?.keys() ?? []) {
+    const node = positioned.nodes.find((n) => n.id === stateId);
+    const mNode = graph.nodes.get(stateId);
+    if (node && mNode) shrinkToState(positioned, node, sizeOf(mNode.label, mNode.shape));
+  }
+  const across = flowsAcross(graph);
+  for (const [stateId, side] of stackKeys(notes)) {
+    const anchor = positioned.nodes.find((n) => n.id === stateId) ?? findGroup(positioned.groups, stateId);
+    if (anchor === void 0) continue;
+    const stack = notesOn(notes, stateId, side);
+    const sizes = stack.map((n) => sizeOf(n.label, "note"));
+    const after = side === "right";
+    let along = across ? anchor.x + anchor.width / 2 - stackLength(sizes.map((s) => s.width)) / 2 : anchor.y + anchor.height / 2 - stackLength(sizes.map((s) => s.height)) / 2;
+    stack.forEach((note, i) => {
+      const { width, height } = sizes[i];
+      const x = across ? along : after ? anchor.x + anchor.width + NOTE_GAP : anchor.x - NOTE_GAP - width;
+      const y = across ? after ? anchor.y + anchor.height + NOTE_GAP : anchor.y - NOTE_GAP - height : along;
+      positioned.nodes.push({ id: note.id, label: note.label, shape: "note", x, y, width, height });
+      along += (across ? width : height) + NOTE_GAP;
+      const path = across ? [
+        { x: clamp(x + width / 2, anchor.x + 8, anchor.x + anchor.width - 8), y: after ? anchor.y + anchor.height : anchor.y },
+        { x: x + width / 2, y: after ? y : y + height }
+      ] : [
+        { x: after ? anchor.x + anchor.width : anchor.x, y: clamp(y + height / 2, anchor.y + 6, anchor.y + anchor.height - 6) },
+        { x: after ? x : x + width, y: y + height / 2 }
+      ];
+      const [from, to] = path;
+      const straight = across ? near(from.x, to.x) : near(from.y, to.y);
+      const points = straight ? [from, to] : across ? [from, { x: from.x, y: (from.y + to.y) / 2 }, { x: to.x, y: (from.y + to.y) / 2 }, to] : [from, { x: (from.x + to.x) / 2, y: from.y }, { x: (from.x + to.x) / 2, y: to.y }, to];
+      positioned.edges.push({
+        source: after ? stateId : note.id,
+        target: after ? note.id : stateId,
+        style: "dotted",
+        hasArrowStart: false,
+        hasArrowEnd: false,
+        points: after ? points : points.reverse()
+      });
+    });
+  }
+  return fitDrawing(positioned, padding);
+}
+function fitDrawing(g, padding) {
+  const rects = [...g.nodes, ...allGroups(g.groups)];
+  const points = edgePoints(g);
+  const minX = Math.min(...rects.map((r11) => r11.x), ...points.map((p) => p.x));
+  const minY2 = Math.min(...rects.map((r11) => r11.y), ...points.map((p) => p.y));
+  const dx = padding - minX;
+  const dy = padding - minY2;
+  for (const n of g.nodes) {
+    n.x += dx;
+    n.y += dy;
+  }
+  for (const p of points) {
+    p.x += dx;
+    p.y += dy;
+  }
+  for (const group of allGroups(g.groups)) {
+    group.x += dx;
+    group.y += dy;
+  }
+  g.width = Math.max(...rects.map((r11) => r11.x + r11.width), ...points.map((p) => p.x)) + padding;
+  g.height = Math.max(...rects.map((r11) => r11.y + r11.height), ...points.map((p) => p.y)) + padding;
+  return g;
+}
+
 // src/layout-engine.ts
 var DEFAULTS2 = {
   font: "Inter",
@@ -8768,7 +10067,20 @@ function directionToElk(dir) {
       return "DOWN";
   }
 }
-function estimateNodeSize(id, label, shape) {
+function withRoom(size2, room) {
+  if (room === void 0) return size2;
+  return {
+    width: Math.max(size2.width, room.minWidth) + room.left + room.right,
+    height: Math.max(size2.height, room.minHeight) + room.top + room.bottom
+  };
+}
+function estimateNodeSize(id, label, shape, direction = "TD") {
+  if (shape === "state-fork") {
+    return direction === "LR" || direction === "RL" ? { width: 10, height: 70 } : { width: 70, height: 10 };
+  }
+  if (shape === "state-choice") {
+    return { width: 28, height: 28 };
+  }
   const metrics = measureMultilineText(label, FONT_SIZES.nodeLabel, FONT_WEIGHTS.nodeLabel);
   let width = metrics.width + NODE_PADDING.horizontal * 2;
   let height = metrics.height + NODE_PADDING.vertical * 2;
@@ -8886,7 +10198,7 @@ function mermaidToElk(graph, opts) {
   }
   for (const [id, node] of graph.nodes) {
     if (!subgraphNodeIds.has(id) && !subgraphIds.has(id)) {
-      const size2 = estimateNodeSize(id, node.label, node.shape);
+      const size2 = withRoom(estimateNodeSize(id, node.label, node.shape, graph.direction), graph.nodeRoom?.get(id));
       elkGraph.children.push({
         id,
         width: size2.width,
@@ -8974,7 +10286,7 @@ function subgraphToElk(sg, graph, opts, edgesBySubgraph, subgraphPorts) {
   for (const nodeId of sg.nodeIds) {
     const node = graph.nodes.get(nodeId);
     if (node) {
-      const size2 = estimateNodeSize(nodeId, node.label, node.shape);
+      const size2 = withRoom(estimateNodeSize(nodeId, node.label, node.shape, sg.direction ?? graph.direction), graph.nodeRoom?.get(nodeId));
       elkNode.children.push({
         id: nodeId,
         width: size2.width,
@@ -9208,6 +10520,8 @@ function extractEdgesRecursively(elkNode, graph, edges, offsetX, offsetY, margin
       style: originalEdge.style,
       hasArrowStart: originalEdge.hasArrowStart,
       hasArrowEnd: originalEdge.hasArrowEnd,
+      startKind: originalEdge.startKind,
+      endKind: originalEdge.endKind,
       points: orthogonalPoints,
       labelPosition,
       inlineStyle: resolveEdgeStyle(edgeIndex, graph)
@@ -9464,6 +10778,12 @@ function adjustJunctionForGroups(junctionMain, refX, refY, groups, direction) {
   if (isBT) return crossingGroup.y + crossingGroup.height + GAP;
   return crossingGroup.y - GAP;
 }
+function sameEnd(a, b, end) {
+  if (end === "start") {
+    return a.hasArrowStart === b.hasArrowStart && (!a.hasArrowStart || (a.startKind ?? "arrow") === (b.startKind ?? "arrow"));
+  }
+  return a.hasArrowEnd === b.hasArrowEnd && (!a.hasArrowEnd || (a.endKind ?? "arrow") === (b.endKind ?? "arrow"));
+}
 function bundleEdgePaths(edges, nodes, groups, direction) {
   const nodeMap = new Map(nodes.map((n) => [n.id, n]));
   const processed = /* @__PURE__ */ new Set();
@@ -9481,6 +10801,7 @@ function bundleEdgePaths(edges, nodes, groups, direction) {
     if (group.length < 2) continue;
     const style = group[0].style;
     if (group.some((e) => e.label || e.style !== style)) continue;
+    if (group.some((e) => !sameEnd(e, group[0], "start"))) continue;
     const source = nodeMap.get(sourceId);
     if (!source) continue;
     const forward = group.filter((e) => {
@@ -9541,6 +10862,7 @@ function bundleEdgePaths(edges, nodes, groups, direction) {
     if (group.length < 2) continue;
     const style = group[0].style;
     if (group.some((e) => e.label || e.style !== style)) continue;
+    if (group.some((e) => !sameEnd(e, group[0], "end"))) continue;
     const target = nodeMap.get(targetId);
     if (!target) continue;
     const forward = group.filter((e) => {
@@ -9592,9 +10914,12 @@ function bundleEdgePaths(edges, nodes, groups, direction) {
 }
 function layoutGraphSync(graph, options = {}) {
   const opts = { ...DEFAULTS2, ...options };
-  const elkGraph = mermaidToElk(graph, opts);
+  const sizeOf = (label, shape) => estimateNodeSize("", label, shape, graph.direction);
+  const { graph: laidOut, notes } = splitNotes(graph, sizeOf);
+  const elkGraph = mermaidToElk(laidOut, opts);
   const result = elkLayoutSync(elkGraph);
-  return elkToPositioned(result, graph, DEFAULTS2.mergeEdges);
+  const positioned = elkToPositioned(result, laidOut, DEFAULTS2.mergeEdges);
+  return placeNotes2(positioned, laidOut, notes, sizeOf, opts.padding);
 }
 
 // src/renderer.ts
@@ -9612,6 +10937,15 @@ function renderSvg(graph, colors, font = "Inter", transparent = false) {
   }
   for (const color of customStrokeColors) {
     parts.push(arrowMarkerDefsForColor(color));
+  }
+  const hasEndShape = (edge) => [edge.startKind, edge.endKind].some((kind) => kind === "circle" || kind === "cross");
+  if (graph.edges.some((edge) => hasEndShape(edge) && !edge.inlineStyle?.stroke)) {
+    parts.push(endMarkerDefs("var(--_arrow)", ""));
+  }
+  for (const color of customStrokeColors) {
+    if (graph.edges.some((edge) => hasEndShape(edge) && edge.inlineStyle?.stroke === color)) {
+      parts.push(endMarkerDefs(escapeAttr(color), `-${markerSuffix(color)}`));
+    }
   }
   parts.push("</defs>");
   for (const group of graph.groups) {
@@ -9660,6 +10994,22 @@ function arrowMarkerDefsForColor(color) {
     <polygon points="${w} 0, 0 ${h / 2}, ${w} ${h}" ${arrowStyle} />
   </marker>`;
 }
+function endMarkerDefs(fill, suffix) {
+  const s = ARROW_HEAD.height + 1;
+  const r11 = s / 2;
+  const circle = `<circle cx="${r11}" cy="${r11}" r="${r11 - 0.5}" fill="${fill}" stroke="${fill}" stroke-width="0.75" />`;
+  const cross = `<path d="M1 1 L${s - 1} ${s - 1} M1 ${s - 1} L${s - 1} 1" fill="none" stroke="${fill}" stroke-width="1.5" stroke-linecap="round" />`;
+  const marker = (id, refX, body) => `
+  <marker id="${id}${suffix}" markerWidth="${s}" markerHeight="${s}" refX="${refX}" refY="${r11}" orient="auto">
+    ${body}
+  </marker>`;
+  return marker("circle-end", s, circle) + marker("circle-start", 0, circle) + marker("cross-end", s, cross) + marker("cross-start", 0, cross);
+}
+function markerId(kind, end) {
+  if (kind === "circle") return `circle-${end}`;
+  if (kind === "cross") return `cross-${end}`;
+  return end === "end" ? "arrowhead" : "arrowhead-start";
+}
 function markerSuffix(color) {
   return color.replace(/[^a-zA-Z0-9]/g, (ch) => ch.charCodeAt(0).toString(16));
 }
@@ -9699,8 +11049,8 @@ function renderEdge(edge) {
   const strokeWidth = escapeAttr(edge.inlineStyle?.["stroke-width"] ?? String(baseStrokeWidth));
   const suffix = edge.inlineStyle?.stroke ? `-${markerSuffix(edge.inlineStyle.stroke)}` : "";
   let markers = "";
-  if (edge.hasArrowEnd) markers += ` marker-end="url(#arrowhead${suffix})"`;
-  if (edge.hasArrowStart) markers += ` marker-start="url(#arrowhead-start${suffix})"`;
+  if (edge.hasArrowEnd) markers += ` marker-end="url(#${markerId(edge.endKind, "end")}${suffix})"`;
+  if (edge.hasArrowStart) markers += ` marker-start="url(#${markerId(edge.startKind, "start")}${suffix})"`;
   const dataAttrs = [
     'class="edge"',
     `data-from="${escapeAttr(edge.source)}"`,
@@ -9809,6 +11159,12 @@ function renderNodeShape(node) {
       return renderStateStart(x, y, width, height);
     case "state-end":
       return renderStateEnd(x, y, width, height);
+    case "state-fork":
+      return renderStateFork(x, y, width, height);
+    case "state-choice":
+      return renderDiamond(x, y, width, height, fill, stroke, sw);
+    case "note":
+      return renderNote(x, y, width, height, fill, stroke, sw);
     case "rectangle":
     default:
       return renderRect(x, y, width, height, fill, stroke, sw);
@@ -9816,6 +11172,19 @@ function renderNodeShape(node) {
 }
 function renderRect(x, y, w, h, fill, stroke, sw) {
   return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="0" ry="0" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />`;
+}
+function renderNote(x, y, w, h, fill, stroke, sw) {
+  const fold = 10;
+  const outline = [
+    `${x},${y}`,
+    `${x + w - fold},${y}`,
+    `${x + w},${y + fold}`,
+    `${x + w},${y + h}`,
+    `${x},${y + h}`
+  ].join(" ");
+  const flap = [`${x + w - fold},${y}`, `${x + w - fold},${y + fold}`, `${x + w},${y + fold}`].join(" ");
+  return `<polygon points="${outline}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />
+<polyline points="${flap}" fill="none" stroke="${stroke}" stroke-width="${sw}" />`;
 }
 function renderRoundedRect(x, y, w, h, fill, stroke, sw) {
   return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ry="6" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />`;
@@ -9943,6 +11312,9 @@ function renderStateStart(x, y, w, h) {
   const r11 = Math.min(w, h) / 2 - 2;
   return `<circle cx="${cx}" cy="${cy}" r="${r11}" fill="var(--_text)" stroke="none" />`;
 }
+function renderStateFork(x, y, w, h) {
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" ry="2" fill="var(--_text)" stroke="none" />`;
+}
 function renderStateEnd(x, y, w, h) {
   const cx = x + w / 2;
   const cy = y + h / 2;
@@ -9952,7 +11324,7 @@ function renderStateEnd(x, y, w, h) {
 <circle cx="${cx}" cy="${cy}" r="${innerR}" fill="var(--_text)" stroke="none" />`;
 }
 function renderNodeLabel(node, font) {
-  if (node.shape === "state-start" || node.shape === "state-end") {
+  if (node.shape === "state-start" || node.shape === "state-end" || node.shape === "state-fork" || node.shape === "state-choice") {
     if (!node.label) return "";
   }
   const cx = node.x + node.width / 2;
@@ -10014,7 +11386,8 @@ function layoutSequenceDiagram(diagram, _options = {}) {
   let currentX = SEQ.padding + actorWidths[0] / 2;
   for (let i = 0; i < diagram.actors.length; i++) {
     if (i > 0) {
-      const minGap = Math.max(SEQ.actorGap, (actorWidths[i - 1] + actorWidths[i]) / 2 + 40);
+      let minGap = Math.max(SEQ.actorGap, (actorWidths[i - 1] + actorWidths[i]) / 2 + 40);
+      if (diagram.actors[i].createdAt !== void 0) minGap += actorWidths[i] / 2;
       currentX += minGap;
     }
     actorCenterX.push(currentX);
@@ -10023,7 +11396,7 @@ function layoutSequenceDiagram(diagram, _options = {}) {
   for (let i = 0; i < diagram.actors.length; i++) {
     actorIndex.set(diagram.actors[i].id, i);
   }
-  const actorY = SEQ.padding;
+  const actorY = SEQ.padding + (diagram.boxes?.length ? BOX_LABEL_ROW : 0);
   const actors = diagram.actors.map((a, i) => ({
     id: a.id,
     label: a.label,
@@ -10054,6 +11427,30 @@ function layoutSequenceDiagram(diagram, _options = {}) {
   const activationStacks = /* @__PURE__ */ new Map();
   const activations = [];
   const nestingOffset = 4;
+  const activate = (actorId, y) => {
+    if (!activationStacks.has(actorId)) activationStacks.set(actorId, []);
+    const stack = activationStacks.get(actorId);
+    const depth = stack.length;
+    stack.push({ startY: y, depth });
+  };
+  const deactivate = (actorId, y) => {
+    const stack = activationStacks.get(actorId);
+    if (!stack || stack.length === 0) return;
+    const { startY, depth } = stack.pop();
+    const idx = actorIndex.get(actorId) ?? 0;
+    const xOffset = depth * nestingOffset;
+    activations.push({
+      actorId,
+      x: actorCenterX[idx] - SEQ.activationWidth / 2 + xOffset,
+      topY: startY,
+      bottomY: y,
+      width: SEQ.activationWidth
+    });
+  };
+  for (const event of diagram.activationEvents ?? []) {
+    if (event.afterIndex === -1 && event.activate) activate(event.actorId, messageY);
+  }
+  const destroyedY = /* @__PURE__ */ new Map();
   for (let msgIdx = 0; msgIdx < diagram.messages.length; msgIdx++) {
     const msg = diagram.messages[msgIdx];
     const fromIdx = actorIndex.get(msg.from) ?? 0;
@@ -10062,42 +11459,40 @@ function layoutSequenceDiagram(diagram, _options = {}) {
     const extra = extraSpaceBefore.get(msgIdx) ?? 0;
     if (extra > 0) messageY += extra;
     const x1 = actorCenterX[fromIdx];
-    const x2 = actorCenterX[toIdx];
+    let x2 = actorCenterX[toIdx];
+    const creates = !isSelf && diagram.actors[toIdx].createdAt === msgIdx;
+    if (creates) {
+      x2 += (x2 > x1 ? -1 : 1) * actorWidths[toIdx] / 2;
+      actors[toIdx].y = messageY - SEQ.actorHeight / 2;
+    }
     messages.push({
       from: msg.from,
       to: msg.to,
       label: msg.label,
       lineStyle: msg.lineStyle,
       arrowHead: msg.arrowHead,
+      ...msg.bidirectional ? { bidirectional: true } : {},
+      ...msg.number !== void 0 ? { number: msg.number } : {},
       x1,
       x2,
       y: messageY,
       isSelf
     });
-    if (msg.activate) {
-      if (!activationStacks.has(msg.to)) {
-        activationStacks.set(msg.to, []);
-      }
-      const stack = activationStacks.get(msg.to);
-      const depth = stack.length;
-      stack.push({ startY: messageY, depth });
+    if (msg.activate) activate(msg.to, messageY);
+    if (msg.deactivate) deactivate(msg.from, messageY);
+    for (const event of diagram.activationEvents ?? []) {
+      if (event.afterIndex !== msgIdx) continue;
+      if (event.activate) activate(event.actorId, messageY);
+      else deactivate(event.actorId, messageY);
     }
-    if (msg.deactivate) {
-      const stack = activationStacks.get(msg.from);
-      if (stack && stack.length > 0) {
-        const { startY, depth } = stack.pop();
-        const idx = actorIndex.get(msg.from) ?? 0;
-        const xOffset = depth * nestingOffset;
-        activations.push({
-          actorId: msg.from,
-          x: actorCenterX[idx] - SEQ.activationWidth / 2 + xOffset,
-          topY: startY,
-          bottomY: messageY,
-          width: SEQ.activationWidth
-        });
+    for (const id of [msg.to, msg.from]) {
+      const i = actorIndex.get(id);
+      if (i !== void 0 && diagram.actors[i].destroyedAt === msgIdx && !destroyedY.has(i)) {
+        destroyedY.set(i, messageY + (isSelf ? SEQ.selfMessageHeight - 10 : 0) + DESTROY_GAP);
       }
     }
     messageY += isSelf ? SEQ.selfMessageHeight + SEQ.messageRowHeight : SEQ.messageRowHeight;
+    if (creates) messageY += SEQ.actorHeight / 2;
     const notesForMsg = notesByAfterIndex.get(msgIdx);
     if (notesForMsg && notesForMsg.length > 0) {
       const selfLoopExtra = isSelf ? SEQ.selfMessageHeight : 0;
@@ -10144,7 +11539,8 @@ function layoutSequenceDiagram(diagram, _options = {}) {
         actorId,
         x: actorCenterX[idx] - SEQ.activationWidth / 2 + xOffset,
         topY: startY,
-        bottomY: messageY - SEQ.messageRowHeight / 2,
+        // A destroyed actor's activation ends where its cross begins, so the cross stays visible
+        bottomY: Math.min(messageY - SEQ.messageRowHeight / 2, (destroyedY.get(idx) ?? Infinity) - DESTROY_GAP / 2),
         width: SEQ.activationWidth
       });
     }
@@ -10239,11 +11635,19 @@ function layoutSequenceDiagram(diagram, _options = {}) {
   const lifelines = diagram.actors.map((a, i) => ({
     actorId: a.id,
     x: actorCenterX[i],
-    topY: actorY + SEQ.actorHeight,
-    bottomY: diagramBottom - SEQ.padding
+    topY: actors[i].y + SEQ.actorHeight,
+    bottomY: destroyedY.get(i) ?? diagramBottom - SEQ.padding,
+    ...destroyedY.has(i) ? { destroyed: true } : {}
   }));
   const diagramWidth = globalMaxX + shiftX + SEQ.padding;
   const diagramHeight = diagramBottom;
+  const boxes = (diagram.boxes ?? []).filter((b) => b.actorIds.length > 0).map((box2) => {
+    const members = actors.filter((a) => box2.actorIds.includes(a.id));
+    const left = Math.min(...members.map((a) => a.x - a.width / 2)) - BOX_MARGIN;
+    const right = Math.max(...members.map((a) => a.x + a.width / 2)) + BOX_MARGIN;
+    const top = actorY - BOX_LABEL_ROW;
+    return { label: box2.label, x: left, y: top, width: right - left, height: diagramBottom - SEQ.padding + BOX_MARGIN - top };
+  });
   return {
     width: Math.max(diagramWidth, 200),
     height: Math.max(diagramHeight, 100),
@@ -10252,9 +11656,13 @@ function layoutSequenceDiagram(diagram, _options = {}) {
     messages,
     activations,
     blocks,
-    notes
+    notes,
+    ...boxes.length > 0 ? { boxes } : {}
   };
 }
+var BOX_LABEL_ROW = 24;
+var BOX_MARGIN = 10;
+var DESTROY_GAP = 14;
 
 // src/sequence/renderer.ts
 function renderSequenceSvg(diagram, colors, font = "Inter", transparent = false) {
@@ -10264,6 +11672,19 @@ function renderSequenceSvg(diagram, colors, font = "Inter", transparent = false)
   parts.push("<defs>");
   parts.push(arrowMarkerDefs2());
   parts.push("</defs>");
+  for (const box2 of diagram.boxes ?? []) {
+    parts.push(
+      `<g class="box" data-label="${escapeXml(box2.label)}">
+  <rect x="${box2.x}" y="${box2.y}" width="${box2.width}" height="${box2.height}" rx="0" ry="0" fill="var(--_group-fill)" stroke="var(--_node-stroke)" stroke-width="${STROKE_WIDTHS.outerBox}" />
+  ` + renderMultilineText(
+        box2.label,
+        box2.x + box2.width / 2,
+        box2.y + 13,
+        FONT_SIZES.groupHeader,
+        `text-anchor="middle" font-size="${FONT_SIZES.groupHeader}" font-weight="${FONT_WEIGHTS.groupHeader}" fill="var(--_text-sec)"`
+      ) + "\n</g>"
+    );
+  }
   for (const block of diagram.blocks) {
     parts.push(renderBlock(block));
   }
@@ -10273,11 +11694,14 @@ function renderSequenceSvg(diagram, colors, font = "Inter", transparent = false)
   for (const activation of diagram.activations) {
     parts.push(renderActivation(activation));
   }
+  for (const lifeline of diagram.lifelines) {
+    if (lifeline.destroyed) parts.push(renderDestroyMark(lifeline));
+  }
   for (const message of diagram.messages) {
     parts.push(renderMessage(message));
   }
   for (const note of diagram.notes) {
-    parts.push(renderNote(note));
+    parts.push(renderNote2(note));
   }
   for (const actor of diagram.actors) {
     parts.push(renderActor(actor));
@@ -10293,7 +11717,22 @@ function arrowMarkerDefs2() {
   </marker>
   <marker id="seq-arrow-open" markerWidth="${w}" markerHeight="${h}" refX="${w}" refY="${h / 2}" orient="auto-start-reverse">
     <polyline points="0 0, ${w} ${h / 2}, 0 ${h}" fill="none" stroke="var(--_arrow)" stroke-width="1" />
+  </marker>
+  <marker id="seq-cross" markerWidth="${h}" markerHeight="${h}" refX="${h / 2}" refY="${h / 2}" orient="auto">
+    <path d="M 0 0 L ${h} ${h} M ${h} 0 L 0 ${h}" stroke="var(--_arrow)" stroke-width="1.5" />
   </marker>`;
+}
+function headMarkerId(head) {
+  switch (head) {
+    case "filled":
+      return "seq-arrow";
+    case "open":
+      return "seq-arrow-open";
+    case "cross":
+      return "seq-cross";
+    default:
+      return null;
+  }
 }
 function renderActor(actor) {
   const { id, x, y, width, height, label, type } = actor;
@@ -10344,13 +11783,19 @@ function renderActor(actor) {
 function renderLifeline(lifeline) {
   return `<line class="lifeline" data-actor="${escapeAttr2(lifeline.actorId)}" x1="${lifeline.x}" y1="${lifeline.topY}" x2="${lifeline.x}" y2="${lifeline.bottomY}" stroke="var(--_line)" stroke-width="0.75" stroke-dasharray="6 4" />`;
 }
+function renderDestroyMark(lifeline) {
+  const { x, bottomY: y } = lifeline;
+  return `<path class="destroy" data-actor="${escapeAttr2(lifeline.actorId)}" d="M${x - DESTROY_MARK},${y - DESTROY_MARK} L${x + DESTROY_MARK},${y + DESTROY_MARK} M${x + DESTROY_MARK},${y - DESTROY_MARK} L${x - DESTROY_MARK},${y + DESTROY_MARK}" stroke="var(--_text-sec)" stroke-width="1.5" fill="none" />`;
+}
+var DESTROY_MARK = 7;
 function renderActivation(activation) {
   return `<rect class="activation" data-actor="${escapeAttr2(activation.actorId)}" x="${activation.x}" y="${activation.topY}" width="${activation.width}" height="${activation.bottomY - activation.topY}" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="${STROKE_WIDTHS.innerBox}" />`;
 }
 function renderMessage(msg) {
   const parts = [];
   const dashArray = msg.lineStyle === "dashed" ? ' stroke-dasharray="6 4"' : "";
-  const markerId = msg.arrowHead === "filled" ? "seq-arrow" : "seq-arrow-open";
+  const markerId2 = headMarkerId(msg.arrowHead);
+  const markerAttrs = (markerId2 ? ` marker-end="url(#${markerId2})"` : "") + (markerId2 && msg.bidirectional ? ` marker-start="url(#${markerId2})"` : "");
   parts.push(
     `<g class="message" data-from="${escapeAttr2(msg.from)}" data-to="${escapeAttr2(msg.to)}" data-label="${escapeAttr2(msg.label)}" data-line-style="${msg.lineStyle}" data-arrow-head="${msg.arrowHead}" data-self="${msg.isSelf}">`
   );
@@ -10359,7 +11804,7 @@ function renderMessage(msg) {
     const loopH = 20;
     const labelPadding = 8;
     parts.push(
-      `  <polyline points="${msg.x1},${msg.y} ${msg.x1 + loopW},${msg.y} ${msg.x1 + loopW},${msg.y + loopH} ${msg.x2},${msg.y + loopH}" fill="none" stroke="var(--_line)" stroke-width="${STROKE_WIDTHS.connector}"${dashArray} marker-end="url(#${markerId})" />`
+      `  <polyline points="${msg.x1},${msg.y} ${msg.x1 + loopW},${msg.y} ${msg.x1 + loopW},${msg.y + loopH} ${msg.x2},${msg.y + loopH}" fill="none" stroke="var(--_line)" stroke-width="${STROKE_WIDTHS.connector}"${dashArray}${markerAttrs} />`
     );
     parts.push(
       "  " + renderMultilineText(
@@ -10372,7 +11817,7 @@ function renderMessage(msg) {
     );
   } else {
     parts.push(
-      `  <line x1="${msg.x1}" y1="${msg.y}" x2="${msg.x2}" y2="${msg.y}" stroke="var(--_line)" stroke-width="${STROKE_WIDTHS.connector}"${dashArray} marker-end="url(#${markerId})" />`
+      `  <line x1="${msg.x1}" y1="${msg.y}" x2="${msg.x2}" y2="${msg.y}" stroke="var(--_line)" stroke-width="${STROKE_WIDTHS.connector}"${dashArray}${markerAttrs} />`
     );
     const midX = (msg.x1 + msg.x2) / 2;
     parts.push(
@@ -10383,6 +11828,15 @@ function renderMessage(msg) {
         FONT_SIZES.edgeLabel,
         `font-size="${FONT_SIZES.edgeLabel}" text-anchor="middle" font-weight="${FONT_WEIGHTS.edgeLabel}" fill="var(--_text-muted)"`
       )
+    );
+  }
+  if (msg.number !== void 0) {
+    const r11 = 8;
+    const away = msg.x2 >= msg.x1 ? -1 : 1;
+    const cx = msg.bidirectional ? msg.x1 + away * (r11 + 3) : msg.x1;
+    parts.push(
+      `  <circle class="sequence-number" cx="${cx}" cy="${msg.y}" r="${r11}" fill="var(--_arrow)" />
+  <text x="${cx}" y="${msg.y}" font-size="${FONT_SIZES.edgeLabel - 2}" text-anchor="middle" dy="${TEXT_BASELINE_SHIFT}" font-weight="600" fill="var(--bg)">${msg.number}</text>`
     );
   }
   parts.push("</g>");
@@ -10432,7 +11886,7 @@ function renderBlock(block) {
   parts.push("</g>");
   return parts.join("\n");
 }
-function renderNote(note) {
+function renderNote2(note) {
   const foldSize = 6;
   const { x, y, width: w, height: h } = note;
   const actorsAttr = note.actors && note.actors.length > 0 ? ` data-actors="${note.actors.map(escapeAttr2).join(",")}"` : "";
@@ -10475,6 +11929,7 @@ var CLS = {
   nodeSpacing: 40,
   layerSpacing: 60
 };
+var NAMESPACE_PREFIX = "__namespace_";
 function buildClassElkGraph(diagram, _options) {
   const classSizes = /* @__PURE__ */ new Map();
   for (const cls of diagram.classes) {
@@ -10502,10 +11957,21 @@ function buildClassElkGraph(diagram, _options) {
     children: [],
     edges: []
   };
+  const namespaceOf = /* @__PURE__ */ new Map();
+  diagram.namespaces.forEach((ns, i) => ns.classIds.forEach((id) => namespaceOf.set(id, i)));
+  const namespaceNodes = diagram.namespaces.map((_, i) => ({
+    id: `${NAMESPACE_PREFIX}${i}`,
+    layoutOptions: { "elk.padding": "[top=44,left=16,bottom=16,right=16]" },
+    children: []
+  }));
+  if (namespaceNodes.length > 0) elkGraph.layoutOptions["elk.hierarchyHandling"] = "INCLUDE_CHILDREN";
   for (const cls of diagram.classes) {
     const size2 = classSizes.get(cls.id);
-    elkGraph.children.push({ id: cls.id, width: size2.width, height: size2.height });
+    const ns = namespaceOf.get(cls.id);
+    const parent = ns === void 0 ? elkGraph : namespaceNodes[ns];
+    parent.children.push({ id: cls.id, width: size2.width, height: size2.height });
   }
+  elkGraph.children.push(...namespaceNodes.filter((n) => n.children.length > 0));
   for (let i = 0; i < diagram.relationships.length; i++) {
     const rel = diagram.relationships[i];
     const edge = { id: `e${i}`, sources: [rel.from], targets: [rel.to] };
@@ -10521,7 +11987,18 @@ function extractClassLayout(result, diagram, classSizes) {
   const classLookup = /* @__PURE__ */ new Map();
   for (const cls of diagram.classes) classLookup.set(cls.id, cls);
   const positionedClasses = [];
+  const namespaces = [];
+  const placed = [];
   for (const child of result.children ?? []) {
+    if (child.id.startsWith(NAMESPACE_PREFIX)) {
+      const ns = diagram.namespaces[Number(child.id.slice(NAMESPACE_PREFIX.length))];
+      namespaces.push({ name: ns.name, x: child.x ?? 0, y: child.y ?? 0, width: child.width ?? 0, height: child.height ?? 0 });
+      for (const inner of child.children ?? []) placed.push({ child: inner, dx: child.x ?? 0, dy: child.y ?? 0 });
+    } else {
+      placed.push({ child, dx: 0, dy: 0 });
+    }
+  }
+  for (const { child, dx, dy } of placed) {
     const cls = classLookup.get(child.id);
     if (cls) {
       const size2 = classSizes.get(cls.id);
@@ -10531,8 +12008,8 @@ function extractClassLayout(result, diagram, classSizes) {
         annotation: cls.annotation,
         attributes: cls.attributes,
         methods: cls.methods,
-        x: child.x ?? 0,
-        y: child.y ?? 0,
+        x: (child.x ?? 0) + dx,
+        y: (child.y ?? 0) + dy,
         width: child.width ?? size2.width,
         height: child.height ?? size2.height,
         headerHeight: size2.headerHeight,
@@ -10541,28 +12018,34 @@ function extractClassLayout(result, diagram, classSizes) {
       });
     }
   }
+  const sameNamespace = (from, to) => {
+    const ns = diagram.namespaces.find((n) => n.classIds.includes(from) && n.classIds.includes(to));
+    return ns === void 0 ? void 0 : namespaces.find((f) => f.name === ns.name);
+  };
   const relationships = [];
-  for (let i = 0; i < (result.edges?.length ?? 0); i++) {
-    const elkEdge = result.edges[i];
-    const rel = diagram.relationships[i];
+  for (const elkEdge of result.edges ?? []) {
+    const rel = diagram.relationships[Number(elkEdge.id.slice(1))];
+    const home = sameNamespace(rel.from, rel.to);
+    const dx = home?.x ?? 0;
+    const dy = home?.y ?? 0;
     const points = [];
     if (elkEdge.sections && elkEdge.sections.length > 0) {
       const section = elkEdge.sections[0];
-      points.push({ x: section.startPoint.x, y: section.startPoint.y });
+      points.push({ x: section.startPoint.x + dx, y: section.startPoint.y + dy });
       if (section.bendPoints) {
         for (const bp of section.bendPoints) {
-          points.push({ x: bp.x, y: bp.y });
+          points.push({ x: bp.x + dx, y: bp.y + dy });
         }
       }
-      points.push({ x: section.endPoint.x, y: section.endPoint.y });
+      points.push({ x: section.endPoint.x + dx, y: section.endPoint.y + dy });
     }
     let labelPosition;
     if (elkEdge.labels && elkEdge.labels.length > 0) {
       const label = elkEdge.labels[0];
       if (label.x != null && label.y != null) {
         labelPosition = {
-          x: label.x + (label.width ?? 0) / 2,
-          y: label.y + (label.height ?? 0) / 2
+          x: label.x + (label.width ?? 0) / 2 + dx,
+          y: label.y + (label.height ?? 0) / 2 + dy
         };
       }
     }
@@ -10574,6 +12057,7 @@ function extractClassLayout(result, diagram, classSizes) {
       label: rel.label,
       fromCardinality: rel.fromCardinality,
       toCardinality: rel.toCardinality,
+      ...relationshipEnds(rel),
       points,
       labelPosition
     });
@@ -10582,7 +12066,8 @@ function extractClassLayout(result, diagram, classSizes) {
     width: result.width ?? 600,
     height: result.height ?? 400,
     classes: positionedClasses,
-    relationships
+    relationships,
+    ...namespaces.length > 0 ? { namespaces } : {}
   };
 }
 function layoutClassDiagramSync(diagram, options = {}) {
@@ -10624,6 +12109,9 @@ function renderClassSvg(diagram, colors, font = "Inter", transparent = false) {
   parts.push("<defs>");
   parts.push(relationshipMarkerDefs());
   parts.push("</defs>");
+  for (const ns of diagram.namespaces ?? []) {
+    parts.push(renderNamespace(ns));
+  }
   for (const rel of diagram.relationships) {
     parts.push(renderRelationship(rel));
   }
@@ -10635,6 +12123,22 @@ function renderClassSvg(diagram, colors, font = "Inter", transparent = false) {
   }
   parts.push("</svg>");
   return parts.join("\n");
+}
+function renderNamespace(ns) {
+  const headerHeight = FONT_SIZES.groupHeader + 16;
+  return [
+    `<g class="namespace" data-id="${escapeXml(ns.name)}">`,
+    `  <rect x="${ns.x}" y="${ns.y}" width="${ns.width}" height="${ns.height}" rx="0" ry="0" fill="var(--_group-fill)" stroke="var(--_node-stroke)" stroke-width="${STROKE_WIDTHS.outerBox}" />`,
+    `  <rect x="${ns.x}" y="${ns.y}" width="${ns.width}" height="${headerHeight}" rx="0" ry="0" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="${STROKE_WIDTHS.outerBox}" />`,
+    "  " + renderMultilineText(
+      ns.name,
+      ns.x + 12,
+      ns.y + headerHeight / 2,
+      FONT_SIZES.groupHeader,
+      `font-size="${FONT_SIZES.groupHeader}" font-weight="${FONT_WEIGHTS.groupHeader}" fill="var(--_text-sec)"`
+    ),
+    "</g>"
+  ].join("\n");
 }
 function relationshipMarkerDefs() {
   return (
@@ -10650,6 +12154,9 @@ function relationshipMarkerDefs() {
   </marker>
   <marker id="cls-arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto-start-reverse">
     <polyline points="0 0, 8 3, 0 6" fill="none" stroke="var(--_arrow)" stroke-width="1.5" />
+  </marker>
+  <marker id="cls-lollipop" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto-start-reverse">
+    <circle cx="6" cy="6" r="5" fill="var(--bg)" stroke="var(--_arrow)" stroke-width="1.5" />
   </marker>`
   );
 }
@@ -10723,9 +12230,9 @@ function renderMember(member, x, y) {
 function renderRelationship(rel) {
   if (rel.points.length < 2) return "";
   const pathData = rel.points.map((p) => `${p.x},${p.y}`).join(" ");
-  const isDashed = rel.type === "dependency" || rel.type === "realization";
-  const dashArray = isDashed ? ' stroke-dasharray="6 4"' : "";
-  const markers = getRelationshipMarkers(rel.type, rel.markerAt);
+  const ends = relationshipEnds(rel);
+  const dashArray = ends.dashed ? ' stroke-dasharray="6 4"' : "";
+  const markers = getRelationshipMarkers(ends.fromEnd, ends.toEnd);
   const dataAttrs = [
     'class="class-relationship"',
     `data-from="${escapeAttr3(rel.from)}"`,
@@ -10744,27 +12251,23 @@ function renderRelationship(rel) {
   }
   return `<polyline ${dataAttrs.join(" ")} points="${pathData}" fill="none" stroke="var(--_line)" stroke-width="${STROKE_WIDTHS.connector}"${dashArray}${markers} />`;
 }
-function getRelationshipMarkers(type, markerAt) {
-  const markerId = getMarkerDefId(type);
-  if (!markerId) return "";
-  if (markerAt === "from") {
-    return ` marker-start="url(#${markerId})"`;
-  } else {
-    return ` marker-end="url(#${markerId})"`;
-  }
+function getRelationshipMarkers(fromEnd, toEnd) {
+  const start = getMarkerDefId(fromEnd);
+  const end = getMarkerDefId(toEnd);
+  return (start ? ` marker-start="url(#${start})"` : "") + (end ? ` marker-end="url(#${end})"` : "");
 }
-function getMarkerDefId(type) {
-  switch (type) {
-    case "inheritance":
-    case "realization":
+function getMarkerDefId(marker) {
+  switch (marker) {
+    case "triangle":
       return "cls-inherit";
-    case "composition":
+    case "filled-diamond":
       return "cls-composition";
-    case "aggregation":
+    case "diamond":
       return "cls-aggregation";
-    case "association":
-    case "dependency":
+    case "arrow":
       return "cls-arrow";
+    case "lollipop":
+      return "cls-lollipop";
     default:
       return null;
   }
@@ -11102,20 +12605,17 @@ function renderCrowsFoot(point, toward, cardinality) {
   const tipY = point.y - uy * 4;
   const backX = point.x - ux * 16;
   const backY = point.y - uy * 16;
-  const hasOneLine = cardinality === "one" || cardinality === "zero-one";
   const hasCrowsFoot = cardinality === "many" || cardinality === "zero-many";
   const hasCircle = cardinality === "zero-one" || cardinality === "zero-many";
-  if (hasOneLine) {
-    const halfW = 6;
-    parts.push(
-      `<line x1="${tipX + px * halfW}" y1="${tipY + py * halfW}" x2="${tipX - px * halfW}" y2="${tipY - py * halfW}" stroke="var(--_line)" stroke-width="${sw}" />`
-    );
-    const line2X = tipX - ux * 4;
-    const line2Y = tipY - uy * 4;
-    parts.push(
-      `<line x1="${line2X + px * halfW}" y1="${line2Y + py * halfW}" x2="${line2X - px * halfW}" y2="${line2Y - py * halfW}" stroke="var(--_line)" stroke-width="${sw}" />`
-    );
-  }
+  const halfW = 6;
+  const bar = (offset) => {
+    const x = point.x - ux * offset;
+    const y = point.y - uy * offset;
+    return `<line x1="${x + px * halfW}" y1="${y + py * halfW}" x2="${x - px * halfW}" y2="${y - py * halfW}" stroke="var(--_line)" stroke-width="${sw}" />`;
+  };
+  if (cardinality === "one") parts.push(bar(4), bar(8));
+  if (cardinality === "zero-one") parts.push(bar(4));
+  if (cardinality === "many") parts.push(bar(20));
   if (hasCrowsFoot) {
     const fanW = 7;
     const cfTipX = tipX;
@@ -12338,7 +13838,8 @@ var MM = {
 };
 function sizeNode(node) {
   const metrics = measureMultilineText(node.text, FONT_SIZES.nodeLabel, FONT_WEIGHTS.nodeLabel);
-  const width = Math.max(metrics.width + MM.nodePadX * 2, MM.nodeMinW) + (node.shape === "circle" ? MM.shapeExtra : 0);
+  const roomy = node.shape === "circle" || node.shape === "bang" || node.shape === "cloud";
+  const width = Math.max(metrics.width + MM.nodePadX * 2, MM.nodeMinW) + (roomy ? MM.shapeExtra : 0);
   const height = Math.max(metrics.height + MM.nodePadY * 2, MM.nodeMinH);
   return { width, height };
 }
@@ -12446,6 +13947,32 @@ function shapePath(node, attrs) {
         `${r5(cx + hx)},${r5(cy - ry)}`
       ];
       return `<polygon points="${pts.join(" ")}" class="mindmap-shape"${attrs}/>`;
+    }
+    case "bang": {
+      const spikes = 16;
+      const pts = [];
+      for (let i = 0; i < spikes * 2; i++) {
+        const a = Math.PI * i / spikes;
+        const k = i % 2 === 0 ? 1 : 0.72;
+        pts.push(`${r5(cx + rx * k * Math.cos(a))},${r5(cy + ry * k * Math.sin(a))}`);
+      }
+      return `<polygon points="${pts.join(" ")}" class="mindmap-shape"${attrs}/>`;
+    }
+    case "cloud": {
+      const n = Math.max(3, Math.round(width / 28));
+      const pw = width / n;
+      const ph = height / 2;
+      const puff = (x0, y0, x1, y1, rr) => `L${r5(x0)},${r5(y0)} A${r5(rr)},${r5(rr)} 0 0 1 ${r5(x1)},${r5(y1)}`;
+      const top = y - ry;
+      const bottom = y + ry;
+      const segs = [`M${r5(x)},${r5(cy)}`];
+      segs.push(`A${r5(ph / 2)},${r5(ph / 2)} 0 0 1 ${r5(x)},${r5(top)}`);
+      for (let i = 0; i < n; i++) segs.push(puff(x + pw * i, top, x + pw * (i + 1), top, pw / 2));
+      segs.push(`A${r5(ph / 2)},${r5(ph / 2)} 0 0 1 ${r5(x + width)},${r5(cy)}`);
+      segs.push(`A${r5(ph / 2)},${r5(ph / 2)} 0 0 1 ${r5(x + width)},${r5(bottom)}`);
+      for (let i = n; i > 0; i--) segs.push(puff(x + pw * i, bottom, x + pw * (i - 1), bottom, pw / 2));
+      segs.push(`A${r5(ph / 2)},${r5(ph / 2)} 0 0 1 ${r5(x)},${r5(cy)} Z`);
+      return `<path d="${segs.join(" ")}" class="mindmap-shape"${attrs}/>`;
     }
     case "rounded":
       return `<rect x="${r5(x)}" y="${r5(y - ry)}" width="${r5(width)}" height="${r5(height)}" rx="10" class="mindmap-shape"${attrs}/>`;
