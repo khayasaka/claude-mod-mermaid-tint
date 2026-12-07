@@ -23,6 +23,7 @@ It is a fork of [dazebug/mermaid-inline](https://github.com/dazebug/mermaid-inli
   - Small steps (under 8 px) that could appear in an edge just before its arrow head are removed.
   - Arrow heads are rewritten in a form resvg can read. In mermaid-inline, class diagram arrows pointed right even on downward edges, inheritance triangles, aggregation and composition diamonds and the start of `<-->` edges were missing, and leftward messages in sequence diagrams pointed right.
 - **More kinds of diagrams**: `pie`, `timeline`, `mindmap`, `gantt`, `gitGraph`, `quadrantChart`, `treemap-beta`, `kanban` and `radar-beta` are drawn too, as pictures and in box drawing. mermaid-inline left them as code.
+- **Drawings say what the Mermaid code says**: someone who sees only the box drawing, where pictures can't be shown, reads the same diagram as the code. mermaid-inline dropped lines written in syntax it couldn't read, with the boxes at their far ends (`--o` and `--x` in flowcharts, `--`, `..` and markers at both ends in class diagrams, cardinality words in ER diagrams and more). In box drawing, two lines between the same two boxes ran together as one, and a later line could cover a class diagram's inheritance triangle. State diagrams' `<<fork>>`, `<<join>>`, `<<choice>>` and notes, and sequence diagrams' kinds of arrows, `autonumber`, `create` and `destroy`, are drawn as such. Syntax that Mermaid rejects leaves the diagram as code rather than drawing it with parts missing.
 - **Box drawing stays in its columns with CJK labels**: letters that take two cells in the terminal, such as Chinese, Japanese and Korean script and wide emoji, are laid out as two cells. In mermaid-inline, the box lines after them landed a column short.
 - **Boxes fit their labels in any font**: labels are measured in the fonts the picture is drawn with, and boxes are sized to them. mermaid-inline used beautiful-mermaid's estimate for Inter, so a label in a wider font could reach the edges of its box, and Japanese labels got wide margins.
 - **Tells you when packages are missing**: when the renderer's npm packages can't be found, Claude is told on the next prompt, and `/mermaid-tint` shows it.
@@ -581,6 +582,9 @@ Mermaid Tint collects no data and sends nothing off your machine: it has no serv
 
 - Copying a reply out of the terminal copies the picture placeholders, not the Mermaid source.
 - beautiful-mermaid lays diagrams out its own way, which differs from mermaid.js in places, such as the spacing and where edge labels sit, and it may not read the newest syntax.
+- In box drawing, three or more lines with different start markers from a box at the top left corner of a diagram can still run together.
+- Half arrow heads in sequence diagrams (`-|\` and the like, from Mermaid's development version) are not read.
+- A note on a composite state itself can overlap other boxes.
 - Claude's thinking, shown with ctrl+o, keeps its code blocks as written: Claude Code gives mods no way to redraw it.
 - Where Claude Code puts a header above each message, as in the ctrl+o transcript view, a reply that holds a diagram can have a blank row too many under the header and none above the text after a diagram: Claude Code leaves those rows out there, and a mod cannot tell that view from the normal one.
 
