@@ -17,12 +17,12 @@ It is a fork of [dazebug/mermaid-inline](https://github.com/dazebug/mermaid-inli
   - With `font` set to `auto`, labels are drawn in Segoe UI, with Yu Gothic, Malgun Gothic and Microsoft YaHei for CJK text. mermaid-inline had no default font on Windows, so labels weren't drawn.
   - On Windows without `HOME`, `USERPROFILE` is used as the home folder.
 - **Draws in a Windows terminal when Claude Code runs in WSL**: diagram pictures are passed as data rather than as file paths. mermaid-inline passed paths, which a Windows terminal can't open in WSL, so it drew empty frames. Pictures over 2 MiB are still passed as paths.
-- **A color for each box**: each box of a flowchart, state, sequence, class or ER diagram gets its own outline color from the theme, with a light fill of that color. A timeline's period shares its color with its events, a mindmap's nodes share the color of their branch from the root, a gantt chart's plain bars share the color of their section, a git graph's lines and commits share the color of their branch, a treemap's boxes share the color of their top-level section, a kanban column is tinted with the color its cards are outlined in, and each curve of a radar chart has a color of its own. Set `box_colors` to `false` for the theme's single box color, as in mermaid-inline; a radar chart's curves keep their colors, as they are a chart's series.
+- **A color for each box**: each box of a flowchart, state, sequence, class or ER diagram gets its own outline color from the theme, with a light fill of that color. A timeline's period shares its color with its events, a mindmap's nodes share the color of their branch from the root, a gantt chart's plain bars share the color of their section, a git graph's lines and commits share the color of their branch, a treemap's boxes share the color of their top-level section, a kanban column is tinted with the color its cards are outlined in, a swimlane diagram's lane shares its color with its header and the steps in it, a tree view's lines share the color of their top-level node, and each curve of a radar chart has a color of its own. Set `box_colors` to `false` for the theme's single box color, as in mermaid-inline; a radar chart's curves keep their colors, as they are a chart's series.
 - **Pictures don't pile up**: diagram pictures are kept in the session's scratchpad, so Claude Code removes them with old sessions. Sessions without a scratchpad (API key logins, Bedrock and the like) use the cache folder as mermaid-inline did, and pictures there older than `cleanupPeriodDays` (30 days by default) are removed at session start.
 - **Edges and arrow heads drawn right**
   - Small steps (under 8 px) that could appear in an edge just before its arrow head are removed.
   - Arrow heads are rewritten in a form resvg can read. In mermaid-inline, class diagram arrows pointed right even on downward edges, inheritance triangles, aggregation and composition diamonds and the start of `<-->` edges were missing, and leftward messages in sequence diagrams pointed right.
-- **More kinds of diagrams**: `pie`, `timeline`, `mindmap`, `gantt`, `gitGraph`, `quadrantChart`, `treemap-beta`, `kanban` and `radar-beta` are drawn too, as pictures and in box drawing. mermaid-inline left them as code.
+- **More kinds of diagrams**: `pie`, `timeline`, `mindmap`, `gantt`, `gitGraph`, `quadrantChart`, `treemap-beta`, `kanban`, `radar-beta`, `swimlane-beta` and `treeView-beta` are drawn too, as pictures and in box drawing. mermaid-inline left them as code.
 - **Drawings say what the Mermaid code says**: someone who sees only the box drawing, where pictures can't be shown, reads the same diagram as the code. mermaid-inline dropped lines written in syntax it couldn't read, with the boxes at their far ends (`--o` and `--x` in flowcharts, `--`, `..` and markers at both ends in class diagrams, cardinality words in ER diagrams and more). In box drawing, two lines between the same two boxes ran together as one, and a later line could cover a class diagram's inheritance triangle. State diagrams' `<<fork>>`, `<<join>>`, `<<choice>>` and notes, and sequence diagrams' kinds of arrows, `autonumber`, `create` and `destroy`, are drawn as such. Syntax that Mermaid rejects leaves the diagram as code rather than drawing it with parts missing.
 - **Box drawing stays in its columns with CJK labels**: letters that take two cells in the terminal, such as Chinese, Japanese and Korean script and wide emoji, are laid out as two cells. In mermaid-inline, the box lines after them landed a column short.
 - **Boxes fit their labels in any font**: labels are measured in the fonts the picture is drawn with, and boxes are sized to them. mermaid-inline used beautiful-mermaid's estimate for Inter, so a label in a wider font could reach the edges of its box, and Japanese labels got wide margins.
@@ -98,10 +98,12 @@ These kinds are drawn, each both as a picture and in box drawing. A block of ano
 | `treemap-beta` (or `treemap`) | A tree, each item with its value, a bar of its share of the whole and that share in percent, largest first | Drawn as nested boxes, as in Mermaid, with `classDef` styles. A leaf of 0 and a section without leaves are left out, and names are never cut. |
 | `kanban` | Each column as a heading, with its cards listed under it, each followed by its priority, ticket and person assigned | Drawn as columns of cards side by side, as in Mermaid, each card with its ticket, person assigned and a bar in its priority's color. A card's text wraps by Japanese line breaking rules (kinsoku), its markdown markers dropped. Node shapes, `:::class` and `::icon()` are not drawn, as in Mermaid's kanban. |
 | `radar-beta` | Each axis as a heading, with a bar from `min` to `max` for each curve under it and the curve's value over `max` | Drawn as curves around a center, as in Mermaid, each in a color of its own, with the chart grown to fit its axis names and the legend to its right. |
+| `swimlane-beta` | Each lane as a heading, with its steps listed under it in the order written, and under each step the arrows leaving it, each followed by the lane it goes to where that is another | Drawn as lanes side by side, as in Mermaid, the steps of each lane in its band and the arrows at right angles between them. The steps are laid out by layers of the flow, as in a flowchart, rather than by Mermaid's swimlane layout. A subgraph inside a lane is not drawn as a box: its steps belong to the lane. Arrows to a lane itself are drawn only in box drawing. A step listed again in a later lane without its shape keeps that lane, where Mermaid drops it. |
+| `treeView-beta` | The tree in lines, as in Mermaid's box drawing, the descriptions in one column and a highlighted row marked with `▶`; a description that would pass 80 columns wraps by Japanese line breaking rules (kinsoku) | Drawn as rows with lines from each parent, as in Mermaid, without the `/` at the root: a directory in bold with its trailing `/`, a description in italics in one column after the longest name, and a highlighted row boxed in the accent color. Icons (`icon(…)`) are not drawn. Each node takes one line, where Mermaid lets a node run on to the next. |
 
-The options in a frontmatter block (such as `showBranches`, `valueFormat`, `ticketBaseUrl` or `curveTension`) and the theme variables of `gitGraph`, `quadrantChart`, `treemap-beta`, `kanban` and `radar-beta` are not read. A `gitGraph` or `radar-beta` that starts with a frontmatter block stays code.
+The options in a frontmatter block (such as `showBranches`, `valueFormat`, `ticketBaseUrl`, `curveTension` or `showIcons`) and the theme variables of `gitGraph`, `quadrantChart`, `treemap-beta`, `kanban`, `radar-beta`, `swimlane-beta` and `treeView-beta` are not read. A `gitGraph`, `radar-beta`, `swimlane-beta` or `treeView-beta` that starts with a frontmatter block stays code.
 
-![Fifteen small diagrams about an online shop, each on a white card, three to a row: a flowchart, a sequence diagram, a state diagram, a class diagram, an ER diagram, a mind map, a bar chart, a pie chart, a timeline, a gantt chart, a git graph, a quadrant chart, a treemap, a kanban board and a radar chart](docs/kinds.png)
+![Seventeen small diagrams about an online shop, each on a white card, three to a row: a flowchart, a sequence diagram, a state diagram, a class diagram, an ER diagram, a mind map, a bar chart, a pie chart, a timeline, a gantt chart, a git graph, a quadrant chart, a treemap, a kanban board, a radar chart, a swimlane diagram and a tree view](docs/kinds.png)
 
 *Each kind in the `github-light` theme, with Segoe UI for labels. Each one's picture and box drawing are side by side under [Each kind, as a picture and in box drawing](#each-kind-as-a-picture-and-in-box-drawing).*
 
@@ -201,7 +203,7 @@ Open a kind to see the gallery's diagram drawn alone as a picture, and in box dr
 <details>
 <summary><code>classDiagram</code></summary>
 
-<img src="docs/kinds/classDiagram.png" alt="The classDiagram example drawn as a picture" width="521">
+<img src="docs/kinds/classDiagram.png" alt="The classDiagram example drawn as a picture" width="514">
 
 ```text
 ┌──────────┐
@@ -471,6 +473,46 @@ Care
 
 </details>
 
+<details>
+<summary><code>swimlane-beta</code></summary>
+
+<img src="docs/kinds/swimlane-beta.png" alt="The swimlane-beta example drawn as a picture" width="720">
+
+```text
+Customer
+├─ Place order
+│    ──► In stock? [Shop]
+└─ Receive
+Shop
+├─ In stock?
+│    ─Yes─► Pack
+│    ─No─► Place order [Customer]
+└─ Pack
+     ──► Deliver [Courier]
+Courier
+└─ Deliver
+     ──► Receive [Customer]
+```
+
+</details>
+
+<details>
+<summary><code>treeView-beta</code></summary>
+
+<img src="docs/kinds/treeView-beta.png" alt="The treeView-beta example drawn as a picture" width="265">
+
+```text
+ shop/
+ ├── catalog/
+ │   ├── products.json  1,240 items
+ │   └── prices.csv
+ ├── orders/
+▶│   └── 2026-12.csv
+ └── README.md
+```
+
+</details>
+
 <!-- kinds:end -->
 
 ## Design
@@ -491,7 +533,7 @@ Set options with `/plugin configure mermaid-tint@claude-mod-mermaid-tint` or in 
 | `teach_claude` | `true` | Adds the diagram section to the system prompt where the mod draws pictures. |
 | `theme` | `auto` | `auto`, or one of `zinc-light`, `zinc-dark`, `tokyo-night`, `tokyo-night-storm`, `tokyo-night-light`, `catppuccin-mocha`, `catppuccin-latte`, `nord`, `nord-light`, `dracula`, `github-light`, `github-dark`, `solarized-light`, `solarized-dark`, `one-dark`. |
 | `colors` | (none) | Colors that win over the theme's, as `key=#rrggbb` pairs separated by spaces: `bg` (background), `fg` (text), `line` (edges), `accent` (arrow heads, highlights, chart series), `muted` (secondary text), `surface` (node fill), `border` (node outline). For example `accent=#7aa2f7 line=#5c6370`. |
-| `box_colors` | `true` | Gives each box its own outline color from the theme, with a light fill of that color: one per period in a timeline, one per branch from the root in a mindmap, one per section for a gantt chart's plain bars, one per branch in a git graph, one per top-level section in a treemap, one per column in a kanban, and one per curve in a radar chart. `false` keeps the theme's single box color, but not for a radar chart's curves, which are a chart's series and keep their colors. A box given its own `style` in the diagram keeps it. |
+| `box_colors` | `true` | Gives each box its own outline color from the theme, with a light fill of that color: one per period in a timeline, one per branch from the root in a mindmap, one per section for a gantt chart's plain bars, one per branch in a git graph, one per top-level section in a treemap, one per column in a kanban, one per lane in a swimlane diagram, one per top-level node for a tree view's lines, and one per curve in a radar chart. `false` keeps the theme's single box color, but not for a radar chart's curves, which are a chart's series and keep their colors. A box given its own `style` in the diagram keeps it. |
 | `font` | `auto` | The label font: `auto` is Helvetica Neue on macOS, DejaVu Sans, Noto Sans or Liberation Sans on Linux, and Segoe UI on Windows; or the family name of a font installed on your machine. Hangul and other CJK text falls back to a system font that has it. A label with a character its font lacks is drawn wholly in that fallback font. |
 | `text_scale` | `1` | Label size relative to your terminal's text. |
 | `node_path` | `node` | The Node.js executable that runs the renderer. |

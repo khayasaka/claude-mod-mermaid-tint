@@ -272,6 +272,71 @@ test('a treemap is drawn as a picture and in box drawing, its values in one colu
   fs.rmSync(outDir, { recursive: true, force: true })
 })
 
+test('a swimlane diagram is drawn as a picture, and in box drawing as a list per lane, wrapped by Japanese line breaking rules', () => {
+  const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mermaid-tint-'))
+  const request = { ...JETBRAINS, outDir, theme: 'auto', overrides: {}, terminal: {}, prefersDark: true, font: 'auto', boxColors: true }
+  const long = 'とても長い手順の説明で、八十マスに収まらないので、句読点の禁則を守って折り返されることを確かめます'
+  const source = [
+    'swimlane-beta LR',
+    '  subgraph senpai [せんぱい]',
+    '    ask[依頼する]',
+    '  end',
+    '  subgraph claude [Claude]',
+    `    read[${long}]`,
+    '  end',
+    '  ask -->|頼む| read',
+  ].join('\n')
+  const picture = renderPicture({ key: 'sl', source, maxColumns: 80, maxRows: 40 }, request)
+  assert.equal(fs.readFileSync(picture.file).subarray(1, 4).toString(), 'PNG')
+  const art = renderText({ key: 'sl', source, kind: 'text', maxColumns: 80 }).text.split('\n')
+  // 守 would fit, but the small っ after it cannot start a line, so 守 goes down with it
+  assert.deepEqual(art.slice(0, 3), ['せんぱい', '└─ 依頼する', `     ─頼む─► ${long.slice(0, 32)}`], art.join('\n'))
+  assert.ok(art[3].trim().startsWith('守って'), art.join('\n'))
+  assert.equal(art[4], 'Claude', art.join('\n'))
+  for (const line of art) assert.ok(cellWidth(line) <= 80, line)
+  // The letters are passed as they are, so no line starts with a punctuation mark
+  for (const line of art) assert.ok(!/^[ │├└─►]*[、。]/.test(line), art.join('\n'))
+  // A step that stand-ins for two-cell letters would break right before 、 without splitting a pair:
+  // x and 38 あ fill the 77 cells after └─, and the stand-ins know nothing of line breaking rules
+  const step = `x${'あ'.repeat(38)}、あああ`
+  const short = renderText({ key: 'sl2', source: `swimlane-beta\n  subgraph l [L]\n    s[${step}]\n  end`, kind: 'text', maxColumns: 80 }).text
+  assert.deepEqual(short.split('\n'), ['L', `└─ x${'あ'.repeat(37)}`, `   あ、あああ`], short)
+  fs.rmSync(outDir, { recursive: true, force: true })
+})
+
+test('a tree view is drawn as a picture, and in box drawing with its descriptions in one column, wrapped by Japanese line breaking rules', () => {
+  const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mermaid-tint-'))
+  const request = { ...JETBRAINS, outDir, theme: 'auto', overrides: {}, terminal: {}, prefersDark: true, font: 'auto', boxColors: true }
+  const long = 'とても長い説明で、八十マスに収まらないので、句読点の禁則を守って折り返されることを確かめるための文です'
+  const source = [
+    'treeView-beta',
+    '  "プロジェクト/"',
+    '    src/',
+    `      index.ts ## ${long}`,
+    '    README.md :::highlight',
+    '  LICENSE',
+  ].join('\n')
+  const picture = renderPicture({ key: 'tv', source, maxColumns: 80, maxRows: 40 }, request)
+  assert.equal(fs.readFileSync(picture.file).subarray(1, 4).toString(), 'PNG')
+  const art = renderText({ key: 'tv', source, kind: 'text', maxColumns: 80 }).text.split('\n')
+  // 守 would fit, but the small っ after it cannot start a line, so 守 goes down with it
+  assert.deepEqual(art, [
+    ' プロジェクト/',
+    ' ├── src/',
+    ` │   └── index.ts  ${long.slice(0, 29)}`,
+    ` │                 ${long.slice(29)}`,
+    '▶└── README.md',
+    ' LICENSE',
+  ], art.join('\n'))
+  for (const line of art) assert.ok(cellWidth(line) <= 80, line)
+  // A description that stand-ins for two-cell letters would break right before 、 without splitting a pair:
+  // x and 38 あ fill the 77 cells after the name, and the stand-ins know nothing of line breaking rules
+  const description = `x${'あ'.repeat(38)}、あああ`
+  const short = renderText({ key: 'tv2', source: `treeView-beta\n  a ## ${description}`, kind: 'text', maxColumns: 80 }).text
+  assert.deepEqual(short.split('\n'), [`a  x${'あ'.repeat(37)}`, '   あ、あああ'], short)
+  fs.rmSync(outDir, { recursive: true, force: true })
+})
+
 test('a radar chart is drawn as a picture, with box_colors on or off, and in box drawing, its bars in one column after two-cell names', () => {
   const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mermaid-tint-'))
   const request = { ...JETBRAINS, outDir, theme: 'auto', overrides: {}, terminal: {}, prefersDark: true, font: 'auto' }

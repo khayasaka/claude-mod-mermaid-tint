@@ -1,4 +1,4 @@
-// Draws docs/kinds.png, the gallery of diagram kinds in the README: fifteen
+// Draws docs/kinds.png, the gallery of diagram kinds in the README: seventeen
 // diagrams about an online shop, each drawn by renderPicture in the
 // github-light theme and set on a card of its own, three to a row. A diagram
 // given { wide: true } takes a card the width of a row instead; none does now.
@@ -154,6 +154,31 @@ title Sales by category
   curve a["Courier A"]{5, 2, 4, 3, 4}
   curve b["Courier B"]{3, 5, 2, 4, 3}
   max 5`],
+  ['swimlane-beta', `swimlane-beta LR
+  subgraph customer [Customer]
+    order[Place order]
+    receive([Receive])
+  end
+  subgraph shop [Shop]
+    check{In stock?}
+    pack[Pack]
+  end
+  subgraph courier [Courier]
+    deliver[Deliver]
+  end
+  order --> check
+  check -->|Yes| pack
+  check -->|No| order
+  pack --> deliver
+  deliver --> receive`],
+  ['treeView-beta', `treeView-beta
+shop/
+├── catalog/
+│   ├── products.json ## 1,240 items
+│   └── prices.csv
+├── orders/
+│   └── 2026-12.csv :::highlight
+└── README.md`],
 ]
 
 const THEME = 'github-light'

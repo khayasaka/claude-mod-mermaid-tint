@@ -145,6 +145,37 @@ test('each kanban column is tinted in a color of its own, its cards outlined in 
   })
 })
 
+test("each swimlane lane's band, header and nodes share a color of their own, the body tinted faintly", () => {
+  const source = 'swimlane-beta LR\n  subgraph a [A]\n    x[X]\n  end\n  subgraph b [B]\n    y[Y]\n  end\n  x --> y'
+  const svg = colorBoxes(renderMermaidSVG(source, {}), { theme: 'nord-light', light: true })
+  const groups = [...svg.matchAll(/<g class="swimlane-lane" data-id="([^"]*)"[^>]*>([\s\S]*?)<\/g>/g)]
+  // A band and a group of nodes for each lane
+  assert.deepEqual(groups.map(m => m[1]), ['lane-0', 'lane-1', 'lane-0', 'lane-1'])
+  groups.forEach(([, id, body]) => {
+    const color = PALETTES['nord-light'][Number(id.slice('lane-'.length))]
+    assert.ok(body.includes(`fill="color-mix(in srgb, ${color} 14%, var(--bg))"`), body)
+    assert.ok(body.includes(`stroke="${color}"`), body)
+  })
+  assert.ok(groups[0][2].includes('fill-opacity="0.35"'), groups[0][2])
+})
+
+test("each tree view top-level node's lines share a color of their own, the names and the highlight keeping theirs", () => {
+  const source = 'treeView-beta\n  a/\n    b :::highlight\n  c/\n    d\n  e'
+  const svg = colorBoxes(renderMermaidSVG(source, {}), { theme: 'nord-light', light: true })
+  const groups = [...svg.matchAll(/<g class="treeview-branch" data-id="([^"]*)"[^>]*>([\s\S]*?)<\/g>/g)]
+  assert.deepEqual(groups.map(m => m[1]), ['branch-0', 'branch-1', 'branch-2'])
+  groups.slice(0, 2).forEach(([, , body], i) => {
+    const lines = [...body.matchAll(/<line\b[^>]*>/g)].map(m => m[0])
+    assert.ok(lines.length > 0, body)
+    for (const line of lines) assert.ok(line.includes(`stroke="${PALETTES['nord-light'][i]}"`), line)
+  })
+  // The names stay in the text color, and the highlight in the accent color
+  assert.ok(!/<text\b[^>]*stroke="#/.test(groups[0][2]), groups[0][2])
+  assert.ok(groups[0][2].includes('stroke="var(--_arrow)"'), groups[0][2])
+  // A top-level node with nothing under it has no lines to color
+  assert.ok(!groups[2][2].includes('<line'), groups[2][2])
+})
+
 // For each radar-curve group in the SVG, its data-id and the fill and stroke of its shape
 function radarParts(svg) {
   return [...svg.matchAll(/<g class="radar-curve" data-id="([^"]*)">\s*<(?:path|rect)\b([^>]*)>/g)].map(m => ({

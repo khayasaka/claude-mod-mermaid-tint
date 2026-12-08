@@ -4,7 +4,9 @@
 // and a gantt chart's plain bars in one section (active, done and critical bars keep their own colors),
 // and a git graph's lines, name box and commits on one branch, a treemap's boxes under one top-level section,
 // a kanban column and its cards (the column is tinted, the cards only outlined),
-// and a radar chart's curve, its line and its legend swatch.
+// a radar chart's curve, its line and its legend swatch,
+// a swimlane diagram's lane, its header and its nodes (the lane's body is tinted faintly),
+// and a tree view's lines under one top-level node (the names keep the text color).
 // The idea comes from NahumLitvin/prismantis, which colors each box of its text diagrams.
 //
 // beautiful-mermaid's SVG writes each box as a group such as <g class="node" data-id="…">,
@@ -19,11 +21,13 @@
 // git-branch-lines and git-branch: a git graph branch's lines, and its name box and commits, sharing one data-id,
 // treemap-section: a treemap's top-level section with the boxes inside it; a lone outermost section is left out, so its sections are the top level,
 // kanban-column: a kanban column with its cards,
-// radar-curve: a radar chart curve's fill, line and legend swatch, each in a group of its own sharing one data-id).
-// The timeline, mindmap, gantt, git graph, treemap, kanban and radar groups come from the bundled fork of beautiful-mermaid (vendor/beautiful-mermaid)
+// radar-curve: a radar chart curve's fill, line and legend swatch, each in a group of its own sharing one data-id,
+// swimlane-lane: a swimlane diagram's lane band under the edges and its nodes over them, two groups sharing one data-id,
+// treeview-branch: a tree view's top-level node with the rows under it; one with no rows under it has no lines and takes no color).
+// The timeline, mindmap, gantt, git graph, treemap, kanban, radar, swimlane and tree view groups come from the bundled fork of beautiful-mermaid (vendor/beautiful-mermaid)
 const BOX_CLASSES = new Set([
   'node', 'actor', 'class-node', 'entity', 'timeline-period', 'mindmap-node', 'gantt-task', 'git-branch-lines', 'git-branch',
-  'treemap-section', 'kanban-column', 'radar-curve',
+  'treemap-section', 'kanban-column', 'radar-curve', 'swimlane-lane', 'treeview-branch',
 ])
 
 // The groups that are data series rather than boxes (radar-curve: a radar chart's curve with its legend swatch).
