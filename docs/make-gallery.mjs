@@ -1,4 +1,4 @@
-// Draws docs/kinds.png, the gallery of diagram kinds in the README: seventeen
+// Draws docs/kinds.png, the gallery of diagram kinds in the README: eighteen
 // diagrams about an online shop, each drawn by renderPicture in the
 // github-light theme and set on a card of its own, three to a row. A diagram
 // given { wide: true } takes a card the width of a row instead; none does now.
@@ -179,6 +179,18 @@ shop/
 ├── orders/
 │   └── 2026-12.csv :::highlight
 └── README.md`],
+  ['ishikawa-beta', `ishikawa-beta
+  Late deliveries
+    Warehouse
+      Picking errors
+      Short staff
+    Courier
+      Missed pickups
+    Orders
+      Wrong address
+      Paid late
+    Stock
+      Counts out of date`],
 ]
 
 const THEME = 'github-light'

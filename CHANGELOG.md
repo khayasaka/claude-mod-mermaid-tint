@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.18.0
+
+- Draws `ishikawa-beta` (and `ishikawa`), as pictures and in box drawing; it was left as code before. As in Mermaid, the first node is the effect and the rest are its causes, nested by their indent counted from the first cause's, a cause less indented than the first being a main cause; a text that starts with `ishikawa` is rejected, as Mermaid reads it as the keyword. A blank line right after the header and blanks at the end of the header line are skipped, where Mermaid rejects the diagram. The options in a frontmatter block and the theme variables are not read, and a diagram that starts with a frontmatter block stays code.
+- In pictures, the diagram is a fishbone, as in Mermaid: the effect in a head filled with the accent, the main causes above and below the spine in turns, each on a slanted bone ending in its boxed name, and the causes under them on bones that turn between level and slanted, every bone pointing to the one it comes off. Names wrap by Japanese line breaking rules (kinsoku) into lines of even length, where Mermaid wraps at 15 letters between words; a main cause's box stands past its bone's end, the rows along a bone are at least a name's height apart, and each pair of main causes stands clear of everything drawn for the pair before, so no name runs over another. With `box_colors` on, each main cause shares a color with its bone, arrowheads, box and the causes under it, starting from the palette's second color, as the head takes the accent.
+- In box drawing, the effect is on the first line and the causes are a tree under it, in the order written. A name that would pass 80 columns wraps by Japanese line breaking rules, so box drawing of an `ishikawa-beta` gets two-cell letters as they are, as a `kanban`'s does.
+- Tells Claude that `ishikawa-beta` is drawn, where `teach_claude` is on.
+- The gallery in the README shows an Ishikawa diagram too.
+- Updates the bundled beautiful-mermaid to commit `1bbb148` of the fork, which adds the Ishikawa diagrams.
+
 ## 0.17.0
 
 - Draws `swimlane-beta`, as pictures and in box drawing; it was left as code before. The statements are a flowchart's, and the top-level subgraphs are the lanes, as in Mermaid: `subgraph id [Title]` gives a lane its title, a step listed in two lanes stays in the first, a lane that loses all its steps that way is dropped unless an arrow points at it, a subgraph inside a lane is not drawn and its steps belong to the lane, and the steps outside every lane go to an untitled lane drawn first. The `TB` (the default), `BT`, `LR` and `RL` directions are read. A step listed again in a later lane without its shape keeps that lane, where Mermaid drops it. The options in a frontmatter block and the theme variables are not read, and a diagram that starts with a frontmatter block stays code.

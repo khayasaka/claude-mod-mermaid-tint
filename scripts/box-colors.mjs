@@ -6,7 +6,8 @@
 // a kanban column and its cards (the column is tinted, the cards only outlined),
 // a radar chart's curve, its line and its legend swatch,
 // a swimlane diagram's lane, its header and its nodes (the lane's body is tinted faintly),
-// and a tree view's lines under one top-level node (the names keep the text color).
+// and a tree view's lines under one top-level node (the names keep the text color),
+// and an Ishikawa diagram's main cause, its box and everything under it (the names keep the text color).
 // The idea comes from NahumLitvin/prismantis, which colors each box of its text diagrams.
 //
 // beautiful-mermaid's SVG writes each box as a group such as <g class="node" data-id="…">,
@@ -23,11 +24,12 @@
 // kanban-column: a kanban column with its cards,
 // radar-curve: a radar chart curve's fill, line and legend swatch, each in a group of its own sharing one data-id,
 // swimlane-lane: a swimlane diagram's lane band under the edges and its nodes over them, two groups sharing one data-id,
-// treeview-branch: a tree view's top-level node with the rows under it; one with no rows under it has no lines and takes no color).
-// The timeline, mindmap, gantt, git graph, treemap, kanban, radar, swimlane and tree view groups come from the bundled fork of beautiful-mermaid (vendor/beautiful-mermaid)
+// treeview-branch: a tree view's top-level node with the rows under it; one with no rows under it has no lines and takes no color,
+// ishikawa-cause: an Ishikawa diagram's main cause with its bones, arrowheads, box and the causes under it).
+// The timeline, mindmap, gantt, git graph, treemap, kanban, radar, swimlane, tree view and Ishikawa groups come from the bundled fork of beautiful-mermaid (vendor/beautiful-mermaid)
 const BOX_CLASSES = new Set([
   'node', 'actor', 'class-node', 'entity', 'timeline-period', 'mindmap-node', 'gantt-task', 'git-branch-lines', 'git-branch',
-  'treemap-section', 'kanban-column', 'radar-curve', 'swimlane-lane', 'treeview-branch',
+  'treemap-section', 'kanban-column', 'radar-curve', 'swimlane-lane', 'treeview-branch', 'ishikawa-cause',
 ])
 
 // The groups that are data series rather than boxes (radar-curve: a radar chart's curve with its legend swatch).
@@ -37,7 +39,7 @@ export const SERIES_CLASSES = new Set(['radar-curve'])
 // Where in the palette each class starts. The accent is often the palette's first color (blue in nord-light):
 // a mindmap's root is filled with it, and a gantt chart's active bars are tinted with it, so mindmap branches and
 // gantt sections start from the second
-const PALETTE_START = { 'mindmap-node': 1, 'gantt-task': 1 }
+const PALETTE_START = { 'mindmap-node': 1, 'gantt-task': 1, 'ishikawa-cause': 1 }
 
 // How much of the box color goes into the fill (%).
 // A dark background takes more, since a light tint sinks into it
@@ -88,7 +90,10 @@ function groupEnd(svg, from) {
 // Within a box group, replaces only the elements that use the default fill and outline with the box's color
 function recolor(body, color, share) {
   return body.replace(/<[^>]+>/g, tag => {
-    let out = tag.replaceAll('fill="var(--_node-fill)"', `fill="color-mix(in srgb, ${color} ${share}%, var(--bg))"`)
+    // A shape filled with the outline color (an Ishikawa diagram's arrowhead) takes the box color itself
+    let out = tag
+      .replaceAll('fill="var(--_node-fill)"', `fill="color-mix(in srgb, ${color} ${share}%, var(--bg))"`)
+      .replaceAll('fill="var(--_node-stroke)"', `fill="${color}"`)
     if (out.includes('stroke="var(--_node-stroke)"')) {
       out = out
         .replaceAll('stroke="var(--_node-stroke)"', `stroke="${color}"`)

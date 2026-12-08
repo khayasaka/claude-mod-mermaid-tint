@@ -10,7 +10,7 @@ import type { MermaidTintStateKey } from '../types'
 const VERSION = 2
 // A revision that only goes into the cache key, raised when a change draws diagrams differently with the same options (1: edge steps removed, 2: arrow heads turned, 3: two-cell letters in box drawing, and pie, timeline and mindmap drawn instead of kept as errors, 4: box colors for timeline periods and mindmap branches, 5: wider padding in timeline boxes, 6: default fonts on Windows, so `font` set to `auto` draws labels there, 7: boxes sized to their labels measured in the drawing fonts, 8: gantt drawn instead of kept as an error, 9: gantt vertical markers, tick intervals and week starts, 10: gitGraph drawn instead of kept as an error, 11: gitGraph cherry-pick lines curved from the commit they copy, 12: quadrantChart drawn instead of kept as code, 13: treemap drawn instead of kept as code, 14: kanban drawn instead of kept as code, 15: radar-beta drawn instead of kept as code, 16: drawings that said something other than the Mermaid code fixed, and dropped syntax read, across flowcharts, state, class, ER and sequence diagrams, pie charts and mindmaps, 17: kanban card text wrapped by its letters' advances, 18: swimlane-beta and treeView-beta drawn instead of kept as code).
 // It is kept apart from VERSION: raising VERSION renames the cache folder (v2), and pruneFallback would stop finding the old pictures in the fallback folder
-const LOCAL_REVISION = 18
+const LOCAL_REVISION = 19
 // Pixels per terminal row in the pictures; the terminal scales each picture
 // to its cells, so this only sets how sharp they are.
 const ROW_PX = 48
@@ -39,7 +39,7 @@ const DIAGRAM_INSTRUCTION = [
   '# Diagrams in replies',
   'This terminal draws Mermaid diagrams in your replies as pictures (the mermaid-tint plugin renders them).',
   'When a diagram explains something better than prose would (an architecture, a flow of data or control, a state machine, the calls between components, a class or entity model), write it as a fenced code block with the language mermaid, on its own at the top level of the reply rather than inside a list item.',
-  'Use flowchart (graph TD or graph LR), sequenceDiagram, stateDiagram-v2, classDiagram, erDiagram, xychart-beta, pie, timeline, mindmap, gantt, gitGraph, quadrantChart, treemap-beta, kanban, radar-beta, swimlane-beta or treeView-beta; other kinds are shown as code. Write node ids in ASCII letters and digits; labels may be in any language.',
+  'Use flowchart (graph TD or graph LR), sequenceDiagram, stateDiagram-v2, classDiagram, erDiagram, xychart-beta, pie, timeline, mindmap, gantt, gitGraph, quadrantChart, treemap-beta, kanban, radar-beta, swimlane-beta, treeView-beta or ishikawa-beta; other kinds are shown as code. Write node ids in ASCII letters and digits; labels may be in any language.',
   'Keep a diagram small enough to read in a terminal: about 12 nodes at most, each label a few words on one line (no <br/>), a decision a short question, details in the text around it. Prefer graph TD for long chains, which grow wide in graph LR.',
 ].join('\n')
 

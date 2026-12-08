@@ -35,6 +35,7 @@ Claude が ` ```mermaid ` のコードブロックを書くと、その場所に
   kanban は、列ごとに、列の塗りとその中のカードの枠が同じ色になります。
   swimlane は、レーンごとに、レーンの帯・見出し・中の手順が同じ色になります。
   treeView は、一番上の階層のノードごとに、その下のつなぎ線が同じ色になります。
+  ishikawa は、大骨ごとに、骨・名前の枠・その下の原因が同じ色になります。
   radar は、系列ごとに違う色になります。
   設定の `box_colors` を `false` にすると、元と同じテーマの1色に戻ります。
   ただし radar の系列は、データの系列なので色分けしたままにします。
@@ -47,7 +48,7 @@ Claude が ` ```mermaid ` のコードブロックを書くと、その場所に
     元は、矢印の手前で線が少し折れて見えることがありました。
   - 矢印の向きを、resvg が読める形に書き直します。
     元は、クラス図の矢印が下向きの線でも右を向き、継承の三角・集約とコンポジションのひし形・`<-->` の始点の矢印が出ず、シーケンス図の左向きの矢印が右を向いていました。
-- **描ける図が多い**：`pie`・`timeline`・`mindmap`・`gantt`・`gitGraph`・`quadrantChart`・`treemap-beta`・`kanban`・`radar-beta`・`swimlane-beta`・`treeView-beta` も、画像と罫線の両方で描きます。
+- **描ける図が多い**：`pie`・`timeline`・`mindmap`・`gantt`・`gitGraph`・`quadrantChart`・`treemap-beta`・`kanban`・`radar-beta`・`swimlane-beta`・`treeView-beta`・`ishikawa-beta` も、画像と罫線の両方で描きます。
   元はコードのまま残していました。
 - **図が Mermaid のコードと同じ意味になる**：画像を出せないところで罫線の図だけを見ても、コードと同じことが読み取れるように直しました。
   元は、読めない書き方の線を、その先の箱ごと黙って消していました（フローチャートの `--o`・`--x`、クラス図の `--`・`..`・両端の印、ER 図の多重度の別名など）。
@@ -143,11 +144,12 @@ mod が自分で自分を更新することはありません。
 | `radar-beta` | 軸ごとの見出しの下に、系列ごとの棒（`min` から `max` まで）と `値 / max` | Mermaid と同じく中心から軸を伸ばして系列ごとの線を描き、系列ごとに色を変えます。軸の名前が切れないように図を広げ、凡例は図の右に置きます。 |
 | `swimlane-beta` | レーンごとの見出しの下に、手順を書いた順に並べ、各手順の下にそこから出る矢印と、別のレーンへの矢印なら行き先のレーン | Mermaid と同じくレーンを並べ、各レーンの手順をその帯の中に置き、矢印を直角に引きます。手順の配置は、Mermaid の swimlane のレイアウトではなく、フローチャートと同じく流れの段で決めます。レーンの中の subgraph は箱として描かず、中の手順はそのレーンに入れます。レーンそのものへの矢印は、罫線の図だけで描きます。前のレーンの手順を、後のレーンで形を付けずに書き直しても、後のレーンは消しません（Mermaid は消します）。 |
 | `treeView-beta` | Mermaid の罫線と同じ形の木で、説明を1つの列にそろえ、強調の行に `▶` を付けます。80 マスを超える説明は、禁則処理をして折り返します | Mermaid と同じく、親から子の行へつなぎ線を引いて行を並べます。根の `/` は描きません。ディレクトリは末尾の `/` を残して太字に、説明は一番長い名前の先の列に斜体で、強調の行はテーマの強調の色の枠で囲みます。アイコン（`icon(…)`）は描きません。1行に1ノードとして読みます（Mermaid は次の行に続けて書けます）。 |
+| `ishikawa-beta`（`ishikawa` も） | 1行目に結果、その下に原因を書いた順に木で並べます。80 マスを超える名前は、禁則処理をして折り返します | Mermaid と同じく魚の骨の形で描きます。頭に結果、背骨の上下に交互に大骨、その下の原因は横と斜めの骨を交互に伸ばします。名前は禁則処理をして行の長さをそろえて折り返し、大骨の名前の枠は骨の先の外に置き、大骨の組どうしは前の組と重ならないように離して、名前どうしが重ならないようにします。宣言の直後の空行と、宣言の行末の空白は読み飛ばします（Mermaid はエラーにします）。 |
 
-`gitGraph`・`quadrantChart`・`treemap-beta`・`kanban`・`radar-beta`・`swimlane-beta`・`treeView-beta` の frontmatter の設定（`showBranches`・`valueFormat`・`ticketBaseUrl`・`curveTension`・`showIcons` など）とテーマの変数は読みません。
-frontmatter で始まる `gitGraph`・`radar-beta`・`swimlane-beta`・`treeView-beta` は、コードのまま残します。
+`gitGraph`・`quadrantChart`・`treemap-beta`・`kanban`・`radar-beta`・`swimlane-beta`・`treeView-beta`・`ishikawa-beta` の frontmatter の設定（`showBranches`・`valueFormat`・`ticketBaseUrl`・`curveTension`・`showIcons` など）とテーマの変数は読みません。
+frontmatter で始まる `gitGraph`・`radar-beta`・`swimlane-beta`・`treeView-beta`・`ishikawa-beta` は、コードのまま残します。
 
-![オンラインショップを題材にした17の小さな図を、白いカードに3枚ずつ並べたもの。フローチャート・シーケンス図・状態遷移図・クラス図・ER 図・マインドマップ・棒グラフ・円グラフ・タイムライン・ガントチャート・gitGraph・quadrantChart・treemap・kanban・レーダーチャート・swimlane・treeView](docs/kinds.png)
+![オンラインショップを題材にした18の小さな図を、白いカードに3枚ずつ並べたもの。フローチャート・シーケンス図・状態遷移図・クラス図・ER 図・マインドマップ・棒グラフ・円グラフ・タイムライン・ガントチャート・gitGraph・quadrantChart・treemap・kanban・レーダーチャート・swimlane・treeView・特性要因図](docs/kinds.png)
 
 *どの種類も `github-light` のテーマで、ラベルのフォントは Segoe UI。種類ごとの画像と罫線は、[種類ごとの画像と罫線](#種類ごとの画像と罫線)で並べて見られます。*
 
@@ -570,6 +572,27 @@ Courier
 
 </details>
 
+<details>
+<summary><code>ishikawa-beta</code></summary>
+
+<img src="docs/kinds/ishikawa-beta.png" alt="ishikawa-beta の例を画像で描いたもの" width="506">
+
+```text
+Late deliveries
+├─ Warehouse
+│  ├─ Picking errors
+│  └─ Short staff
+├─ Courier
+│  └─ Missed pickups
+├─ Orders
+│  ├─ Wrong address
+│  └─ Paid late
+└─ Stock
+   └─ Counts out of date
+```
+
+</details>
+
 <!-- kinds:end -->
 
 ## デザイン
@@ -595,7 +618,7 @@ beautiful-mermaid のテーマを選ぶと、そのテーマの背景の上に�
 | `teach_claude` | `true` | 画像を描くセッションで、システムプロンプトに図の節を足します。 |
 | `theme` | `auto` | `auto` か、`zinc-light`・`zinc-dark`・`tokyo-night`・`tokyo-night-storm`・`tokyo-night-light`・`catppuccin-mocha`・`catppuccin-latte`・`nord`・`nord-light`・`dracula`・`github-light`・`github-dark`・`solarized-light`・`solarized-dark`・`one-dark` のどれかです。 |
 | `colors` | なし | テーマより優先する色を、`キー=#rrggbb` の組を空白で区切って書きます。キーは `bg`（背景）・`fg`（文字）・`line`（線）・`accent`（矢印の先・強調・グラフの系列）・`muted`（補助の文字）・`surface`（箱の塗り）・`border`（箱の枠）です。例：`accent=#7aa2f7 line=#5c6370` |
-| `box_colors` | `true` | 箱ごとに、テーマの配色から違う色の枠と薄い塗りを付けます。タイムラインは時期ごと、マインドマップは中心から出た枝ごと、ガントチャートのタグの付いていない棒は section ごと、gitGraph はブランチごと、treemap は一番上の section ごと、kanban は列ごと、swimlane はレーンごと、treeView のつなぎ線は一番上の階層のノードごと、radar は系列ごとに1色です。`false` にすると、テーマの1色になります。ただし radar の系列は、データの系列なので色分けしたままにします。図の中で `style` を書いた箱は、その色のままです。 |
+| `box_colors` | `true` | 箱ごとに、テーマの配色から違う色の枠と薄い塗りを付けます。タイムラインは時期ごと、マインドマップは中心から出た枝ごと、ガントチャートのタグの付いていない棒は section ごと、gitGraph はブランチごと、treemap は一番上の section ごと、kanban は列ごと、swimlane はレーンごと、treeView のつなぎ線は一番上の階層のノードごと、ishikawa は大骨ごと、radar は系列ごとに1色です。`false` にすると、テーマの1色になります。ただし radar の系列は、データの系列なので色分けしたままにします。図の中で `style` を書いた箱は、その色のままです。 |
 | `font` | `auto` | ラベルのフォントです。`auto` は、macOS では Helvetica Neue、Linux では DejaVu Sans・Noto Sans・Liberation Sans、Windows では Segoe UI です。またはインストール済みのフォントの名前を書きます。ハングルなどの CJK の文字は、その文字を持つシステムのフォントで描きます。フォントに無い文字を含むラベルは、ラベル全体をその代わりのフォントで描きます。 |
 | `text_scale` | `1` | ターミナルの文字に対するラベルの大きさです。 |
 | `node_path` | `node` | 描画に使う Node.js の実行ファイルです。 |

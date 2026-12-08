@@ -176,6 +176,27 @@ test("each tree view top-level node's lines share a color of their own, the name
   assert.ok(!groups[2][2].includes('<line'), groups[2][2])
 })
 
+test("each Ishikawa main cause shares a color with its bones, arrowheads and box, from the palette's second color, the names keeping theirs", () => {
+  const source = 'ishikawa-beta\n  E\n  a\n    a1\n  b\n  c\n    c1\n      c2'
+  const svg = colorBoxes(renderMermaidSVG(source, {}), { theme: 'nord-light', light: true })
+  const groups = [...svg.matchAll(/<g class="ishikawa-cause" data-id="([^"]*)"[^>]*>([\s\S]*?)<\/g>/g)]
+  assert.deepEqual(groups.map(m => m[1]), ['cause-0', 'cause-1', 'cause-2'])
+  groups.forEach(([, , body], i) => {
+    // The head takes the accent, which is often the palette's first color
+    const color = PALETTES['nord-light'][i + 1]
+    const lines = [...body.matchAll(/<line\b[^>]*>/g)].map(m => m[0])
+    assert.ok(lines.length > 0, body)
+    for (const line of lines) assert.ok(line.includes(`stroke="${color}"`), line)
+    const arrows = [...body.matchAll(/<polygon\b[^>]*>/g)].map(m => m[0])
+    assert.equal(arrows.length, lines.length, body)
+    for (const arrow of arrows) assert.ok(arrow.includes(`fill="${color}"`), arrow)
+    assert.ok(body.includes(`fill="color-mix(in srgb, ${color} 14%, var(--bg))"`), body)
+    assert.ok(!/<text\b[^>]*(?:stroke|fill)="#/.test(body), body)
+  })
+  // The spine and the head stay outside the groups, in the line and accent colors
+  assert.ok(/<line\b[^>]*stroke="var\(--_line\)"[^>]*class="ishikawa-spine"/.test(svg), svg)
+})
+
 // For each radar-curve group in the SVG, its data-id and the fill and stroke of its shape
 function radarParts(svg) {
   return [...svg.matchAll(/<g class="radar-curve" data-id="([^"]*)">\s*<(?:path|rect)\b([^>]*)>/g)].map(m => ({

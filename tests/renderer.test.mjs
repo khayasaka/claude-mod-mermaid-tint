@@ -337,6 +337,29 @@ test('a tree view is drawn as a picture, and in box drawing with its description
   fs.rmSync(outDir, { recursive: true, force: true })
 })
 
+test('an Ishikawa diagram is drawn as a picture, and in box drawing as a tree under the effect, wrapped by Japanese line breaking rules', () => {
+  const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mermaid-tint-'))
+  const request = { ...JETBRAINS, outDir, theme: 'auto', overrides: {}, terminal: {}, prefersDark: true, font: 'auto', boxColors: true }
+  const source = [
+    'ishikawa-beta',
+    '  WMI が固まる',
+    '  メモリ',
+    '    コミットの枯渇',
+    '  プロセス',
+    '    MSYS2 の同時起動',
+  ].join('\n')
+  const picture = renderPicture({ key: 'ik', source, maxColumns: 80, maxRows: 40 }, request)
+  assert.equal(fs.readFileSync(picture.file).subarray(1, 4).toString(), 'PNG')
+  const art = renderText({ key: 'ik', source, kind: 'text', maxColumns: 80 }).text.split('\n')
+  assert.deepEqual(art, ['WMI が固まる', '├─ メモリ', '│  └─ コミットの枯渇', '└─ プロセス', '   └─ MSYS2 の同時起動'], art.join('\n'))
+  // A name that stand-ins for two-cell letters would break right before 、 without splitting a pair:
+  // x and 38 あ fill the 77 cells after └─, and the stand-ins know nothing of line breaking rules
+  const name = `x${'あ'.repeat(38)}、あああ`
+  const short = renderText({ key: 'ik2', source: `ishikawa\n  E\n  ${name}`, kind: 'text', maxColumns: 80 }).text
+  assert.deepEqual(short.split('\n'), ['E', `└─ x${'あ'.repeat(37)}`, '   あ、あああ'], short)
+  fs.rmSync(outDir, { recursive: true, force: true })
+})
+
 test('a radar chart is drawn as a picture, with box_colors on or off, and in box drawing, its bars in one column after two-cell names', () => {
   const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mermaid-tint-'))
   const request = { ...JETBRAINS, outDir, theme: 'auto', overrides: {}, terminal: {}, prefersDark: true, font: 'auto' }
