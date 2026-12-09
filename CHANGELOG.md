@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.19.0
+
+- Adds a diagram pane, off by default: with the new `pane` option set to `true`, the diagrams in Claude's replies are also shown one at a time in a pane beside the chat, drawn again to the pane's width and height. The replies keep their diagrams either way.
+- The pane opens by itself when a reply brings a new diagram, which Claude Code draws only from 144 terminal columns (110 once you have opened it), and `/mermaid-tint pane` opens it at any width with the keyboard in it. `p` and `n` step through the session's 20 newest diagrams, wrapping around, `f` spreads the pane over the whole window and back (Escape puts it back too; Claude Code 2.1.334 or later), and `q` closes the pane. In box drawing the pane shows box drawing; with `mode` set to `off` there is no pane. Only diagrams drawn in the replies go to it.
+- `/mermaid-tint` says whether the pane is on.
+
 ## 0.18.0
 
 - Draws `ishikawa-beta` (and `ishikawa`), as pictures and in box drawing; it was left as code before. As in Mermaid, the first node is the effect and the rest are its causes, nested by their indent counted from the first cause's, a cause less indented than the first being a main cause; a text that starts with `ishikawa` is rejected, as Mermaid reads it as the keyword. A blank line right after the header and blanks at the end of the header line are skipped, where Mermaid rejects the diagram. The options in a frontmatter block and the theme variables are not read, and a diagram that starts with a frontmatter block stays code.

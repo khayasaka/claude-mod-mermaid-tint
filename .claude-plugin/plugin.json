@@ -1,7 +1,7 @@
 {
   "name": "mermaid-tint",
   "displayName": "Mermaid Tint",
-  "version": "0.18.0",
+  "version": "0.19.0",
   "types": "./types/index.d.ts",
   "description": "Draws the Mermaid diagrams in Claude's replies, with a color for each box: as pictures in Ghostty, cmux, kitty and gooztty (Windows), and as Unicode box drawing in other terminals. A fork of dazebug/mermaid-inline 0.1.3",
   "author": {
@@ -54,6 +54,12 @@
       "title": "Diagram box colors",
       "description": "On (the default), each box of a flowchart, state, sequence, class or ER diagram gets its own outline color from the theme, with a light fill of that color. Off keeps the theme's single box color. A box given its own style in the diagram keeps it.",
       "default": true
+    },
+    "pane": {
+      "type": "boolean",
+      "title": "Show diagrams in a pane",
+      "description": "Off (the default) draws diagrams in the replies only. On also shows them one at a time in a pane beside the chat: it opens by itself when a reply brings a new diagram, from 144 terminal columns (110 once you have opened it). The replies keep their diagrams either way.",
+      "default": false
     },
     "font": {
       "type": "string",

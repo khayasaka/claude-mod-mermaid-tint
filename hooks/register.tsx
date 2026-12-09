@@ -75,6 +75,19 @@ const SCRATCHPAD_DIR = { plugin: 'mermaid-tint', key: 'scratchpadDir' satisfies 
 const DEFAULT_CLEANUP_DAYS = 30
 let isRendering = false
 
+// The pane beside the chat that shows the session's diagrams one at a time (the `pane` option).
+const PANE_ID = 'mermaid-tint'
+const PANE_TITLE = 'Diagrams'
+// The most diagrams the pane keeps; the oldest go first.
+const MAX_PANE_DIAGRAMS = 20
+// The pane's diagrams and the one it shows, in $.state so they outlive a reload.
+// The values are read with $.state.get rather than atoms, which Claude Code 2.1.331 (the oldest version in engines) may not have.
+const PANE_DIAGRAMS = { plugin: 'mermaid-tint', key: 'paneDiagrams' satisfies MermaidTintStateKey } as const
+const PANE_CURRENT = { plugin: 'mermaid-tint', key: 'paneCurrent' satisfies MermaidTintStateKey } as const
+// Diagrams drawn in replies and not yet given to the pane.
+// A ui.render hook may not write $.state, so the drawing notes them here and the session's timer moves them to $.state.
+let panePending: string[] = []
+
 // The picture geometry: the terminal font's cell (height over width) and the
 // cell height in ems of the font, worked out from the terminal's font at
 // session start or taken from the user's settings.
@@ -92,6 +105,8 @@ let config = {
   prefersDark: true,
   // Whether each box gets its own color (scripts/box-colors.mjs)
   boxColors: true,
+  // Whether the diagrams are also shown in a pane beside the chat
+  pane: false,
 }
 // What scripts/terminal.mjs made of the terminal, and what the options held, for /mermaid-tint.
 let fontReport = 'not looked up'
@@ -237,6 +252,35 @@ async function drain($: EngineInterface): Promise<void> {
   $.ui.invalidate('ui.render')
 }
 
+// Moves the diagrams noted while drawing replies into the pane's list, shows the newest and opens the pane.
+// A diagram already in the list is not added again: a reply is drawn many times (while it streams, on a resize, when scrolled back to).
+// The pane opens only when a diagram was added. Opened by the mod rather than the person,
+// it is drawn from 144 terminal columns (110 once the person opened it); below that it waits undrawn.
+async function givePaneDiagrams($: EngineInterface): Promise<void> {
+  if (panePending.length === 0) return
+  const pending = panePending
+  panePending = []
+  if (!config.pane) return
+  const list = (await $.state.get(PANE_DIAGRAMS)).value ?? []
+  const added = pending.filter(source => !list.includes(source))
+  if (added.length === 0) return
+  const next = [...list, ...added].slice(-MAX_PANE_DIAGRAMS)
+  await $.state.set(PANE_DIAGRAMS, next)
+  await $.state.set(PANE_CURRENT, next.length - 1)
+  await $.ui.open({ id: PANE_ID, title: PANE_TITLE })
+}
+
+// Opens the pane for /mermaid-tint pane and returns the line the command shows.
+// Opened at the person's command, the pane is drawn at any terminal width, and it takes the keyboard so p and n work at once.
+// With the pane or diagrams turned off nothing would ever be listed in it, so it is not opened and the line says which option to change.
+async function openPaneByCommand($: EngineInterface): Promise<string> {
+  if (config.style === 'off') return 'Diagrams are left as code (mode is off), so the pane has nothing to show.'
+  if (!config.pane) return 'The diagram pane is off. Turn on "Show diagrams in a pane" for mermaid-tint in /config to use it.'
+  await $.ui.open({ id: PANE_ID, title: PANE_TITLE, focus: true })
+  const count = ((await $.state.get(PANE_DIAGRAMS)).value ?? []).length
+  return count === 0 ? 'Opened the diagram pane. It has no diagrams yet.' : `Opened the diagram pane (${count} diagram${count === 1 ? '' : 's'}).`
+}
+
 // Removes the pictures written more than `days` days ago from the fallback folder (XDG_CACHE_HOME or ~/.cache).
 // Claude Code never cleans that folder, so pictures from sessions without a scratchpad would stay there.
 // The files are picked here by modification time and removed with $.fs.remove, which Claude Code 2.1.333 added.
@@ -332,6 +376,7 @@ export const register: Register = (on, options) => {
       font: stringOption(options, 'font', 'auto'),
       prefersDark: !(typeof settings.theme === 'string' && settings.theme.startsWith('light')),
       boxColors: options.box_colors !== false,
+      pane: options.pane === true,
     }
     fontReport = 'set by hand (font_metrics is manual)'
     colorReport = 'not looked up in this terminal'
@@ -344,6 +389,7 @@ export const register: Register = (on, options) => {
     }
     if (config.style !== 'off') {
       $.clock.every(200, () => {
+        void givePaneDiagrams($)
         void drain($)
       })
     } else {
@@ -352,7 +398,7 @@ export const register: Register = (on, options) => {
     }
     await $.command.register({
       name: 'mermaid-tint',
-      description: 'Show whether mermaid-tint draws diagrams here, and the font and colors it uses',
+      description: 'Show whether mermaid-tint draws diagrams here, and the font and colors it uses; /mermaid-tint pane opens the diagram pane',
     })
     // Removes old pictures from the fallback folder. Done in every session, scratchpad or not, to clear pictures an earlier session left there
     const days = typeof settings.cleanupPeriodDays === 'number' && settings.cleanupPeriodDays > 0 ? settings.cleanupPeriodDays : DEFAULT_CLEANUP_DAYS
@@ -360,12 +406,14 @@ export const register: Register = (on, options) => {
     return next(e)
   })
 
-  on('command.run', { command: 'mermaid-tint' }, async () => {
+  on('command.run', { command: 'mermaid-tint' }, async ($, e) => {
+    if (e.args.trim() === 'pane') return { text: await openPaneByCommand($) }
     const notes = optionNotes.map(note => `Note: ${note}`)
     if (config.style === 'off') return { text: ['Diagrams: left as code (mode is off)', ...notes].join('\n') }
+    const paneLine = `Pane: ${config.pane ? 'on (/mermaid-tint pane opens it)' : 'off'}`
     if (config.style === 'text') {
       const why = stringOption(options, 'mode', 'auto') === 'text' ? 'mode is text' : 'this terminal shows no kitty-graphics pictures'
-      return { text: [`Diagrams: drawn as Unicode box drawing (${why})`, ...notes].join('\n') }
+      return { text: [`Diagrams: drawn as Unicode box drawing (${why})`, paneLine, ...notes].join('\n') }
     }
     const overrides = Object.entries(config.overrides)
       .map(([name, value]) => `${name}=${value}`)
@@ -377,6 +425,7 @@ export const register: Register = (on, options) => {
       `Terminal colors: ${colorReport}`,
       `Design: theme ${config.theme}${overrides ? `, colors ${overrides}` : ''}, font ${config.font}, text ${config.textScale}x, box colors ${config.boxColors ? 'on' : 'off'}`,
       `Pictures: ${config.cacheDir}`,
+      paneLine,
       ...notes,
     ]
     return { text: lines.join('\n') }
@@ -449,6 +498,8 @@ export const register: Register = (on, options) => {
         const lastKey = `${kind}|${segment.source}`
         if (isDrawing(entry)) lastDrawn.set(lastKey, entry)
         drawing = entry === undefined ? lastDrawn.get(lastKey) : isDrawing(entry) ? entry : undefined
+        // Only a diagram that could be drawn goes to the pane; one kept as code would show nothing there
+        if (config.pane && drawing !== undefined && !panePending.includes(segment.source)) panePending.push(segment.source)
       }
       if (segment.kind === 'text' || drawing === undefined) {
         const text = segment.kind === 'text' ? segment.text : segment.raw
@@ -495,5 +546,88 @@ export const register: Register = (on, options) => {
       isFirst = false
     }
     return <Box flexDirection="column">{rows}</Box>
+  })
+
+  // The pane: one of the session's diagrams at a time, drawn again to the pane's own size.
+  // p and n step through them (wrapping around), f toggles the whole window, q closes the pane; the list stays, so the pane can be opened again.
+  on('ui.render', { component: 'Pane', requestId: PANE_ID }, async ($, e) => {
+    const { Box, Button, Image, Text } = $.ui.resolve(e)
+    // Reading the values while drawing subscribes the pane, so a new diagram or a step redraws it
+    const list = (await $.state.get(PANE_DIAGRAMS)).value ?? []
+    const close = (
+      <Button key="close" hotkey="q" plain onPress={() => $.ui.close({ id: PANE_ID })}>
+        Close
+      </Button>
+    )
+    if (list.length === 0 || config.style === 'off') {
+      return (
+        <Box flexDirection="column">
+          <Text dimColor>No diagrams yet. The diagrams in Claude's replies are shown here.</Text>
+          {close}
+        </Box>
+      )
+    }
+    const stored = (await $.state.get(PANE_CURRENT)).value ?? list.length - 1
+    const index = Math.min(Math.max(0, stored), list.length - 1)
+    const source = list[index]!
+    const go = (step: number) => $.state.set(PANE_CURRENT, (index + step + list.length) % list.length)
+
+    // The body's own size: e.viewport is the whole terminal's. One column is left empty at the right,
+    // and the two rows above the diagram (its number and the buttons) are taken off the height.
+    // scroll.bodyRows is read with a fallback in case an older Claude Code leaves it out.
+    const maxColumns = Math.max(10, e.props.bodyColumns - 1)
+    const maxRows = Math.max(5, (e.props.scroll?.bodyRows ?? 24) - 2)
+    const kind = config.style === 'pictures' ? 'png' : 'text'
+    const entry = await lookup($, { source, math: mathSpans(source), kind, maxColumns, maxRows })
+    // Kept apart from the replies' last drawings, which are drawn to the terminal's width and would not fit here
+    const lastKey = `pane|${kind}|${source}`
+    if (isDrawing(entry)) lastDrawn.set(lastKey, entry)
+    const drawing = entry === undefined ? lastDrawn.get(lastKey) : isDrawing(entry) ? entry : undefined
+
+    const header = (source.trim().split('\n')[0] ?? '').trim()
+    let body
+    if (drawing === undefined) {
+      // Still rendering at this size, or failed here (the diagram was drawn in the reply, so this is rare)
+      body = <Text dimColor>{entry !== undefined && 'error' in entry ? `Could not draw this diagram: ${entry.error}` : 'Drawing…'}</Text>
+    } else if ('file' in drawing) {
+      const picture = await pictureSource($, drawing.file)
+      // Centered, as in the replies: a tall diagram is sized by the pane's height and leaves room at its sides
+      body = (
+        <Box flexDirection="row" justifyContent="center">
+          <Image key="mermaid-tint-pane" source={picture} columns={drawing.columns} rows={drawing.rows} alt={`[diagram: ${header}]`} />
+        </Box>
+      )
+    } else {
+      body = <Text wrap="truncate-end">{drawing.text}</Text>
+    }
+    return (
+      <Box flexDirection="column">
+        <Box flexDirection="row" columnGap={1}>
+          <Text bold>{`${index + 1} / ${list.length}`}</Text>
+          <Text dimColor wrap="truncate-end">{header}</Text>
+        </Box>
+        <Box flexDirection="row" columnGap={1}>
+          <Button key="prev" hotkey="p" plain onPress={() => go(-1)}>
+            Prev
+          </Button>
+          <Button key="next" hotkey="n" plain onPress={() => go(1)}>
+            Next
+          </Button>
+          {/* f toggles the whole window, where the diagram is drawn larger. Opening the pane again with placement "full" enters it,
+              and opening it again without placement leaves it, as each open sets the seat anew; Escape leaves it too */}
+          {e.props.placement === 'full' ? (
+            <Button key="full" hotkey="f" plain onPress={() => $.ui.open({ id: PANE_ID, title: PANE_TITLE })}>
+              Exit full screen
+            </Button>
+          ) : (
+            <Button key="full" hotkey="f" plain onPress={() => $.ui.open({ id: PANE_ID, title: PANE_TITLE, placement: 'full' })}>
+              Full screen
+            </Button>
+          )}
+          {close}
+        </Box>
+        {body}
+      </Box>
+    )
   })
 }

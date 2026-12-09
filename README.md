@@ -556,6 +556,7 @@ Set options with `/plugin configure mermaid-tint@claude-mod-mermaid-tint` or in 
 | `theme` | `auto` | `auto`, or one of `zinc-light`, `zinc-dark`, `tokyo-night`, `tokyo-night-storm`, `tokyo-night-light`, `catppuccin-mocha`, `catppuccin-latte`, `nord`, `nord-light`, `dracula`, `github-light`, `github-dark`, `solarized-light`, `solarized-dark`, `one-dark`. |
 | `colors` | (none) | Colors that win over the theme's, as `key=#rrggbb` pairs separated by spaces: `bg` (background), `fg` (text), `line` (edges), `accent` (arrow heads, highlights, chart series), `muted` (secondary text), `surface` (node fill), `border` (node outline). For example `accent=#7aa2f7 line=#5c6370`. |
 | `box_colors` | `true` | Gives each box its own outline color from the theme, with a light fill of that color: one per period in a timeline, one per branch from the root in a mindmap, one per section for a gantt chart's plain bars, one per branch in a git graph, one per top-level section in a treemap, one per column in a kanban, one per lane in a swimlane diagram, one per top-level node for a tree view's lines, one per main cause in an Ishikawa diagram, and one per curve in a radar chart. `false` keeps the theme's single box color, but not for a radar chart's curves, which are a chart's series and keep their colors. A box given its own `style` in the diagram keeps it. |
+| `pane` | `false` | `true` also shows the diagrams in Claude's replies one at a time in a pane beside the chat (see [The diagram pane](#the-diagram-pane)). The replies keep their diagrams either way. |
 | `font` | `auto` | The label font: `auto` is Helvetica Neue on macOS, DejaVu Sans, Noto Sans or Liberation Sans on Linux, and Segoe UI on Windows; or the family name of a font installed on your machine. Hangul and other CJK text falls back to a system font that has it. A label with a character its font lacks is drawn wholly in that fallback font. |
 | `text_scale` | `1` | Label size relative to your terminal's text. |
 | `node_path` | `node` | The Node.js executable that runs the renderer. |
@@ -566,6 +567,18 @@ Set options with `/plugin configure mermaid-tint@claude-mod-mermaid-tint` or in 
 `/mermaid-tint` names an option value it could not use, such as a theme it doesn't know or a malformed color.
 
 The fill is 14% of the box color on a light background and 20% on a dark one. With the `auto` theme, or a theme without its own box colors, the colors come from GitHub Light on a light background and Catppuccin Mocha on a dark one.
+
+## The diagram pane
+
+With `pane` set to `true`, the diagrams in Claude's replies are also shown in a pane beside the chat, each drawn again to the pane's width and height, so it can be larger there than in the reply.
+
+- When a reply brings a new diagram, the pane opens by itself and shows it. Claude Code draws a pane a mod opens by itself only from 144 terminal columns, or 110 once you have opened it yourself.
+- `/mermaid-tint pane` opens the pane at any terminal width and gives it the keyboard, so you can step through the diagrams at once.
+- `p` shows the previous diagram, `n` the next, and `q` closes the pane. It keeps the session's 20 newest diagrams, so `/mermaid-tint pane` opens it again on the same ones.
+- `f` spreads the pane over the whole window, where the diagram is drawn again larger; `f` again, or Escape, puts it back. The whole window needs Claude Code 2.1.334 or later; before that, `f` leaves the pane where it is.
+- A tall diagram is shrunk only as far as its labels stay readable, so it can run past the bottom of the pane: scroll it with the arrow keys or the mouse wheel while the pane has the keyboard.
+- In a terminal that gets box drawing, the pane shows box drawing too. With `mode` set to `off`, there is no pane.
+- Only diagrams drawn in the replies go to the pane; one left as a code block does not.
 
 ## Matching your terminal
 
@@ -630,10 +643,10 @@ Mermaid Tint collects no data and sends nothing off your machine: it has no serv
 - **Hooks**
   - `session.start` works out how this terminal shows diagrams, measures the font and colors for pictures, registers `/mermaid-tint`, and clears old pictures from the cache folder.
   - `classic.SessionStart` takes the session's scratchpad folder.
-  - `command.run` answers `/mermaid-tint`.
+  - `command.run` answers `/mermaid-tint` and `/mermaid-tint pane`.
   - `prompt.compose` adds the diagram section described above.
   - `prompt.submit` adds a note for Claude, once, when the renderer's packages are missing.
-  - `ui.render`, on assistant messages only, redraws a reply that holds a Mermaid block: its diagrams are drawn by the mod, the text around them is handed back to Claude Code (and to any other plugin, such as LaTeX Inline), and the stored message is left as it was.
+  - `ui.render`, on assistant messages only, redraws a reply that holds a Mermaid block: its diagrams are drawn by the mod, the text around them is handed back to Claude Code (and to any other plugin, such as LaTeX Inline), and the stored message is left as it was. With `pane` set to `true`, it draws the diagram pane too; the pane's list of diagrams and the one it shows are kept for the session in Claude Code's plugin state (`$.state`).
 - **Changes to Claude**: the diagram section in the system prompt described above, only where the mod draws pictures, and the `/mermaid-tint` command.
 
 ## When a diagram can't be drawn

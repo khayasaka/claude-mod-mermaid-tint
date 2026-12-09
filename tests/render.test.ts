@@ -1,5 +1,5 @@
 import type { On } from 'claude-code'
-import { expect, test, type Engine } from 'claude-code/testing'
+import { expect, mock, test, type Engine } from 'claude-code/testing'
 
 const SESSION = { cwd: '/tmp', surface: 'terminal' as const, isInteractive: true }
 const DIAGRAM = '```mermaid\ngraph LR\n  A --> B\n```'
@@ -14,16 +14,17 @@ const REPLY = 'Before.\n\n' + DIAGRAM + '\n\nAfter.'
 // `packages: false` answers that the packages in node_modules are missing.
 // `settings` is returned when the settings are read.
 // `env` gives the environment variables that are read (any other is unset).
+// `clock: false` leaves $.clock to the test (mock.clock); otherwise the session's timer never fires.
 function engine(
   on: On,
   cached?: unknown,
-  options: { engineElement?: boolean; png?: string; packages?: boolean; settings?: Record<string, unknown>; env?: Record<string, string> } = {},
+  options: { engineElement?: boolean; png?: string; packages?: boolean; settings?: Record<string, unknown>; env?: Record<string, string>; clock?: false } = {},
 ) {
   on('session.start', async ($, e) => ({ cwd: e.cwd }))
   on('env.get', async ($, e) => ({ value: options.env?.[e.name] }))
   on('settings.read', async () => ({ value: options.settings ?? {} }))
   on('command.register', async ($, e) => ({ value: { command: e.name } }))
-  on('clock.every', async () => ({ value: undefined }))
+  if (options.clock !== false) on('clock.every', async () => ({ value: undefined }))
   on('prompt.submit', async ($, e) => ({ text: e.text, context: e.context }))
   on('fs.exists', async ($, e) => ({
     value: e.path.replaceAll('\\', '/').endsWith('node_modules/@resvg/resvg-js') ? options.packages !== false : cached !== undefined,
@@ -362,4 +363,263 @@ test('a missing usual cache folder does not stop the session from starting', { o
   })
   await $.session.start(SESSION)
   expect(await picturesLine($)).toBe(undefined)
+})
+
+// The pane: diagrams drawn in replies are handed to it on the session's timer
+const PANE_OPTIONS = { mode: 'on', font_metrics: 'manual', pane: true }
+
+// Records each $.ui.open, answering that the pane is drawn, and the last value the plugin wrote for the pane's list and the diagram it shows.
+// The test's $ has no $.state, so the writes are heard on their way to the kit beneath
+// `focused` lists the opens that asked for the keyboard, and `placements` the seat each open asked for.
+function paneWatch(on: On) {
+  const opens: string[] = []
+  const focused: string[] = []
+  const placements: (string | undefined)[] = []
+  const state: { diagrams?: string[]; current?: number } = {}
+  on('ui.open', ($, e) => {
+    opens.push(e.id)
+    if (e.focus === true) focused.push(e.id)
+    placements.push(e.placement)
+    return { value: { isPlaced: true } }
+  })
+  on('state.set', ($, e, next) => {
+    if (e.key === 'paneDiagrams') state.diagrams = e.value as string[]
+    if (e.key === 'paneCurrent') state.current = e.value as number
+    return next(e)
+  })
+  return { opens, focused, placements, state }
+}
+
+const diagramOf = (n: number) => '```mermaid\ngraph LR\n  A --> N' + n + '\n```'
+
+test('a drawn diagram goes to the pane, which opens and shows it', { options: PANE_OPTIONS }, async ($, on) => {
+  engine(on, PICTURE, { clock: false })
+  const clock = mock.clock(on)
+  const { opens, state } = paneWatch(on)
+  await $.session.start(SESSION)
+  await draw($, REPLY)
+  await clock.advance(200)
+  expect(state.diagrams?.length).toBe(1)
+  expect(state.diagrams?.[0]).toContain('A --> B')
+  expect(state.current).toBe(0)
+  expect(opens).toEqual(['mermaid-tint'])
+})
+
+test('a reply drawn again adds nothing and does not open the pane again', { options: PANE_OPTIONS }, async ($, on) => {
+  engine(on, PICTURE, { clock: false })
+  const clock = mock.clock(on)
+  const { opens, state } = paneWatch(on)
+  await $.session.start(SESSION)
+  await draw($, REPLY)
+  await clock.advance(200)
+  await draw($, REPLY)
+  await draw($, REPLY)
+  await clock.advance(200)
+  expect(state.diagrams?.length).toBe(1)
+  expect(opens.length).toBe(1)
+})
+
+test('a new diagram is added last and shown, and the oldest go past the limit', { options: PANE_OPTIONS }, async ($, on) => {
+  engine(on, PICTURE, { clock: false })
+  const clock = mock.clock(on)
+  const { state } = paneWatch(on)
+  await $.session.start(SESSION)
+  for (let n = 0; n < 21; n++) {
+    await draw($, diagramOf(n))
+    await clock.advance(200)
+  }
+  expect(state.diagrams?.length).toBe(20)
+  expect(state.diagrams?.[0]).toBe('graph LR\n  A --> N1')
+  expect(state.diagrams?.[19]).toBe('graph LR\n  A --> N20')
+  expect(state.current).toBe(19)
+})
+
+test('a diagram kept as code does not go to the pane', { options: PANE_OPTIONS }, async ($, on) => {
+  engine(on, { error: 'Invalid mermaid header: "pie"' }, { clock: false })
+  const clock = mock.clock(on)
+  const { opens, state } = paneWatch(on)
+  await $.session.start(SESSION)
+  await draw($, REPLY)
+  await clock.advance(200)
+  expect(state.diagrams).toBeUndefined()
+  expect(opens.length).toBe(0)
+})
+
+test('with the pane off no diagram goes to it', { options: { mode: 'on', font_metrics: 'manual' } }, async ($, on) => {
+  engine(on, PICTURE, { clock: false })
+  const clock = mock.clock(on)
+  const { opens, state } = paneWatch(on)
+  await $.session.start(SESSION)
+  await draw($, REPLY)
+  await clock.advance(200)
+  expect(state.diagrams).toBeUndefined()
+  expect(opens.length).toBe(0)
+})
+
+// The pane's drawing
+const PANE_MOUNT = {
+  plugin: 'mermaid-tint',
+  surface: 'terminal',
+  component: 'Pane',
+  requestId: 'mermaid-tint',
+  props: { title: 'Diagrams', isFocused: false, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 30 }, view: {} },
+} as const
+
+const mountPane = ($: Engine) => $.ui.mount(PANE_MOUNT)
+
+async function paneTexts(ui: Awaited<ReturnType<typeof mountPane>>) {
+  return (await ui.findAll({ type: 'Text' })).map(found => found.text)
+}
+
+test('the pane says so while it has no diagrams', { options: PANE_OPTIONS }, async ($, on) => {
+  engine(on, PICTURE, { clock: false })
+  mock.clock(on)
+  paneWatch(on)
+  await $.session.start(SESSION)
+  const ui = await mountPane($)
+  expect((await paneTexts(ui))[0]).toContain('No diagrams yet')
+  expect(await ui.find({ type: 'Image' })).toBeUndefined()
+})
+
+test('the pane shows the newest diagram, and p and n step through them, wrapping around', { options: PANE_OPTIONS }, async ($, on) => {
+  engine(on, PICTURE, { clock: false })
+  const clock = mock.clock(on)
+  paneWatch(on)
+  await $.session.start(SESSION)
+  await draw($, diagramOf(1))
+  await draw($, diagramOf(2))
+  await clock.advance(200)
+  const ui = await mountPane($)
+  expect(await paneTexts(ui)).toContain('2 / 2')
+  expect((await ui.find({ type: 'Image' }))?.props).toMatchObject({ columns: 40, rows: 9 })
+  // Centered in the pane, as in the replies
+  const drawn = await ui.drawn()
+  expect(drawn.type === 'Box' ? drawn.children?.at(-1) : undefined).toMatchObject({ type: 'Box', props: { justifyContent: 'center' }, children: [{ type: 'Image' }] })
+  await $.ui.press({ plugin: 'mermaid-tint', key: 'prev' })
+  expect(await paneTexts(ui)).toContain('1 / 2')
+  await $.ui.press({ plugin: 'mermaid-tint', key: 'prev' })
+  expect(await paneTexts(ui)).toContain('2 / 2')
+  await $.ui.press({ plugin: 'mermaid-tint', key: 'next' })
+  expect(await paneTexts(ui)).toContain('1 / 2')
+})
+
+test("the pane draws its diagram to the pane's body, not the terminal", { options: PANE_OPTIONS }, async ($, on) => {
+  engine(on, undefined, { clock: false })
+  const clock = mock.clock(on)
+  const jobs: { kind: string; maxColumns: number; maxRows: number }[] = []
+  on('state.get', ($, e, next) => (e.key === 'paneDiagrams' ? { value: { value: ['graph LR\n  A --> B'], version: 1 } } : next(e)))
+  on('process.run', ($, e) => {
+    jobs.push(...(JSON.parse(String(e.init?.stdin)) as { items: typeof jobs }).items)
+    return { value: { exitCode: 1, stdout: '', stderr: 'stopped by the test', isStdoutTruncated: false, isStderrTruncated: false } }
+  })
+  await $.session.start(SESSION)
+  const ui = await mountPane($)
+  expect(await paneTexts(ui)).toContain('Drawing…')
+  await clock.advance(200)
+  expect(jobs).toMatchObject([{ kind: 'png', maxColumns: 59, maxRows: 28 }])
+})
+
+test('in text mode the pane shows the box drawing', { options: { ...PANE_OPTIONS, mode: 'text' } }, async ($, on) => {
+  engine(on, { text: '┌───┐\n│ A │\n└───┘', columns: 5, rows: 3 }, { clock: false })
+  const clock = mock.clock(on)
+  paneWatch(on)
+  await $.session.start(SESSION)
+  await draw($, REPLY)
+  await clock.advance(200)
+  const ui = await mountPane($)
+  expect(await paneTexts(ui)).toContain('┌───┐\n│ A │\n└───┘')
+  expect(await ui.find({ type: 'Image' })).toBeUndefined()
+})
+
+test('q closes the pane', { options: PANE_OPTIONS }, async ($, on) => {
+  engine(on, PICTURE, { clock: false })
+  mock.clock(on)
+  paneWatch(on)
+  const closed: string[] = []
+  on('ui.close', ($, e) => {
+    closed.push(e.id)
+    return { value: undefined }
+  })
+  await $.session.start(SESSION)
+  await mountPane($)
+  await $.ui.press({ plugin: 'mermaid-tint', key: 'close' })
+  expect(closed).toEqual(['mermaid-tint'])
+})
+
+// /mermaid-tint pane
+async function paneCommand($: Engine) {
+  // origin and presentation are filled in by Claude Code, so the test passes them without matching their types
+  const { text } = await $.command.run({ command: 'mermaid-tint', args: ' pane ', origin: { kind: 'composer' } } as never)
+  return text ?? ''
+}
+
+test('/mermaid-tint pane opens the pane with the keyboard and counts its diagrams', { options: PANE_OPTIONS }, async ($, on) => {
+  engine(on, PICTURE, { clock: false })
+  const clock = mock.clock(on)
+  const { focused } = paneWatch(on)
+  await $.session.start(SESSION)
+  await draw($, diagramOf(1))
+  await draw($, diagramOf(2))
+  await clock.advance(200)
+  expect(await paneCommand($)).toBe('Opened the diagram pane (2 diagrams).')
+  expect(focused).toEqual(['mermaid-tint'])
+})
+
+test('/mermaid-tint pane opens an empty pane too, and says it is empty', { options: PANE_OPTIONS }, async ($, on) => {
+  engine(on, PICTURE, { clock: false })
+  mock.clock(on)
+  const { focused } = paneWatch(on)
+  await $.session.start(SESSION)
+  expect(await paneCommand($)).toBe('Opened the diagram pane. It has no diagrams yet.')
+  expect(focused).toEqual(['mermaid-tint'])
+})
+
+test('/mermaid-tint pane with the pane off opens nothing and names the option', { options: { mode: 'on', font_metrics: 'manual' } }, async ($, on) => {
+  engine(on, PICTURE, { clock: false })
+  mock.clock(on)
+  const { opens } = paneWatch(on)
+  await $.session.start(SESSION)
+  expect(await paneCommand($)).toContain('Show diagrams in a pane')
+  expect(opens.length).toBe(0)
+})
+
+test('/mermaid-tint pane with mode off opens nothing', { options: { ...PANE_OPTIONS, mode: 'off' } }, async ($, on) => {
+  engine(on, PICTURE)
+  const { opens } = paneWatch(on)
+  await $.session.start(SESSION)
+  expect(await paneCommand($)).toContain('mode is off')
+  expect(opens.length).toBe(0)
+})
+
+test('/mermaid-tint says the pane is on in pictures',{ options: PANE_OPTIONS }, async ($, on) => {
+  engine(on)
+  await $.session.start(SESSION)
+  const { text } = await $.command.run({ command: 'mermaid-tint', args: '', origin: { kind: 'composer' } } as never)
+  expect((text ?? '').split('\n')).toContain('Pane: on (/mermaid-tint pane opens it)')
+})
+
+test('/mermaid-tint says the pane is off in box drawing', { options: { mode: 'text' } }, async ($, on) => {
+  engine(on)
+  await $.session.start(SESSION)
+  const { text } = await $.command.run({ command: 'mermaid-tint', args: '', origin: { kind: 'composer' } } as never)
+  expect((text ?? '').split('\n')).toContain('Pane: off')
+})
+
+test('f opens the pane on the whole window, and in it f opens the pane back in its seat', { options: PANE_OPTIONS }, async ($, on) => {
+  engine(on, PICTURE, { clock: false })
+  const clock = mock.clock(on)
+  const { placements } = paneWatch(on)
+  await $.session.start(SESSION)
+  await draw($, REPLY)
+  await clock.advance(200)
+  const docked = await mountPane($)
+  expect((await docked.find({ type: 'Button', key: 'full' }))?.text).toBe('Full screen')
+  await $.ui.press({ plugin: 'mermaid-tint', key: 'full' })
+  expect(placements.at(-1)).toBe('full')
+  await docked.unmount()
+  const full = await $.ui.mount({ ...PANE_MOUNT, props: { ...PANE_MOUNT.props, placement: 'full' } })
+  expect((await full.find({ type: 'Button', key: 'full' }))?.text).toBe('Exit full screen')
+  await $.ui.press({ plugin: 'mermaid-tint', key: 'full' })
+  expect(placements.length).toBe(3)
+  expect(placements.at(-1)).toBeUndefined()
 })
